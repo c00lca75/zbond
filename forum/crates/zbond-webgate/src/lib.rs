@@ -101,6 +101,16 @@ pub fn pct_decode(s: &str) -> String {
 
 /// Reads one HTTP/1.1 request: bounded head and body (`Content-Length` only, no chunked).
 pub fn read_request(r: &mut impl Read) -> Result<Req, u16> {
+    read_request_ex(r).map(|(r, _)| r)
+}
+
+/// А-113: the connection ended cleanly before a request (a keep-alive client that went away): not an error.
+pub const EOF: u16 = 0;
+
+/// [`read_request`] plus whether the connection stays open after the answer (HTTP/1.1 default; HTTP/1.0 only with
+/// `Connection: keep-alive`). A page reload asks for dozens of files (a 15 MiB wasm, the UI, every relay blob), so a
+/// connection per file pays a TCP and a TLS handshake each.
+pub fn read_request_ex(r: &mut impl Read) -> Result<(Req, bool), u16> {
     // А-73: one deadline for head and body, not only per read: a client sending a byte now and then cannot hold a
     // connection slot for days
     let t0 = std::time::Instant::now();
@@ -119,7 +129,8 @@ pub fn read_request(r: &mut impl Read) -> Result<Req, u16> {
         }
         let n = r.read(&mut chunk).map_err(|_| 408u16)?;
         if n == 0 {
-            return Err(400);
+            // nothing of a request arrived: the client closed an idle keep-alive connection
+            return Err(if buf.is_empty() { EOF } else { 400 });
         }
         buf.extend_from_slice(&chunk[..n]);
     };
@@ -127,7 +138,12 @@ pub fn read_request(r: &mut impl Read) -> Result<Req, u16> {
     let mut lines = head.split("\r\n");
     let mut first = lines.next().unwrap_or("").split(' ');
     let (method, target) = (first.next().unwrap_or(""), first.next().unwrap_or(""));
-    if !matches!(first.next(), Some("HTTP/1.1") | Some("HTTP/1.0")) || !target.starts_with('/') {
+    let version = match first.next() {
+        Some("HTTP/1.1") => "1.1",
+        Some("HTTP/1.0") => "1.0",
+        _ => return Err(400),
+    };
+    if !target.starts_with('/') {
         return Err(400);
     }
     let mut headers = vec![];
@@ -164,13 +180,24 @@ pub fn read_request(r: &mut impl Read) -> Result<Req, u16> {
     }
     body.truncate(len);
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    Ok(Req {
-        method: method.to_string(),
-        path: path.to_string(),
-        query: query.to_string(),
-        headers,
-        body,
-    })
+    let conn = headers
+        .iter()
+        .find(|(k, _)| k == "connection")
+        .map(|(_, v)| v.to_ascii_lowercase());
+    let keep = match version {
+        "1.1" => conn.as_deref() != Some("close"),
+        _ => conn.as_deref() == Some("keep-alive"),
+    };
+    Ok((
+        Req {
+            method: method.to_string(),
+            path: path.to_string(),
+            query: query.to_string(),
+            headers,
+            body,
+        },
+        keep,
+    ))
 }
 
 pub const CORS: &[(&str, &str)] = &[
@@ -185,6 +212,19 @@ pub const CORS: &[(&str, &str)] = &[
 ];
 
 pub fn write_response(w: &mut impl Write, r: &Resp, extra: &[(&str, &str)]) -> std::io::Result<()> {
+    write_response_keep(w, r, extra, true)
+}
+
+/// [`write_response`], with the connection policy spelled out: `close` false keeps the connection open for the next
+/// request (А-113: a page reload asks for dozens of files over one connection instead of one per file).
+/// The cache policy is the response's own when it set one (static files: `no-cache` + `ETag`); everything else — the
+/// relay, the node, lightwalletd, the state of an account — stays `no-store`.
+pub fn write_response_keep(
+    w: &mut impl Write,
+    r: &Resp,
+    extra: &[(&str, &str)],
+    close: bool,
+) -> std::io::Result<()> {
     let mut out = format!("HTTP/1.1 {} X\r\n", r.status);
     for (k, v) in CORS.iter().chain(extra) {
         out += &format!("{k}: {v}\r\n");
@@ -192,10 +232,20 @@ pub fn write_response(w: &mut impl Write, r: &Resp, extra: &[(&str, &str)]) -> s
     for (k, v) in &r.headers {
         out += &format!("{k}: {v}\r\n");
     }
+    let cache = if r
+        .headers
+        .iter()
+        .any(|(k, _)| k.eq_ignore_ascii_case("cache-control"))
+    {
+        ""
+    } else {
+        "Cache-Control: no-store\r\n"
+    };
     out += &format!(
-        "X-Content-Type-Options: nosniff\r\nCache-Control: no-store\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "X-Content-Type-Options: nosniff\r\n{cache}Content-Type: {}\r\nContent-Length: {}\r\n{}\r\n",
         r.ctype,
-        r.body.len()
+        r.body.len(),
+        if close { "Connection: close\r\n" } else { "" }
     );
     w.write_all(out.as_bytes())?;
     w.write_all(&r.body)?;
@@ -631,17 +681,53 @@ pub fn static_file(root: &Path, r: &Req) -> Resp {
     let Ok(p) = relay_path(root, rel) else {
         return Resp::text(404, "not found");
     };
+    // А-113: `no-cache` + `ETag`: the browser asks again every time, and gets a 304 (a few dozen bytes) when the file
+    // did not change. Release files keep their names (app.js, zbondd_web.wasm), so `immutable` would pin an old build
+    // in the browser; `no-store` (the old answer) made it download 15 MiB of wasm per reload. The tag is the file's
+    // size and mtime, so a 304 does not even read the file.
+    let Ok(md) = std::fs::metadata(&p) else {
+        return Resp::text(404, "not found");
+    };
+    if !md.is_file() {
+        return Resp::text(404, "not found");
+    }
+    let etag = etag_of(&md);
+    let headers = |x: &mut Resp| {
+        x.headers.push(("Content-Security-Policy", static_csp(rel)));
+        x.headers.push(("Referrer-Policy", "no-referrer".into()));
+        x.headers
+            .push(("Cross-Origin-Opener-Policy", static_coop(rel).into()));
+        x.headers.push(("ETag", etag.clone()));
+        x.headers.push(("Cache-Control", "no-cache".into()));
+    };
+    // a weak or strong tag alike: the tag is opaque, the bytes behind it are the file
+    if r.header("if-none-match").is_some_and(|v| {
+        v.split(',')
+            .any(|t| t.trim().trim_start_matches("W/") == etag)
+    }) {
+        let mut y = Resp::new(304, "text/plain; charset=utf-8", Vec::new());
+        headers(&mut y);
+        return y;
+    }
     match std::fs::read(&p) {
         Ok(b) => {
             let mut x = Resp::new(200, content_type(&p), b);
-            x.headers.push(("Content-Security-Policy", static_csp(rel)));
-            x.headers.push(("Referrer-Policy", "no-referrer".into()));
-            x.headers
-                .push(("Cross-Origin-Opener-Policy", static_coop(rel).into()));
+            headers(&mut x);
             x
         }
         Err(_) => Resp::text(404, "not found"),
     }
+}
+
+/// A release file's version tag: its length and its modification time (nanoseconds since the epoch). Cheap: a page
+/// reload compares tags without the file being read or sent again.
+pub fn etag_of(m: &std::fs::Metadata) -> String {
+    let t = m
+        .modified()
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |d| d.as_nanos());
+    format!("\"{:x}-{:x}\"", m.len(), t)
 }
 
 #[cfg(test)]
@@ -1110,5 +1196,80 @@ mod tests {
         let big = format!("PUT / HTTP/1.1\r\nContent-Length: {}\r\n\r\n", MAX_BODY + 1);
         assert_eq!(read_request(&mut big.as_bytes()).unwrap_err(), 413);
         assert_eq!(pct_decode("a%2Fb%zz"), "a/b%zz");
+    }
+
+    #[test]
+    fn keep_alive_is_the_default_and_told_apart() {
+        let one = |head: &str| read_request_ex(&mut head.as_bytes()).unwrap().1;
+        assert!(one("GET / HTTP/1.1\r\nHost: x\r\n\r\n"), "HTTP/1.1 default");
+        assert!(!one("GET / HTTP/1.1\r\nConnection: close\r\n\r\n"));
+        assert!(!one("GET / HTTP/1.0\r\n\r\n"), "HTTP/1.0 closes by default");
+        assert!(one("GET / HTTP/1.0\r\nConnection: keep-alive\r\n\r\n"));
+        // an idle keep-alive connection the client gave up on is not an error: the server just closes
+        assert_eq!(read_request_ex(&mut &b""[..]).unwrap_err(), EOF);
+        assert_eq!(read_request_ex(&mut &b"GET"[..]).unwrap_err(), 400);
+    }
+
+    #[test]
+    fn a_static_file_is_revalidated_not_stored() {
+        let d = std::env::temp_dir().join(format!("zbond-static-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("app.js"), b"console.log(1)").unwrap();
+        let req = |inm: Option<&str>| Req {
+            method: "GET".into(),
+            path: "/app.js".into(),
+            query: String::new(),
+            headers: inm
+                .map(|v| vec![("if-none-match".to_string(), v.to_string())])
+                .unwrap_or_default(),
+            body: vec![],
+        };
+        let a = static_file(&d, &req(None));
+        assert_eq!(a.status, 200);
+        assert_eq!(a.body, b"console.log(1)");
+        let h = |r: &Resp, k: &str| {
+            r.headers
+                .iter()
+                .find(|(n, _)| *n == k)
+                .map(|(_, v)| v.clone())
+        };
+        assert_eq!(h(&a, "Cache-Control").as_deref(), Some("no-cache"));
+        let etag = h(&a, "ETag").unwrap();
+        assert!(etag.starts_with('"') && etag.ends_with('"'), "{etag}");
+        // the browser asks again and gets the tag back: no body, no disk read even
+        let b = static_file(&d, &req(Some(&etag)));
+        assert_eq!(b.status, 304);
+        assert!(b.body.is_empty());
+        assert_eq!(h(&b, "ETag").as_deref(), Some(etag.as_str()));
+        // a weak tag and a list are compared alike
+        let weak = format!("W/{etag}");
+        let c = static_file(&d, &req(Some(&weak)));
+        assert_eq!(c.status, 304);
+        let d2 = static_file(&d, &req(Some("\"nope\", ")));
+        assert_eq!(d2.status, 200, "a tag that does not match: the file itself");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// What a browser gets: the relay, the node and lightwalletd are never stored; a page's files are; and a
+    /// connection is not closed after every answer.
+    #[test]
+    fn headers_say_what_may_be_kept() {
+        let out = |r: &Resp| {
+            let mut v = Vec::new();
+            write_response_keep(&mut v, r, &[], false).unwrap();
+            String::from_utf8_lossy(&v).to_string()
+        };
+        let secret = out(&Resp::text(200, "blob"));
+        assert!(secret.contains("Cache-Control: no-store\r\n"), "{secret}");
+        assert!(!secret.contains("Connection: close"), "{secret}");
+        let mut static_ = Resp::new(200, "application/wasm", vec![0; 4]);
+        static_.headers.push(("Cache-Control", "no-cache".into()));
+        static_.headers.push(("ETag", "\"1-2\"".into()));
+        let s = out(&static_);
+        assert!(s.contains("Cache-Control: no-cache\r\n"), "{s}");
+        assert!(!s.contains("no-store"), "{s}");
+        let mut closed = Vec::new();
+        write_response_keep(&mut closed, &Resp::text(200, "x"), &[], true).unwrap();
+        assert!(String::from_utf8_lossy(&closed).contains("Connection: close\r\n"));
     }
 }

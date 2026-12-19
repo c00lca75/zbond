@@ -25,10 +25,17 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use zbond_webgate::{
-    grpcweb, node, read_request, relay, static_file, write_response, Resp, READ_TIMEOUT,
+    grpcweb, node, read_request_ex, relay, static_file, write_response, write_response_keep, Resp,
+    READ_TIMEOUT,
 };
 
-const MAX_CONNS: usize = 64;
+/// А-113: connections are kept open between requests (a page load asks for dozens of files), so an idle one counts
+/// against this too. A browser opens at most six to one origin; 128 leaves room for a testnet's visitors and a
+/// co-located node.
+const MAX_CONNS: usize = 128;
+/// How long an already served connection waits for its next request before it is closed (a burst of a page load asks
+/// for everything within this; an idle slot is not held for the full [`READ_TIMEOUT`]).
+const KEEPALIVE_IDLE: std::time::Duration = std::time::Duration::from_secs(5);
 
 fn arg(a: &[String], k: &str) -> Option<String> {
     a.iter()
@@ -528,11 +535,24 @@ fn main() {
             .map_or_else(|_| "?".into(), |a| a.ip().to_string());
         let (g, active) = (Arc::clone(&g), Arc::clone(&active));
         std::thread::spawn(move || {
-            let resp = match read_request(&mut s) {
-                Ok(r) => g.handle(&r, &peer),
-                Err(st) => Resp::text(st, "bad request"),
-            };
-            let _ = write_response(&mut s, &resp, &[]);
+            // А-113: keep-alive — one connection carries the files of a page load, not one connection per file
+            let mut idle = false;
+            loop {
+                let _ = s.set_read_timeout(Some(if idle { KEEPALIVE_IDLE } else { READ_TIMEOUT }));
+                let (r, keep) = match read_request_ex(&mut s) {
+                    Ok(v) => v,
+                    Err(zbond_webgate::EOF) => break, // the client closed an idle connection: nothing to answer
+                    Err(st) => {
+                        let _ = write_response(&mut s, &Resp::text(st, "bad request"), &[]);
+                        break;
+                    }
+                };
+                let resp = g.handle(&r, &peer);
+                if write_response_keep(&mut s, &resp, &[], !keep).is_err() || !keep {
+                    break;
+                }
+                idle = true;
+            }
             active.fetch_sub(1, Ordering::SeqCst);
         });
     }

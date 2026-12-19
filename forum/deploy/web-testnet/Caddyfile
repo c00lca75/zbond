@@ -1,6 +1,22 @@
 # HTTPS in front of zbond-webgate. The gateway sets the CSP of the pages itself (Trusted Types, wasm-unsafe-eval only).
 @DOMAIN@ {
-	encode zstd gzip
+	# А-113: compressed types are listed one by one. The Caddy 2.6 that Ubuntu 24.04 installs has no `application/wasm`
+	# in its default list, so the 15 MiB engine went over the wire uncompressed on every cold load (the relay's own
+	# answers are `application/octet-stream` and are not in the list: they are already padded, uniform-size blobs —
+	# compressing them would save little and leak size).
+	encode zstd gzip {
+		match {
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/plain*
+			header Content-Type text/javascript*
+			header Content-Type application/javascript*
+			header Content-Type application/json*
+			header Content-Type application/wasm*
+			header Content-Type image/svg+xml*
+		}
+		minimum_length 1024
+	}
 	request_body {
 		max_size 4MB
 	}
@@ -24,6 +40,10 @@
 	reverse_proxy 127.0.0.1:8790 {
 		transport http {
 			response_header_timeout 120s
+			# А-113: the gateway now keeps connections open; without this Caddy would dial a new one per request and
+			# a page load's dozens of files would each pay a TCP handshake. Shorter than the gateway's own 5 s idle
+			# timeout on purpose: Caddy lets an idle connection go before the gateway closes it under a request
+			keepalive 3s
 		}
 	}
 }
