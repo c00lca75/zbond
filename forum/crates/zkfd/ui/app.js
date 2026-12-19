@@ -10840,10 +10840,13 @@ var _sfc_main$19 = {
 					}, [createBaseVNode("dt", { title: "Address: " + w.value.ua }, "Balance", 8, ["title"]), createBaseVNode("dd", { class: "tnum" }, [createTextVNode(toDisplayString(w.value.balance != null ? w.value.balance + " ZEC" : "—"), 1), w.value.error ? (openBlock(), createElementBlock("span", {
 						key: 0,
 						class: "card-note"
-					}, " · " + toDisplayString(w.value.error), 1)) : e.value.seat === 2 && !(w.value.balance_zat > 0) ? (openBlock(), createElementBlock("span", {
+					}, " · " + toDisplayString(w.value.error), 1)) : e.value.seat === 2 && !(w.value.balance_zat > 0) && !(e.value.setup && e.value.setup.collateral_zat) ? (openBlock(), createElementBlock("span", {
 						key: 1,
 						class: "card-note"
-					}, " · a seller needs no money here")) : createCommentVNode("", true)])])) : (openBlock(), createElementBlock("p", {
+					}, " · no guarantee was asked for in this deal, so you pay nothing in; the arbiter can award the buyer only what a seller put in as a guarantee")) : e.value.seat === 2 && e.value.setup && e.value.setup.collateral_zat ? (openBlock(), createElementBlock("span", {
+						key: 2,
+						class: "card-note"
+					}, " · the buyer asked for a guarantee of " + toDisplayString(e.value.setup.collateral) + " ZEC: you put it into the safe first; for proven damage the arbiter can give the buyer part of it", 1)) : createCommentVNode("", true)])])) : (openBlock(), createElementBlock("p", {
 						key: 1,
 						class: "card-note"
 					}, "Setting up your wallet on this device…"))])) : createCommentVNode("", true),

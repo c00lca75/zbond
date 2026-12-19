@@ -98,3 +98,9 @@ repository. They are kept as references; this repository's documents are the one
 
 Built for the Zcash Build Weekend (19–20 December 2026) by c00lca75, with AI assistance (Claude) for code and
 documentation. Uses the Zcash libraries `orchard`, `zcash_primitives`, `pczt`, `reddsa` (FROST), lightwalletd, Zebra.
+
+
+## Run it yourself
+
+Use zbond.cc, host your own web version under your domain, or run the desktop app on your own server and reach it
+through an SSH tunnel: [`docs/SELF-HOST.md`](docs/SELF-HOST.md).

@@ -244,7 +244,7 @@ watch(step, (n, o) => {
         <div v-if="e.seat !== 3 && w" class="esc-block">
           <span class="lbl">Your wallet</span>
           <template v-if="w.exists">
-            <dl class="kv"><dt :title="'Address: ' + w.ua">Balance</dt><dd class="tnum">{{ w.balance != null ? w.balance + ' ZEC' : '—' }}<span v-if="w.error" class="card-note"> · {{ w.error }}</span><span v-else-if="e.seat === 2 && !(w.balance_zat > 0)" class="card-note"> · a seller needs no money here</span></dd></dl>
+            <dl class="kv"><dt :title="'Address: ' + w.ua">Balance</dt><dd class="tnum">{{ w.balance != null ? w.balance + ' ZEC' : '—' }}<span v-if="w.error" class="card-note"> · {{ w.error }}</span><span v-else-if="e.seat === 2 && !(w.balance_zat > 0) && !(e.setup && e.setup.collateral_zat)" class="card-note"> · no guarantee was asked for in this deal, so you pay nothing in; the arbiter can award the buyer only what a seller put in as a guarantee</span><span v-else-if="e.seat === 2 && e.setup && e.setup.collateral_zat" class="card-note"> · the buyer asked for a guarantee of {{ e.setup.collateral }} ZEC: you put it into the safe first; for proven damage the arbiter can give the buyer part of it</span></dd></dl>
           </template>
           <p v-else class="card-note">Setting up your wallet on this device…</p>
         </div>
