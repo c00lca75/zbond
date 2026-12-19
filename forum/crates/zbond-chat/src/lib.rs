@@ -11,7 +11,7 @@
 //! Relay `dir/` holds signed directory profiles (DC-1 §11, demo stand-in for the nick registry).
 //! Demo only: local files are not encrypted at rest (the product keeps them in the zbondd vault).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -223,17 +223,21 @@ mod listing {
 
 /// Names of the blobs holding records of the kind `dir` named, sorted. The relay has one folder (UB-1), so a blob
 /// is read once to learn its kind; its inner bytes are kept for the [`read_blob`] that follows (А-59: after that a
-/// client reads only what is new to it). A blob whose bytes do not hash to its name came corrupted: read it again
-/// next time.
+/// client reads only what is new to it). А-113: the kinds learned are kept in the home, so a reload (a new browser
+/// tab, a restarted app) reads only the blobs the relay gained since — none of the old ones — to sort them. A blob
+/// whose bytes do not hash to its name came corrupted: read it again next time.
 pub(crate) fn list_names(relay: &Path, dir: &str) -> Vec<String> {
     let Some(want) = ub::Kind::of_dir(dir) else {
         return vec![];
     };
     let mut v = blob_names(relay);
+    // what the folder holds now: the index is saved against this, so removed blobs do not stay in it forever
+    ub::observe(&v);
     v.retain(|n| {
         let k = match ub::kind_of(n) {
             Some(k) => k,
             None => {
+                count_blob_read();
                 let Some(b) = read_relay(&relay.join(ub::DIR).join(n)) else {
                     return false;
                 };
@@ -241,8 +245,8 @@ pub(crate) fn list_names(relay: &Path, dir: &str) -> Vec<String> {
                     return false;
                 }
                 match ub::unwrap(&b) {
-                    Some((k, inner)) => {
-                        ub::learn(n, Some(k), Some(inner.to_vec()));
+                    Some((k, _)) => {
+                        ub::learn(n, Some(k), Some(b));
                         Some(k)
                     }
                     None => {
@@ -266,6 +270,18 @@ pub(crate) type DirVerdict = Result<
 
 /// The largest relay file a client reads (the gateway refuses larger writes too: `zbond_webgate::MAX_FILE`).
 pub const RELAY_MAX: u64 = 4 << 20;
+
+/// Relay blob files this process read (or tried to): in the browser every one is an HTTP round trip, so this is what
+/// a reload costs. It must not grow with the size of the relay when nothing on it is new (А-113). Diagnostics, tests.
+static BLOB_READS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+pub fn blob_reads() -> u64 {
+    BLOB_READS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+fn count_blob_read() {
+    BLOB_READS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
 
 /// A relay file, read only if it is a regular file of at most [`RELAY_MAX`] bytes (А-74: a huge file, `/dev/zero`
 /// behind a link or a named pipe on a shared relay must not exhaust memory or hang the reader).
@@ -291,18 +307,30 @@ pub(crate) fn read_relay(p: &Path) -> Option<Vec<u8>> {
 /// The record inside one UB-1 blob of the kind `dir` names, or `None` if it is gone, its bytes do not hash to its
 /// name (read again later) or it holds another kind.
 pub(crate) fn read_blob(relay: &Path, dir: &str, name: &str) -> Option<Vec<u8>> {
+    read_blob_both(relay, dir, name).map(|(_, inner)| inner)
+}
+
+/// [`read_blob`] with the blob itself (header and fill), whose name is its hash: a certificate or a disclosure is
+/// read once, and the record inside it can go into the home in the same pass (А-113).
+pub(crate) fn read_blob_both(relay: &Path, dir: &str, name: &str) -> Option<(Vec<u8>, Vec<u8>)> {
     let want = ub::Kind::of_dir(dir)?;
-    if ub::kind_of(name) == Some(Some(want)) {
-        if let Some(inner) = ub::take(name) {
-            return Some(inner);
+    let blob = match ub::take(name) {
+        Some(b) if ub::kind_of(name) == Some(Some(want)) => b,
+        _ => {
+            let b = read_relay(&relay.join(ub::DIR).join(name))?;
+            count_blob_read();
+            if *name != format!("{}.bin", blake3::hash(&b).to_hex()) {
+                return None;
+            }
+            b
         }
-    }
-    let b = read_relay(&relay.join(ub::DIR).join(name))?;
-    if *name != format!("{}.bin", blake3::hash(&b).to_hex()) {
+    };
+    let (k, inner) = ub::unwrap(&blob)?;
+    if k != want {
         return None;
     }
-    let (k, inner) = ub::unwrap(&b)?;
-    (k == want).then(|| inner.to_vec())
+    let inner = inner.to_vec();
+    Some((blob, inner))
 }
 
 pub fn now() -> u64 {
@@ -532,13 +560,75 @@ pub struct Home {
     /// tell the arbiter (who opens them) from anyone else.
     /// The bytes are kept: the juror opens them from here, never with a second fetch of its own.
     seen_disclosures: std::sync::Mutex<std::collections::BTreeMap<String, Vec<u8>>>,
+    /// А-113: ID hex → the `blobcache/` record of its verified certificate from the last run, so a reload finds a
+    /// peer's keys without reading the relay again.
+    cert_by_id: std::sync::Mutex<std::collections::BTreeMap<String, String>>,
     /// А-55.3: the chain's name registry (name → owner ID), when a node is configured. A registered name belongs
     /// to its owner only: directory profiles of other IDs with that nick are impostors (`typed::nick_of`).
     pub registry: std::sync::Mutex<Option<std::collections::BTreeMap<String, [u8; 32]>>>,
+    /// А-113: relay disclosure name → the record in `blobcache/` holding it (read from there, not the relay).
+    disc_cached: std::sync::Mutex<BTreeMap<String, String>>,
+    /// А-113: what [`Self::save_seen`] would write differs from what is on disk.
+    seen_dirty: std::sync::atomic::AtomicBool,
 }
 
 /// А-63: reads of a certificate that does not verify before it is skipped for good (in this process).
 const CERT_TRIES: u8 = 3;
+
+/// А-113: what a reload of the home remembers about the relay, so it reads only what is new. Nothing private: blob
+/// names (hashes), the verified public address certificates' bytes, and the names of disclosures already fetched.
+/// The home is the client's own state (encrypted at rest by the web runtime, owner-only natively).
+#[derive(Serialize, Deserialize, Default)]
+struct Seen {
+    #[serde(default)]
+    relay: String,
+    /// ID hex → the record in `blobcache/` holding its verified address certificate (named by the record's hash).
+    #[serde(default)]
+    certs: BTreeMap<String, String>,
+    /// Relay blob names of the certificates already taken in (each has its record in `blobcache/`).
+    #[serde(default)]
+    seen: Vec<String>,
+    /// Relay blob names of my own certificate (a sync that finds none publishes it again).
+    #[serde(default)]
+    mine: Vec<String>,
+    /// Certificates that do not verify, by blob name: never read again.
+    #[serde(default)]
+    bad: std::collections::HashMap<String, u8>,
+    /// Relay blob name → the record in `blobcache/` holding the disclosure already fetched.
+    #[serde(default)]
+    disclosures: BTreeMap<String, String>,
+}
+
+/// The file of the [`Seen`] state, and the folder of the records it points at (each named by its own hash, so a
+/// damaged copy is noticed and read again). Only records that are public anyway: signed address certificates and
+/// disclosures the relay hands to every client.
+const SEEN_FILE: &str = "relay-seen.json";
+const BLOB_CACHE: &str = "blobcache";
+
+impl Seen {
+    /// The last run's state for this relay, or an empty one (another relay's file is not trusted: the names describe
+    /// another folder). A certificate whose bytes are gone from `blobcache/` is forgotten, so it is read again.
+    fn load(dir: &Path, relay: &Path) -> Seen {
+        let empty = Seen {
+            relay: relay.to_string_lossy().to_string(),
+            ..Default::default()
+        };
+        let Ok(b) = fs::read(dir.join(SEEN_FILE)) else {
+            return empty;
+        };
+        let Ok(mut s) = serde_json::from_slice::<Seen>(&b) else {
+            return empty;
+        };
+        if s.relay != empty.relay {
+            return empty;
+        }
+        let have = |h: &str| dir.join(BLOB_CACHE).join(format!("{h}.bin")).is_file();
+        s.certs.retain(|_, h| have(h));
+        s.disclosures.retain(|_, h| have(h));
+        s.bad.retain(|_, k| *k >= CERT_TRIES);
+        s
+    }
+}
 
 /// Overwrites a file with zeros, syncs and removes it (best effort: an SSD may keep old blocks; the product keeps
 /// the home encrypted, so erasing its key is what counts).
@@ -587,6 +677,9 @@ impl Home {
     pub fn load(dir: &Path, relay: &Path) -> R<Home> {
         let s = fs::read_to_string(dir.join("seed"))
             .map_err(|_| "no identity: run `init` first".to_string())?;
+        // А-113: what the blobs of this relay turned out to hold, from the last run: a reload sorts nothing again
+        ub::open(dir, relay);
+        let seen = Seen::load(dir, relay);
         Ok(Home {
             dir: dir.to_path_buf(),
             relay: relay.to_path_buf(),
@@ -596,11 +689,15 @@ impl Home {
             dirs: Default::default(),
             opened: Default::default(),
             certs: Default::default(),
-            bad_certs: Default::default(),
-            seen_certs: Default::default(),
-            my_certs: Default::default(),
+            bad_certs: std::sync::Mutex::new(seen.bad),
+            // a certificate whose record is still in `blobcache/` is not fetched again (А-113)
+            seen_certs: std::sync::Mutex::new(seen.seen.into_iter().collect()),
+            my_certs: std::sync::Mutex::new(seen.mine.into_iter().collect()),
             seen_disclosures: Default::default(),
+            cert_by_id: std::sync::Mutex::new(seen.certs),
             registry: Default::default(),
+            disc_cached: std::sync::Mutex::new(seen.disclosures),
+            seen_dirty: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -628,6 +725,86 @@ impl Home {
 
     fn session_path(&self, deal: &str) -> PathBuf {
         self.dir.join("sessions").join(format!("{deal}.bin"))
+    }
+
+    /// А-113: writes back which blobs the relay holds and what kind each turned out to be (best effort). Done at the
+    /// end of a pass that listed the relay, so the next run does not read the blobs it already sorted.
+    pub(crate) fn save_index(&self) {
+        ub::save();
+        self.save_seen();
+    }
+
+    fn mark_seen(&self) {
+        self.seen_dirty
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// А-113: writes [`Seen`] when it changed (a new certificate, a disclosure, my own cert gone from the relay).
+    fn save_seen(&self) {
+        use std::sync::atomic::Ordering;
+        if !self.seen_dirty.swap(false, Ordering::Relaxed) {
+            return;
+        }
+        let s = Seen {
+            relay: self.relay.to_string_lossy().to_string(),
+            certs: self
+                .cert_by_id
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone(),
+            seen: self
+                .seen_certs
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .iter()
+                .cloned()
+                .collect(),
+            mine: self
+                .my_certs
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .iter()
+                .cloned()
+                .collect(),
+            bad: self
+                .bad_certs
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .iter()
+                .filter(|(_, k)| **k >= CERT_TRIES)
+                .map(|(n, k)| (n.clone(), *k))
+                .collect(),
+            disclosures: self
+                .disc_cached
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone(),
+        };
+        let ok = serde_json::to_vec(&s)
+            .map_err(|e| e.to_string())
+            .and_then(|b| write_atomic(&self.dir.join(SEEN_FILE), &b));
+        if ok.is_err() {
+            self.mark_seen(); // a home that cannot be written costs re-reads, never a message
+        }
+    }
+
+    /// А-113: a record this home took in earlier, from `blobcache/<hash>` (the file is named by its own hash, so a
+    /// damaged copy is dropped like a damaged relay read, and the blob is fetched again).
+    fn cached_record(&self, hash: &str) -> Option<Vec<u8>> {
+        let b = fs::read(self.dir.join(BLOB_CACHE).join(format!("{hash}.bin"))).ok()?;
+        (hash == blake3::hash(&b).to_hex().as_str()).then_some(b)
+    }
+
+    /// Keeps a record in the home under its own hash; returns that hash (`None` if the home cannot be written).
+    /// The record is what the relay hands out publicly, without the UB-1 padding: 9 KiB instead of a 24 KiB blob
+    /// (a page reload in the browser saves the whole home encrypted, so its size is paid on every save too).
+    fn cache_record(&self, inner: &[u8]) -> Option<String> {
+        let h = blake3::hash(inner).to_hex().to_string();
+        let p = self.dir.join(BLOB_CACHE).join(format!("{h}.bin"));
+        if !p.is_file() && write_atomic(&p, inner).is_err() {
+            return None;
+        }
+        Some(h)
     }
 
     pub fn session(&self, deal: &str) -> R<Option<Session>> {
@@ -865,6 +1042,7 @@ impl Home {
                 }
             }
         }
+        self.save_index();
         out
     }
 
@@ -875,20 +1053,34 @@ impl Home {
         let b = match hit {
             Some(b) => b,
             None => {
-                // not there, or its bytes came corrupted: list again, a few times (UB-1: a certificate is a blob
-                // like any other, never fetched by the ID it belongs to)
-                for _ in 0..3 {
-                    self.touch_certs();
-                    if self.certs.lock().unwrap().contains_key(&key) {
-                        break;
+                // А-113: a certificate this home took in earlier is read from there, not from the relay
+                let home_copy = {
+                    let ids = self.cert_by_id.lock().unwrap();
+                    ids.get(&key).and_then(|h| self.cached_record(h))
+                };
+                match home_copy {
+                    Some(b) => {
+                        self.certs.lock().unwrap().insert(key.clone(), b.clone());
+                        b
+                    }
+                    None => {
+                        // not there, or its bytes came corrupted: list again, a few times (UB-1: a certificate is
+                        // a blob like any other, never fetched by the ID it belongs to)
+                        for _ in 0..3 {
+                            self.touch_certs();
+                            if self.certs.lock().unwrap().contains_key(&key) {
+                                break;
+                            }
+                        }
+                        let c = self.certs.lock().unwrap();
+                        c.get(&key)
+                            .cloned()
+                            .ok_or_else(|| format!("no published address for {key}"))?
                     }
                 }
-                let c = self.certs.lock().unwrap();
-                c.get(&key)
-                    .cloned()
-                    .ok_or_else(|| format!("no published address for {key}"))?
             }
         };
+        self.save_index();
         verify_addr_cert(&chain_id(), &b, id)
             .map_err(|e| format!("address certificate rejected: {}", e.name()))
     }
@@ -902,14 +1094,23 @@ impl Home {
         let mut bad = self.bad_certs.lock().unwrap();
         let mut seen = self.seen_certs.lock().unwrap();
         let names = list_names(&self.relay, "certs");
+        // the relay's listing is the truth: a name it no longer has is not kept (the records in the home stay, so a
+        // peer whose certificate the relay lost is still reachable with the keys already verified)
+        let (was_seen, was_bad) = (seen.len(), bad.len());
+        seen.retain(|n| names.contains(n));
+        bad.retain(|n, _| names.contains(n));
         let mut mine = self.my_certs.lock().unwrap();
+        let before = mine.len();
         mine.retain(|n| names.contains(n));
+        if mine.len() != before || seen.len() != was_seen || bad.len() != was_bad {
+            self.mark_seen();
+        }
         for name in names {
             if seen.contains(&name) || bad.get(&name).is_some_and(|k| *k >= CERT_TRIES) {
                 continue;
             }
             // bytes that came corrupted (hash mismatch) are read again next time: that is the relay, not the blob
-            let Some(b) = read_blob(&self.relay, "certs", &name) else {
+            let Some((_, b)) = read_blob_both(&self.relay, "certs", &name) else {
                 continue;
             };
             // the ID is inside (field 0); the certificate must verify for it
@@ -925,12 +1126,18 @@ impl Home {
                     if i == self.me.id() {
                         mine.insert(name.clone());
                     }
-                    seen.insert(name);
+                    seen.insert(name.clone());
+                    // А-113: kept in the home, so the next run finds this peer's keys without reading the relay
+                    if let Some(h) = self.cache_record(&b) {
+                        self.cert_by_id.lock().unwrap().insert(hex::encode(i), h);
+                    }
                     c.insert(hex::encode(i), b);
+                    self.mark_seen();
                 }
                 // the bytes are the blob's own (the name is their hash): it never verifies, never read again
                 None => {
                     bad.insert(name, CERT_TRIES);
+                    self.mark_seen();
                 }
             }
         }
@@ -980,23 +1187,43 @@ impl Home {
         if let Ok(name) = put_blob(&self.relay, "certs", &b) {
             self.seen_certs.lock().unwrap().insert(name.clone());
             self.my_certs.lock().unwrap().insert(name);
+            if let Some(h) = self.cache_record(&b) {
+                self.cert_by_id
+                    .lock()
+                    .unwrap()
+                    .insert(hex::encode(self.me.id()), h);
+            }
             self.certs
                 .lock()
                 .unwrap()
                 .insert(hex::encode(self.me.id()), b);
+            self.mark_seen();
         }
     }
 
     /// А-54.3: fetch every disclosure not fetched yet (what they hold is opened only by `juror`).
     fn touch_disclosures(&self) {
         let mut seen = self.seen_disclosures.lock().unwrap();
+        let cached = self.disc_cached.lock().unwrap().clone();
         for name in list_names(&self.relay, "disclosures") {
-            if seen.contains_key(name.trim_end_matches(".bin")) {
+            let key = name.trim_end_matches(".bin").to_string();
+            if seen.contains_key(&key) {
                 continue;
             }
-            // read_blob checks the hash: bytes that came corrupted are read again next time
-            if let Some(b) = read_blob(&self.relay, "disclosures", &name) {
-                seen.insert(name.trim_end_matches(".bin").to_string(), b);
+            // А-113: a disclosure this home already fetched is read from there, not from the relay
+            let b = cached
+                .get(&name)
+                .and_then(|h| self.cached_record(h))
+                .or_else(|| {
+                    // read_blob_both checks the hash: bytes that came corrupted are read again next time
+                    let (_, inner) = read_blob_both(&self.relay, "disclosures", &name)?;
+                    let h = self.cache_record(&inner)?;
+                    self.disc_cached.lock().unwrap().insert(name.clone(), h);
+                    Some(inner)
+                });
+            if let Some(b) = b {
+                seen.insert(key, b);
+                self.mark_seen();
             }
         }
     }
@@ -1254,6 +1481,7 @@ impl Home {
             newly.extend(handled);
         }
         self.mark_processed(&newly)?;
+        self.save_index();
         Ok(ev)
     }
 

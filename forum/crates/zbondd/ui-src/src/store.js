@@ -147,13 +147,18 @@ export function select(deal) {
   if (st.current !== deal) { st.dstate = null; st.detailsTab = false; st.msgs = null; st.esc = null; }
   st.current = deal;
   st.viewChat = true;
+  msgsDirty = true;          // the person opened this chat: read it now, even if its count looks unchanged
   refresh();
 }
 
 let previewsLoaded = false;
+/** The open chat must be read on the next tick whatever its count says (the person opened it, or acted in it). */
+let msgsDirty = true;
 async function loadPreviews() {
   const firstLoad = !previewsLoaded;
   for (const d of st.deals) {
+    // the open chat is read by loadMessages (once): reading it here too was a second request per tick
+    if (d.deal === st.current) continue;
     const total = dealTotal(d);
     const p = st.previews[d.deal];
     if (d.session && (!p || p.total !== total)) {
@@ -168,14 +173,20 @@ async function loadPreviews() {
   previewsLoaded = true;
 }
 
-async function loadMessages() {
+/** Reads the open chat. The message count (from the deal list, on this device) says whether anything can be new:
+ *  a tick with the same count does not ask for the whole list again (А-113). `force` after the person opened the
+ *  chat or did something in it, where a count can lag behind what the chat should show. */
+async function loadMessages(force) {
   const d = curDeal.value;
   if (!d || !d.session) return;
+  const total = dealTotal(d);
+  const p = st.previews[d.deal];
+  if (!force && st.msgs && st.msgs.deal === d.deal && p && p.total === total) return;
   const list = await api('GET', '/api/messages?deal=' + encodeURIComponent(d.deal));
   if (d.deal !== st.current) return;
   const shown = shownIn(list);
   st.seen[d.deal] = shown;
-  st.previews[d.deal] = { total: dealTotal(d), shown, last: lastShown(list) };
+  st.previews[d.deal] = { total, shown, last: lastShown(list) };
   if (!st.msgs || st.msgs.deal !== d.deal || JSON.stringify(st.msgs.list) !== JSON.stringify(list)) st.msgs = { deal: d.deal, list };
 }
 
@@ -198,7 +209,7 @@ async function requestOnce(path, body) {
     const r = await api('POST', path, body);
     clearTimeout(slow);
     if (st.notice && st.notice.msg === PREPARING) st.notice = null;
-    if (r && r.pending == null) { notice(DONE_NOW[path] || 'Done'); refresh(); return r; }   // done at once, no window (А-58.5/6)
+    if (r && r.pending == null) { notice(DONE_NOW[path] || 'Done'); msgsDirty = true; refresh(); return r; }   // done at once, no window (А-58.5/6)
     if (r.again) notice('Already waiting for your approval in the secure window');
     st.sent[sentKey(path, body)] = { id: r.pending, done: 0 };
     announced(r.pending);
@@ -399,7 +410,9 @@ export async function refresh() {
     if (unreadCount.value > before) notice('New message' + (unreadCount.value > 1 ? 's' : '') + ': ' + unreadCount.value + ' unread in My deals', false, 6000);
     const n = unreadCount.value + (st.invites || []).length;
     if (typeof document !== 'undefined') document.title = (n ? '(' + n + ') ' : '') + baseTitle;
-    await loadMessages();
+    const force = msgsDirty;
+    msgsDirty = false;
+    await loadMessages(force);
     await loadPending();
   } catch (e) {
     if (paired() && !st.offline) notice(e.message, true);

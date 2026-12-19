@@ -38,6 +38,13 @@ Details: [`BUILD-AND-RUN.md`](BUILD-AND-RUN.md) §5 and [`forum/deploy/web-testn
 
 Your own site is a separate network: its users, names and deals are not those of zbond.cc.
 
+Two settings of the shipped `Caddyfile` matter for how fast the site feels, and both are in the file already: the
+compressed types are listed one by one (`application/wasm` included — the Caddy 2.6 that Ubuntu 24.04 installs does
+not have it in its default list, and the app's engine is the largest file a first visit downloads), and `reverse_proxy` uses `keepalive`, so the dozens of files of
+one page load travel over one connection to the gateway instead of one connection each. The gateway itself answers
+static files with `Cache-Control: no-cache` and an `ETag`: a repeat visit revalidates them and gets an empty `304`,
+never the file again. Relay, node and lightwalletd answers stay `no-store` — they are the account's own state.
+
 ## 3. The desktop app on your own server
 
 ZBOND is the same program the web version runs in the browser, as a native process (the `zbondd` binary). It listens on `127.0.0.1` only

@@ -7,8 +7,12 @@
 //! makes two equal records two different blobs. `inner` is the DC-1 / typed format unchanged, so the spec vectors
 //! still hold. Not hidden: whoever runs this code can read `kind` and `len` (the formats differ anyway); who wrote
 //! a record, to whom, and which records belong to one chat stay inside the cryptography.
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+
+use serde::{Deserialize, Serialize};
 
 /// The one folder of the relay.
 pub const DIR: &str = "b";
@@ -125,11 +129,111 @@ pub fn unwrap(b: &[u8]) -> Option<(Kind, &[u8])> {
 
 /// What a blob name turned out to be: its kind, or `None` for a blob that is not UB-1 (never read again).
 static KINDS: Mutex<Option<HashMap<String, Option<Kind>>>> = Mutex::new(None);
-/// Inner bytes read while sorting blobs by kind, handed to the first [`take`] for that name (one read per blob).
+/// Bytes read while sorting blobs by kind, handed to the first [`take`] for that name (one read per blob). А-113: the
+/// whole blob is kept (its header too), so a record a client takes in can be copied into the home from this one read.
 type Pending = (HashMap<String, Vec<u8>>, usize);
 static PENDING: Mutex<Option<Pending>> = Mutex::new(None);
 /// Bytes held at most (a browser tab too): past it the cache is dropped and blobs are read again on demand.
 const PENDING_MAX: usize = 16 << 20;
+
+/// А-113: the kinds are also kept in the home, so a browser reload does not read the whole relay again (a page reload
+/// used to mean one HTTP round trip per blob: 447 blobs, minutes at 430 ms each). Nothing secret is in the file: a
+/// blob name is its hash, and the kind is the first byte of a record the relay holds in the clear anyway (whoever runs
+/// the relay can read it). It lives in the home all the same, next to the rest of the client's state.
+const INDEX_FILE: &str = "relay-kinds.json";
+/// The home index: the file, and the relay whose folder it describes.
+static HOME_INDEX: Mutex<Option<(PathBuf, String)>> = Mutex::new(None);
+/// Blob names the relay's listing showed since the index was opened: names not seen are dropped on [`save`] (the
+/// relay removed them), so the file follows the folder instead of growing forever.
+static PRESENT: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+static DIRTY: AtomicBool = AtomicBool::new(false);
+
+#[derive(Serialize, Deserialize, Default)]
+struct IndexFile {
+    #[serde(default)]
+    relay: String,
+    #[serde(default)]
+    kinds: BTreeMap<String, u8>,
+}
+
+fn lock<T>(m: &'static Mutex<Option<T>>) -> std::sync::MutexGuard<'static, Option<T>> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Reads the home's kind index for `relay` (if any): from now on a blob name it holds is not read to learn its kind.
+pub(crate) fn open(home: &Path, relay: &Path) {
+    let path = home.join(INDEX_FILE);
+    let key = relay.to_string_lossy().to_string();
+    let mut loaded = false;
+    if let Ok(b) = std::fs::read(&path) {
+        if let Ok(f) = serde_json::from_slice::<IndexFile>(&b) {
+            // a home moved to another relay is not trusted: its names describe another folder
+            if f.relay == key {
+                let mut g = lock(&KINDS);
+                let k = g.get_or_insert_with(HashMap::new);
+                for (name, kind) in f.kinds {
+                    k.insert(name, Kind::from_u8(kind));
+                }
+                loaded = true;
+            }
+        }
+    }
+    *lock(&HOME_INDEX) = Some((path, key));
+    *lock(&PRESENT) = Some(HashSet::new());
+    // a home with no index yet (a fresh account, this relay's first run) records what this process already knows
+    DIRTY.store(!loaded, Ordering::SeqCst);
+}
+
+/// The relay's listing this pass held: names in it are kept on [`save`], the rest are forgotten.
+pub(crate) fn observe(names: &[String]) {
+    if let Some(p) = lock(&PRESENT).as_mut() {
+        p.extend(names.iter().cloned());
+    }
+}
+
+/// Writes the kinds learned since [`open`] back into the home. Best effort: a home that cannot be written costs a
+/// re-read next time, never a lost message.
+pub(crate) fn save() {
+    let present = lock(&PRESENT).clone().unwrap_or_default();
+    // something to write: a kind learned, or a blob the folder no longer holds (the index follows the folder)
+    let gone = if present.is_empty() {
+        false
+    } else {
+        lock(&KINDS)
+            .as_ref()
+            .is_some_and(|k| k.keys().any(|n| !present.contains(n)))
+    };
+    if !DIRTY.swap(false, Ordering::SeqCst) && !gone {
+        return;
+    }
+    let Some((path, relay)) = lock(&HOME_INDEX).clone() else {
+        return;
+    };
+    let mut f = IndexFile {
+        relay,
+        kinds: BTreeMap::new(),
+    };
+    if let Some(k) = lock(&KINDS).as_ref() {
+        for (name, kind) in k {
+            if present.is_empty() || present.contains(name) {
+                f.kinds.insert(name.clone(), kind.map_or(0, |k| k as u8));
+            }
+        }
+    }
+    // nothing sorted yet (a fresh account): the file would say nothing
+    if f.kinds.is_empty() {
+        return;
+    }
+    let ok = serde_json::to_vec(&f)
+        .map_err(|e| e.to_string())
+        .and_then(|b| crate::write_atomic(&path, &b));
+    // the next save describes the folder as the listings of the next pass show it (a blob removed meanwhile is not
+    // kept because an older pass saw it)
+    *lock(&PRESENT) = Some(HashSet::new());
+    if ok.is_err() {
+        DIRTY.store(true, Ordering::SeqCst); // try again on the next save
+    }
+}
 
 pub(crate) fn kind_of(name: &str) -> Option<Option<Kind>> {
     KINDS
@@ -146,6 +250,7 @@ pub(crate) fn learn(name: &str, kind: Option<Kind>, inner: Option<Vec<u8>>) {
         .unwrap_or_else(|e| e.into_inner())
         .get_or_insert_with(HashMap::new)
         .insert(name.to_string(), kind);
+    DIRTY.store(true, Ordering::SeqCst);
     if let Some(i) = inner {
         let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
         let (m, n) = p.get_or_insert_with(Default::default);

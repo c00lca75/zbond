@@ -144,7 +144,7 @@ impl Home {
     pub fn directory(&self) -> Vec<DirRecord> {
         let cid = chain_id();
         let cache = self.dir.join("dircache");
-        crate::list_names(&self.relay, "dir")
+        let out: Vec<DirRecord> = crate::list_names(&self.relay, "dir")
             .into_iter()
             .filter_map(|file| {
                 let hit = self.dirs.lock().unwrap().get(&file).cloned();
@@ -173,7 +173,9 @@ impl Home {
                     result: (*v).clone(),
                 })
             })
-            .collect()
+            .collect();
+        self.save_index();
+        out
     }
     /// The current (newest `created_at`, then smallest file name) valid record per ID.
     pub fn current_profiles(&self) -> BTreeMap<[u8; 32], (Profile, String, usize)> {
