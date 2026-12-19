@@ -1,15 +1,15 @@
-# Release build of zkfd + zkf-chat for Linux, Windows, macOS (arm64 and x86_64), with SHA-256 checksums.
-# Runs only on a `zkfd-v*` tag or by hand. Actions are pinned by commit SHA; no secrets are used.
+# Release build of zbondd + zbond-chat for Linux, Windows, macOS (arm64 and x86_64), with SHA-256 checksums.
+# Runs only on a `zbondd-v*` tag or by hand. Actions are pinned by commit SHA; no secrets are used.
 # The release itself is created as a DRAFT: a maintainer checks the checksums and publishes it by hand.
-name: zkfd-release
+name: zbondd-release
 
 on:
   push:
-    tags: ["zkfd-v*"]
+    tags: ["zbondd-v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create on publish, e.g. zkfd-v0.3.0 (empty = build artifacts only)"
+        description: "Release tag to create on publish, e.g. zbondd-v0.3.0 (empty = build artifacts only)"
         required: false
         default: ""
 
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: zkfd-release-${{ github.ref }}
+  group: zbondd-release-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -59,7 +59,7 @@ jobs:
 
       - name: Byte-exact files kept LF (.gitattributes)
         run: |
-          if git ls-files --eol crates/zkfd/ui ../docs/spec/test-vectors | grep -Ev 'w/(lf|none|-text)'; then
+          if git ls-files --eol crates/zbondd/ui ../docs/spec/test-vectors | grep -Ev 'w/(lf|none|-text)'; then
             echo "line endings were converted on checkout" >&2; exit 1
           fi
 
@@ -72,10 +72,10 @@ jobs:
           TARGET: ${{ matrix.target }}
 
       - name: Test
-        run: cargo test --locked -p zkfd -p zkf-chat -p zkf-deal-chat
+        run: cargo test --locked -p zbondd -p zbond-chat -p zbond-deal-chat
 
       - name: Release build
-        run: cargo build --locked --release --target "$TARGET" -p zkfd -p zkf-chat
+        run: cargo build --locked --release --target "$TARGET" -p zbondd -p zbond-chat
         env:
           TARGET: ${{ matrix.target }}
           RUSTFLAGS: ${{ matrix.rustflags }}
@@ -83,16 +83,16 @@ jobs:
       - name: Package and checksum
         run: |
           if [ -n "$IN_TAG" ]; then
-            [[ "$IN_TAG" =~ ^zkfd-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad tag: $IN_TAG" >&2; exit 1; }
-            VERSION="${IN_TAG#zkfd-}"
+            [[ "$IN_TAG" =~ ^zbondd-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad tag: $IN_TAG" >&2; exit 1; }
+            VERSION="${IN_TAG#zbondd-}"
           else
             case "$GITHUB_REF" in
-              refs/tags/zkfd-v*) VERSION="${GITHUB_REF_NAME#zkfd-}" ;;
+              refs/tags/zbondd-v*) VERSION="${GITHUB_REF_NAME#zbondd-}" ;;
               *) VERSION="dev-${GITHUB_SHA:0:12}" ;;
             esac
           fi
           mkdir -p dist
-          for b in zkfd zkf-chat; do
+          for b in zbondd zbond-chat; do
             cp "target/$TARGET/release/$b$EXT" "dist/$b-$VERSION-$TARGET$EXT"
           done
           cd dist
@@ -106,7 +106,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: zkfd-${{ matrix.target }}
+          name: zbondd-${{ matrix.target }}
           path: forum/dist/*
           if-no-files-found: error
           retention-days: 14
@@ -115,7 +115,7 @@ jobs:
     name: draft GitHub release
     needs: build
     # On a pushed tag, or by hand with a `tag` input (the tag is then created at this commit when the draft is published).
-    if: startsWith(github.ref, 'refs/tags/zkfd-v') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+    if: startsWith(github.ref, 'refs/tags/zbondd-v') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -123,7 +123,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
-          pattern: zkfd-*
+          pattern: zbondd-*
           merge-multiple: true
 
       - name: Verify and merge checksums
@@ -141,11 +141,11 @@ jobs:
           IN_TAG: ${{ inputs.tag }}
         run: |
           if [ -n "$IN_TAG" ]; then
-            [[ "$IN_TAG" =~ ^zkfd-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad tag: $IN_TAG" >&2; exit 1; }
+            [[ "$IN_TAG" =~ ^zbondd-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad tag: $IN_TAG" >&2; exit 1; }
             TAG="$IN_TAG"; WHERE=(--target "$GITHUB_SHA")
           else
             TAG="$REF_TAG"; WHERE=(--verify-tag)
           fi
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --draft "${WHERE[@]}" \
             --title "$TAG" \
-            --notes "zkfd and zkf-chat binaries for Linux x86_64, Windows x86_64, macOS arm64 and x86_64. Unsigned. Verify with SHA256SUMS (see docs/BUILD-AND-RUN.md). Built from commit $GITHUB_SHA."
+            --notes "zbondd and zbond-chat binaries for Linux x86_64, Windows x86_64, macOS arm64 and x86_64. Unsigned. Verify with SHA256SUMS (see docs/BUILD-AND-RUN.md). Built from commit $GITHUB_SHA."
