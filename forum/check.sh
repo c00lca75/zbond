@@ -25,6 +25,7 @@ step "cargo test (workspace, all features)" cargo test -q --workspace --all-feat
 # the live scripts need zbondd WITH the zcash feature; a workspace test build can leave target/debug/zbondd without it
 step "build zbondd --features zcash (for the live scripts)" cargo build -q -p zbondd --features zcash
 step "gateway limits, relay namespace and proxy (relay-quota.sh, relay-namespace.sh, submit-rate.sh, proxy.sh)" bash -c "cargo build -q -p zbond-webgate -p zbond-chat && bash web/tests/relay-quota.sh && bash web/tests/relay-namespace.sh && bash web/tests/submit-rate.sh && bash web/tests/proxy.sh"
+step "deploy tests (legacy env names, validators beacon, zkf->zbond migration)" bash -c "bash deploy/tests/legacy-env.sh && bash deploy/tests/validators-beacon-env.sh && bash deploy/tests/install-migration.sh"
 step "UI unit tests (node --test ui-src/tests)" node --test crates/zbondd/ui-src/tests/util.test.mjs
 for f in check_created_window check_dc_escrow check_dc_typed check_escrow_sealed check_escrow_stake check_escrow_epochs check_arb_elect; do
   step "vectors: $f.py" bash -c "cd '$root/docs/spec/tools' && python3 $f.py"
