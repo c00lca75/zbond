@@ -5394,6 +5394,10 @@ async function loadPreviews() {
 /** Reads the open chat. The message count (from the deal list, on this device) says whether anything can be new:
 *  a tick with the same count does not ask for the whole list again (А-113). `force` after the person opened the
 *  chat or did something in it, where a count can lag behind what the chat should show. */
+/** After the person sent a message: show it now, without waiting for the next tick's sync. */
+function showSent() {
+	return loadMessages(true).catch(() => {});
+}
 async function loadMessages(force) {
 	const d = curDeal.value;
 	if (!d || !d.session) return;
@@ -5685,7 +5689,14 @@ async function refresh() {
 		st.dealsLoaded = true;
 		if (st.current && !curDeal.value) st.current = null;
 		if (!st.current && st.deals.length && !matchMedia("(max-width: 860px)").matches) st.current = st.deals[0].deal;
-		if (!st.prof || profDirty || tick % 4 === 0 || view.value === "profile") {
+		const force = msgsDirty;
+		msgsDirty = false;
+		await loadMessages(force);
+		const before = unreadCount.value;
+		await loadPreviews();
+		if (unreadCount.value > before) notice("New message" + (unreadCount.value > 1 ? "s" : "") + ": " + unreadCount.value + " unread in My deals", false, 6e3);
+		const slow = tick % 4 === 0;
+		if (!st.prof || profDirty || slow || view.value === "profile") {
 			profDirty = false;
 			await loadProfile();
 		}
@@ -5711,22 +5722,18 @@ async function refresh() {
 			const cs = (await api("GET", "/api/escrow/cases") || {}).cases || [];
 			if (JSON.stringify(cs) !== JSON.stringify(st.cases)) st.cases = cs;
 		} catch (e) {}
-		try {
-			const p = await api("GET", "/api/forum/pin");
-			st.repin = p && p.differs ? p : null;
-		} catch (e) {}
-		try {
-			const w = (await api("GET", "/api/chain/withheld") || {}).withheld || [];
-			if (JSON.stringify(w) !== JSON.stringify(st.withheld)) st.withheld = w;
-		} catch (e) {}
-		const before = unreadCount.value;
-		await loadPreviews();
-		if (unreadCount.value > before) notice("New message" + (unreadCount.value > 1 ? "s" : "") + ": " + unreadCount.value + " unread in My deals", false, 6e3);
+		if (slow) {
+			try {
+				const p = await api("GET", "/api/forum/pin");
+				st.repin = p && p.differs ? p : null;
+			} catch (e) {}
+			try {
+				const w = (await api("GET", "/api/chain/withheld") || {}).withheld || [];
+				if (JSON.stringify(w) !== JSON.stringify(st.withheld)) st.withheld = w;
+			} catch (e) {}
+		}
 		const n = unreadCount.value + (st.invites || []).length;
 		if (typeof document !== "undefined") document.title = (n ? "(" + n + ") " : "") + baseTitle;
-		const force = msgsDirty;
-		msgsDirty = false;
-		await loadMessages(force);
 		await loadPending();
 	} catch (e) {
 		if (paired() && !st.offline) notice(e.message, true);
@@ -11655,6 +11662,7 @@ var _sfc_main$18 = {
 					text: t
 				});
 				draft.value = "";
+				await showSent();
 				nextTick(grow);
 			} catch (e) {
 				notice(e.message, true);

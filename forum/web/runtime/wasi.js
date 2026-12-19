@@ -96,10 +96,22 @@ export class MemFS {
 }
 
 /** The relay over HTTP (zbond-webgate `/relay/*`). Synchronous XHR: allowed in workers, keeps Rust synchronous. */
+// A blob of the relay folder: named by the hash of its bytes, so it never changes (only an unlink removes it).
+const BLOB = /^b\/[0-9a-f]{64}\.bin$/;
+/** Blobs fetched at once by one `readmany` (the gateway takes at most 256). */
+const READ_AHEAD = 128;
+
 export class RemoteFS {
-  constructor(base) { this.base = base.replace(/\/$/, ''); this.c = new Map(); }
+  constructor(base) {
+    this.base = base.replace(/\/$/, ''); this.c = new Map();
+    // А-114: zbondd learns the kind of a uniform blob only by reading it (UB-1), so a first sign-in on a device reads
+    // every blob of the folder, in listing order. One synchronous round trip each made that minutes, with every other
+    // call waiting behind it. Two reads of consecutive listed blobs mark such a scan: the rest is then fetched by
+    // `readmany`, READ_AHEAD blobs per round trip. A gateway without `readmany` turns it off for the session.
+    this.order = []; this.at = new Map(); this.lastMiss = -2; this.bulk = true;
+  }
   // Every call is a synchronous round trip and zbondd polls the same folder many times a second: a listing or stat is
-  // reused for a moment, a blob (named by its hash, never rewritten) for the session. Any write here clears it.
+  // reused for a moment, a blob (named by its hash, never rewritten) for the session. A change here drops the rest.
   memo(k, ttl, f) {
     const h = this.c.get(k); const now = Date.now();
     if (h && (ttl === Infinity || now - h.t < ttl)) { if (h.err) throw h.err; return h.v; }
@@ -120,13 +132,61 @@ export class RemoteFS {
     return new Uint8Array(x.response);
   }
   json(op, q) { return JSON.parse(new TextDecoder().decode(this.req('GET', op, q))); }
-  stat(p) { try { return this.memo('s' + p, 1500, () => this.json('stat', { p })); } catch (e) { if (e.errno === E.NOENT) return null; throw e; } }
-  read(p) { return /^b\/[0-9a-f]{64}$/.test(p) ? this.memo('r' + p, Infinity, () => this.req('GET', 'read', { p })).slice() : this.req('GET', 'read', { p }); }
-  write(p, data) { this.c.clear(); this.req('PUT', 'write', { p }, data); }
-  list(p) { return this.memo('l' + p, 1500, () => this.json('list', { p })); }
-  mkdir(p) { this.c.clear(); this.req('POST', 'mkdir', { p }); }
-  rename(a, b) { this.c.clear(); this.req('POST', 'rename', { from: a, to: b }); }
-  unlink(p) { this.c.clear(); this.req('POST', 'unlink', { p }); }
+  stat(p) {
+    // zbondd stats every file before it opens it: a listed blob is about to be read: read it now (with the scan's read-ahead) instead of a round trip for its size
+    if (BLOB.test(p) && (this.c.has('r' + p) || this.at.has(p.slice(2)))) {
+      try { return { type: 'file', size: this.read(p).length, mtime: 0 }; } catch (e) { if (e.errno === E.NOENT) return null; throw e; }
+    }
+    try { return this.memo('s' + p, 1500, () => this.json('stat', { p })); } catch (e) { if (e.errno === E.NOENT) return null; throw e; }
+  }
+  read(p) {
+    if (!BLOB.test(p)) return this.req('GET', 'read', { p });
+    if (!this.c.has('r' + p)) {
+      const i = this.at.get(p.slice(2));
+      if (i !== undefined) {
+        const scan = i === this.lastMiss + 1;
+        this.lastMiss = i;
+        if (this.bulk && scan) this.readAhead(i);
+      }
+    }
+    return this.memo('r' + p, Infinity, () => this.req('GET', 'read', { p })).slice();
+  }
+  /** Fetches the listed blobs from index `i` on that are not here yet, in one `readmany` (see the constructor). */
+  readAhead(i) {
+    const names = [];
+    for (let j = i; j < this.order.length && names.length < READ_AHEAD; j++) if (!this.c.has('rb/' + this.order[j])) names.push(this.order[j]);
+    if (names.length < 2) return;
+    let b;
+    try { b = this.req('POST', 'readmany', { p: 'b' }, names.join('\n')); }
+    catch (e) { if (e.errno !== E.IO) this.bulk = false; return; }   // an older gateway: one read per blob, as before
+    // the answer: per name asked, a 4-byte big-endian length and the bytes, or 0xFFFFFFFF for a blob that is gone
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const now = Date.now();
+    let o = 0;
+    for (const n of names) {
+      if (o + 4 > b.length) break;
+      const len = dv.getUint32(o); o += 4;
+      if (len === 0xFFFFFFFF) continue;
+      if (o + len > b.length) break;
+      this.c.set('rb/' + n, { v: b.slice(o, o + len), t: now });
+      o += len;
+    }
+    // the scan goes on past this batch: its next miss reads ahead again at once
+    this.lastMiss = this.at.get(names[names.length - 1]);
+  }
+  /** Drops what a change can make stale; blobs (named by their bytes) stay, except one that is removed. */
+  forget(p) { for (const k of [...this.c.keys()]) if (k[0] !== 'r' || k === 'r' + p) this.c.delete(k); }
+  write(p, data) { this.forget(p); this.req('PUT', 'write', { p }, data); }
+  list(p) {
+    return this.memo('l' + p, 1500, () => {
+      const v = this.json('list', { p });
+      if (norm(p) === 'b') { this.order = v.map((e) => e.name); this.at = new Map(this.order.map((n, i) => [n, i])); this.lastMiss = -2; }
+      return v;
+    });
+  }
+  mkdir(p) { this.forget(p); this.req('POST', 'mkdir', { p }); }
+  rename(a, b) { this.forget(a); this.forget(b); this.req('POST', 'rename', { from: a, to: b }); }
+  unlink(p) { this.forget(p); this.req('POST', 'unlink', { p }); }
   rmdir() { fail(E.ACCES); }   // the relay keeps its directories (the gateway has no such call)
 }
 

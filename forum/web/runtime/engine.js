@@ -92,7 +92,9 @@ try {
 } catch (e) { /* no BroadcastChannel: one build at a time as before */ }
 
 async function load(gate) {
-  const module = await WebAssembly.compileStreaming(fetch(wasmUrl, { cache: 'no-store', credentials: 'omit' }));
+  // `no-cache`, not `no-store`: the browser still asks the gateway every time, but gets an empty 304 when the build did
+  // not change (А-113). `no-store` skipped the HTTP cache and downloaded the 15 MiB engine again on every start.
+  const module = await WebAssembly.compileStreaming(fetch(wasmUrl, { cache: 'no-cache', credentials: 'omit' }));
   checkImports(module, { zbond: ['http_call', 'http_take'] });
   const relay = gate ? new RemoteFS(gate + '/relay') : new MemFS();
   const wasi = new Wasi([['/home', home], ['/relay', relay]], say);

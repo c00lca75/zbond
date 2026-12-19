@@ -3,7 +3,7 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue';
 import { api, WEB } from '../api.js';
-import { st, curDeal, request, refresh, notice, go, itemSent, disputing, maskCan } from '../store.js';
+import { st, curDeal, request, refresh, notice, go, itemSent, disputing, maskCan, showSent } from '../store.js';
 import { fmtTime, fmtDay, escLabel, outcomeDone, outcomeText, peerLabel, personName, escNext } from '../util.js';
 import Icon from './Icon.vue';
 import Btn from './Btn.vue';
@@ -117,6 +117,7 @@ async function send() {
   try {
     await api('POST', '/api/send', { deal: st.current, text: t });
     draft.value = '';
+    await showSent();
     nextTick(grow);
   } catch (e) {
     notice(e.message, true);

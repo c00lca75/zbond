@@ -359,10 +359,60 @@ pub fn put_sealed(dest: &Path, bytes: &[u8]) -> Result<(), u16> {
 
 /// One relay operation (the `RemoteFS` of `web/runtime/wasi.js`).
 pub fn relay(root: &Path, op: &str, r: &Req) -> Resp {
+    if op == "readmany" {
+        return read_many(root, r);
+    }
     match relay_op(root, op, r) {
         Ok(x) => x,
         Err(st) => Resp::text(st, "relay"),
     }
+}
+
+/// Blobs one `readmany` returns at most (256 × 24 KiB ≈ 6 MiB).
+pub const READ_MANY_MAX: usize = 256;
+
+/// А-114: `POST /relay/readmany?p=b`, body: blob names of `b/`, one per line. A device's first sign-in reads every
+/// blob of the folder (a uniform blob's kind shows only inside it, UB-1); one request per blob made that minutes. The
+/// answer, for each name in the order asked: a 4-byte big-endian length and the blob, or `0xFFFFFFFF` for one that is
+/// not there. Each blob goes through the same `read` as a single request does (the journal of `--pack` included), and
+/// only sealed blob names (`<64 hex>.bin`) are taken: staging files stay their writer's.
+fn read_many(root: &Path, r: &Req) -> Resp {
+    if r.method != "POST" {
+        return Resp::text(405, "relay");
+    }
+    if r.param("p").as_deref().map(|p| p.trim_matches('/')) != Some("b") {
+        return Resp::text(404, "relay");
+    }
+    let Ok(text) = std::str::from_utf8(&r.body) else {
+        return Resp::text(400, "relay");
+    };
+    let names: Vec<&str> = text.split('\n').filter(|s| !s.is_empty()).collect();
+    let blob_name = |n: &str| {
+        n.strip_suffix(".bin").is_some_and(|h| {
+            h.len() == 64 && h.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f'))
+        })
+    };
+    if names.is_empty() || names.len() > READ_MANY_MAX || !names.iter().all(|n| blob_name(n)) {
+        return Resp::text(400, "relay");
+    }
+    let mut out = Vec::with_capacity(names.len() * (4 + 24 * 1024));
+    for n in names {
+        let one = Req {
+            method: "GET".into(),
+            path: String::new(),
+            query: format!("p=b/{n}"),
+            headers: vec![],
+            body: vec![],
+        };
+        match relay_op(root, "read", &one) {
+            Ok(x) if x.status == 200 => {
+                out.extend_from_slice(&(x.body.len() as u32).to_be_bytes());
+                out.extend_from_slice(&x.body);
+            }
+            _ => out.extend_from_slice(&u32::MAX.to_be_bytes()),
+        }
+    }
+    Resp::new(200, "application/octet-stream", out)
 }
 
 fn relay_op(root: &Path, op: &str, r: &Req) -> Result<Resp, u16> {
@@ -858,6 +908,65 @@ mod tests {
             relay(&d, "read", &req("GET", "p=../etc/passwd", b"")).status,
             400
         );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// А-114: `readmany` answers each sealed blob asked, in order, length-prefixed; a missing one is `0xFFFFFFFF`;
+    /// staging files, other folders, bad names, too many names and other methods are refused.
+    #[test]
+    fn read_many_blobs_in_one_answer() {
+        let d = std::env::temp_dir().join(format!("zbond-webgate-many-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let req = |m: &str, q: &str, body: &[u8]| Req {
+            method: m.into(),
+            path: String::new(),
+            query: q.into(),
+            headers: vec![],
+            body: body.to_vec(),
+        };
+        assert_eq!(relay(&d, "mkdir", &req("POST", "p=b", b"")).status, 200);
+        let blobs: Vec<Vec<u8>> = [b"one".as_slice(), b"two, longer"]
+            .iter()
+            .map(|x| zbond_chat::ub::wrap(zbond_chat::ub::Kind::Envelope, x))
+            .collect();
+        let names: Vec<String> = blobs
+            .iter()
+            .map(|b| format!("{}.bin", blake3::hash(b).to_hex()))
+            .collect();
+        for (n, b) in names.iter().zip(&blobs) {
+            assert_eq!(
+                relay(&d, "write", &req("PUT", &format!("p=b/{n}"), b)).status,
+                200
+            );
+        }
+        let gone = format!("{}.bin", "0".repeat(64));
+        let body = format!("{}\n{gone}\n{}\n", names[1], names[0]);
+        let r = relay(&d, "readmany", &req("POST", "p=b", body.as_bytes()));
+        assert_eq!(r.status, 200);
+        let mut want = vec![];
+        want.extend_from_slice(&(blobs[1].len() as u32).to_be_bytes());
+        want.extend_from_slice(&blobs[1]);
+        want.extend_from_slice(&u32::MAX.to_be_bytes());
+        want.extend_from_slice(&(blobs[0].len() as u32).to_be_bytes());
+        want.extend_from_slice(&blobs[0]);
+        assert_eq!(r.body, want);
+        assert_eq!(
+            relay(&d, "write", &req("PUT", "p=b/a.tmp", b"hi")).status,
+            200
+        );
+        let too_many = vec![names[0].as_str(); READ_MANY_MAX + 1].join("\n");
+        for (m, q, b) in [
+            ("GET", "p=b", names[0].as_str()),
+            ("POST", "p=c", names[0].as_str()),
+            ("POST", "p=b", "a.tmp"),
+            ("POST", "p=b", "../x.bin"),
+            ("POST", "p=b", ""),
+            ("POST", "p=b", too_many.as_str()),
+        ] {
+            let st = relay(&d, "readmany", &req(m, q, b.as_bytes())).status;
+            assert_ne!(st, 200, "{m} {q} {}", &b[..b.len().min(40)]);
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 
