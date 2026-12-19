@@ -1,0 +1,110 @@
+# Build, test and run ZBOND
+
+All commands run from `forum/` unless they say otherwise. Checked on Debian 13 and Ubuntu 24.04, x86_64.
+
+## 1. Tools
+
+```bash
+sudo apt install -y build-essential git curl pkg-config python3 python3-pip ca-certificates
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash - && sudo apt install -y nodejs   # Node 20+
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y && . "$HOME/.cargo/env"
+rustup target add wasm32-wasip1
+pip install --user --break-system-packages ziglang     # the web build compiles secp256k1-sys with zig
+```
+
+Browser tests also need Playwright with Chromium (`npx playwright install chromium`).
+
+## 2. Build
+
+```bash
+git clone https://github.com/c00lca75/zbond.git && cd zbond/forum
+
+cargo build --release -p zkfd --features zcash          # the app daemon (desktop)
+cargo build --release -p zkf-devnet --features testnet  # zkf-node, zkf, zkf-signer, zkf-verify
+cargo build --release -p zkf-webgate -p zkf-testnet     # the gateway, the Zcash command line
+
+web/build.sh                                            # the web app → web/dist (WebAssembly engine + UI + secure window)
+```
+
+`web/build.sh` stops if the UI bundle in `crates/zkfd/ui/` does not match `ui.lock`. After you change the UI:
+
+```bash
+(cd crates/zkfd/ui-src && npm ci && npm run build)
+cargo build -p zkfd && ./target/debug/zkfd --print-ui-lock > /tmp/ui.lock && mv /tmp/ui.lock crates/zkfd/ui/ui.lock
+web/build.sh
+```
+
+The web build is reproducible: it builds through the fixed path `/tmp/zkf-web-build/repo` (a symlink), so do not run
+two web builds at the same time on one machine.
+
+## 3. Tests
+
+| Command | What it checks | Expected |
+|---|---|---|
+| `./check.sh` | formatting, clippy `-D warnings`, all Rust tests (all features), gateway limit and proxy scripts, UI unit tests, Python reference models of the test vectors | `PASS` lines, exit 0 (`QUICK=1` skips clippy) |
+| `cargo test -p zkfd -p zkf-deal-chat -p zkf-gov-core` | the app, the chat protocol, the chain rules | `test result: ok` |
+| `cargo test -p zkf-devnet --features testnet` | chain, sealed escrow, lottery, stakes, censorship proofs | `test result: ok` |
+| `DISPUTE=1 web/tests/walk.sh DIR` | three browsers (buyer, seller, arbiter) on a local regtest: chat, safe, dispute, lottery, refund | `WALK OK` |
+| `MALLORY=active DISPUTE=1 web/tests/walk.sh DIR` | the same, through an attacker that watches and tampers | `HARM: none`, `LEAK checks: none` in `DIR/mallory.txt` |
+| `regtest/demo-escrow.sh DIR` | every escrow path on a local regtest, with the refused attempts | a summary of txids |
+| `NET=test FUNDER_WALLET=… DISPUTE=1 web/tests/walk.sh DIR` | the same browser story on the public testnet (needs a wallet with TAZ) | `WALK OK` |
+
+The regtest scripts need Zebra, lightwalletd and zingo-cli: `regtest/build.sh PREFIX` builds them once, then
+`export ZKF_REGTEST_BIN=PREFIX/bin` (see `regtest/README.md`).
+
+Read a real escrow transaction from the public testnet (no Zcash node needed):
+
+```bash
+cargo run -q --release -p zkf-testnet -- tx --txid 59a99f33964597b070c5d6ce2dade0ca07563b65c36ac70d2cd50be95c1475b8
+```
+
+The output ends with `verdict  fully shielded: no address, amount, party or escrow is visible on chain`.
+
+## 4. Run on your computer
+
+```bash
+deploy/local-up.sh
+```
+
+This starts the web app on `http://localhost:8790`, the gateway, the forum chain node and three validators, all on the
+public Zcash testnet, in this terminal (Ctrl-C stops everything). On the first run it asks for the arbiter keys of
+three accounts: create them in the browser, then Profile → **Copy my arbiter keys**. Press Enter to use demo arbiters
+instead. Data goes to `~/.zkf-local`. `CHAIN=0` runs the web app only. `LISTEN=127.0.0.1` keeps it to this computer.
+
+Free test coins: the Valar faucet https://faucet.testnet.valargroup.dev/ (0.125 TAZ a day) to the `utest1…` address in
+Profile → Wallet. Use `localhost`, not `127.0.0.1`: passkeys need a host name.
+
+The desktop app without a browser:
+
+```bash
+target/release/zkfd --home ~/zkf-home --relay ~/zkf-relay --zcash-lightwalletd https://testnet.zec.rocks:443 --zcash-network test
+```
+
+It prints a one-time link to its UI. Approvals are typed in its console (`y <id>`).
+
+## 5. Deploy a server (how zbond.cc runs)
+
+On a fresh Ubuntu 24.04 / Debian 13 server with a domain name pointing to it and ports 80/443 open:
+
+```bash
+sudo apt-get install -y git && git clone https://github.com/c00lca75/zbond ~/zbond
+sudo DOMAIN=example.org ~/zbond/forum/deploy/web-testnet/bootstrap.sh
+```
+
+`bootstrap.sh` installs the tools, builds the package (`deploy/web-testnet/package.sh`), installs it (`install.sh`:
+Caddy with HTTPS, systemd units), and runs `chain-init.sh`, which asks for three arbiter key files and starts the forum
+chain. Services:
+
+| Unit | Listens | Role |
+|---|---|---|
+| `caddy` | :80, :443 | TLS; `/main/lwd/*` → 8791, everything else → 8790 |
+| `zkf-webgate` | 127.0.0.1:8790 | web app, relay, `/node` (→ 7691), testnet lightwalletd |
+| `zkf-webgate-main` | 127.0.0.1:8791 | mainnet lightwalletd only, for accounts switched to mainnet |
+| `zkf-node` | 127.0.0.1:7691 | forum chain node, a block every 3 s, Zcash anchors |
+| `zkf-validators` | — | the three validators' loop (`zkf escrow auto`) |
+
+Update: `cd ~/zbond && git pull && sudo forum/deploy/web-testnet/bootstrap.sh`; the chain is kept. More detail (mirrors,
+Tor, onion address, faucet, operating notes): [`forum/deploy/web-testnet/README.md`](../forum/deploy/web-testnet/README.md).
+
+Check a deployed site against a commit: `web/build.sh && web/verify-release.sh https://example.org`, which prints
+`RELEASE VERIFIED`.

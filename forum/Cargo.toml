@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = ["crates/zkf-gov-core", "crates/zkf-gov-zcash", "crates/zkf-deal-chat", "crates/zkf-chat", "crates/zkf-devnet", "crates/zkfd", "crates/zkf-testnet", "crates/zkf-escrow-seal", "crates/zkf-host", "crates/zkf-webgate", "crates/zkf-zkrep"]
+# SPIKE (NU8): vendored escrow crate (path dependency), not ours to lint/test as a member.
+exclude = ["vendor/zkf-zcash-tx"]
+
+# Crypto (ML-DSA, Pallas, BLAKE2/3) is unusably slow unoptimized: independent replay by every signer
+# (А-17.7) must fit in the confirmation window even in debug builds. Our own crates stay debuggable.
+[profile.dev.package."*"]
+opt-level = 3
+
+# SPIKE (NU8, testnet branch 0x42E13092 from height 4 726 000). The NU8-aware releases on crates.io are pre-releases:
+# zcash_protocol 0.12.0-pre.1, zcash_primitives 0.32.0-pre.1, orchard 0.17.0-pre.0, zcash_keys 0.18.0-pre.1,
+# zcash_address 0.15.0-pre.1. pczt and zcash_client_backend have NO release on that stack (crates.io pczt 0.10.0 /
+# zcash_client_backend 0.25.0 require zcash_primitives ^0.31), so both come from librustzcash at the commit that
+# released zcash_keys 0.18.0-pre.1 (2026-12-10), where they still carry the versions 0.10.0 / 0.25.0. The other
+# librustzcash crates are patched to the same commit so that the graph holds one copy of each (a git crate's in-repo
+# path deps resolve from git, not crates.io).
+[patch.crates-io]
+pczt = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_protocol = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_address = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_transparent = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_encoding = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }

@@ -1,0 +1,41 @@
+[package]
+name = "zkfd-web"
+version = "0.1.0"
+edition = "2021"
+description = "Web version of zkfd (D-88): the same zkfd daemon compiled to wasm32-wasip1, run in a browser Worker"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+zkfd = { path = "../../crates/zkfd", features = ["zcash"] }
+zkf-chat = { path = "../../crates/zkf-chat" }
+serde_json = "1"
+hex = "0.4"
+# Key of the encrypted home in the browser (`55` §2.2): Argon2id(password, salt) → AES-256-GCM key (WebCrypto).
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+
+# Its own workspace: the web build patches halo2_proofs and must not change the forum workspace's Cargo.lock.
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+
+[patch.crates-io]
+pczt = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_client_backend = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_primitives = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_protocol = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_keys = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_address = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_transparent = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+zcash_encoding = { git = "https://github.com/zcash/librustzcash", rev = "d1bad4e93e4862fc8459d5cb775c0849e5deb975" }
+# Web only (D-88): halo2_proofs 0.4.2 with the one `multicore gates off on wasm32
+# (`tools/patch-halo2.sh`, hash-pinned). rayon-core ≥ 1.12 then runs on the calling thread when threads cannot be
+# spawned (wasm32-wasip1), so proofs are the same, single-threaded (`55` §1).
+halo2_proofs = { path = "../target/patched/halo2_proofs-0.4.2" }

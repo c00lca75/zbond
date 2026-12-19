@@ -1,0 +1,20 @@
+[Unit]
+Description=ZKF forum chain node (testnet demo, 3 validators on this server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zkfweb
+Group=zkfweb
+ExecStart=/opt/zkf-web/bin/zkf-node --data /var/lib/zkf-web/chain/node --genesis /var/lib/zkf-web/chain/demo/genesis.cbor --keys /var/lib/zkf-web/chain/demo --port 7691 --block-ms 3000 @ZC@
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/zkf-web/chain
+ReadWritePaths=-@ZCDIR@
+
+[Install]
+WantedBy=multi-user.target

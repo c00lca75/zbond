@@ -1,0 +1,27 @@
+{
+  "file": "00-fn-created-window-001-ok.json",
+  "format_version": 1,
+  "status": "vector, этап 0 (А-3.5, ПР-4)",
+  "rule": "state-transition/00-common.md §3.6 (C-9): time − created_past_max ≤ created ≤ time + created_future_max; границы включительно",
+  "applies_to": "PublicEnvelope.created, внутренний конверт Sealed (проверка общая, до раздела типа)",
+  "error_code": "E_CREATED_SKEW 0x0034",
+  "params": {
+    "created_past_max": "172800000",
+    "created_future_max": "600000",
+    "units": "unix-ms",
+    "gp_refs": ["GP §14 №73 created_past_max", "GP §14 №74 created_future_max", "GP §1 п.33"]
+  },
+  "time": "1800000000000",
+  "time_note": "BlockCtx.time (unix-ms), монотонно > time(h−1); источник — медиана времени голосов сертификата (DS §1, §14.10, ПР-11)",
+  "cases": [
+    { "name": "нулевой сдвиг", "created": "1800000000000", "verdict": "ok" },
+    { "name": "1 мс в прошлом", "created": "1799999999999", "verdict": "ok" },
+    { "name": "1 мс в будущем", "created": "1800000000001", "verdict": "ok" },
+    { "name": "нижняя граница: ровно −48 ч (включительно)", "created": "1799827200000", "verdict": "ok" },
+    { "name": "верхняя граница: ровно +10 мин (включительно)", "created": "1800000600000", "verdict": "ok" }
+  ],
+  "notes": [
+    "Границы проверяются в момент проверки сообщения; разделы 10/40 встраивают эти случаи в свои message-level векторы с фикстурами.",
+    "Окно 48 ч перекрывает задержку FORCE (zc_lag_hard 4 ч + force_window)."
+  ]
+}

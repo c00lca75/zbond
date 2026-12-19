@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>ZKF Explorer · governance devnet</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/ui/style.css">
+<script src="/ui/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="rail" aria-label="Primary">
+    <a class="brand" href="#/" aria-label="ZKF Explorer, overview">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 5h14L5 19h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">ZKF Explorer</span>
+        <span class="brand-sub" id="s-network">governance devnet</span>
+      </span>
+    </a>
+    <nav class="nav">
+      <a class="nav-item" href="#/" data-nav="overview">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg>
+        <span>Overview</span>
+      </a>
+      <a class="nav-item" href="#/proposals" data-nav="proposals">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg>
+        <span>Proposals</span><span class="nav-count mono" id="n-open"></span>
+      </a>
+      <a class="nav-item" href="#/members" data-nav="members">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18.5 14.4c1.7.9 2.8 2.9 3 5.6"/></svg>
+        <span>Members</span><span class="nav-count mono" id="n-members"></span>
+      </a>
+      <a class="nav-item" href="#/treasury" data-nav="treasury">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18"/></svg>
+        <span>Treasury</span>
+      </a>
+      <a class="nav-item" href="#/blocks" data-nav="blocks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg>
+        <span>Blocks</span>
+      </a>
+      <div class="nav-sep" role="presentation"></div>
+      <a class="nav-item" href="#/deals" data-nav="deals">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>
+        <span>Deals</span>
+      </a>
+    </nav>
+    <div class="rail-foot">
+      <div class="rail-row"><span class="dim">Chain</span><span class="mono" id="s-chain">…</span></div>
+      <div class="rail-row"><span class="dim">Node</span><span class="mono" id="s-role">…</span></div>
+      <p class="rail-note">Read-only. This page only sends GET requests and never signs or submits anything.</p>
+    </div>
+  </aside>
+
+  <div class="frame">
+    <header class="topbar">
+      <a class="brand brand-compact" href="#/" aria-label="ZKF Explorer, overview">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 5h14L5 19h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg>
+        </span>
+      </a>
+      <div class="search" id="search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15zM16 16l5 5"/></svg>
+        <input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
+               placeholder="Search nick, member ID, proposal, block height or hash"
+               role="combobox" aria-expanded="false" aria-controls="q-results" aria-autocomplete="list"
+               aria-label="Search nick, member ID, proposal ID, block height or block hash">
+        <kbd class="kbd" aria-hidden="true">/</kbd>
+        <div class="results" id="q-results" role="listbox" aria-label="Search results" hidden></div>
+      </div>
+      <div class="status-pill" id="live" aria-live="polite">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="live-text" id="live-text">Connecting</span>
+        <span class="live-height mono" id="live-height"></span>
+      </div>
+    </header>
+    <main id="main" class="main" tabindex="-1">
+      <div id="view" class="view"></div>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

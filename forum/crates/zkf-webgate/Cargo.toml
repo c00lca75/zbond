@@ -1,0 +1,28 @@
+[package]
+name = "zkf-webgate"
+version = "0.1.0"
+edition = "2021"
+description = "Web version (D-88): stateless gateway for zkfd-in-the-browser — relay over HTTP, gRPC-web to lightwalletd, node read proxy, static release files"
+license = "MIT"
+
+[[bin]]
+name = "zkf-webgate"
+path = "src/main.rs"
+
+[dependencies]
+zkf-testnet = { path = "../zkf-testnet" }
+zkf-chat = { path = "../zkf-chat" }
+zkf-deal-chat = { path = "../zkf-deal-chat" }
+blake3 = "1"
+getrandom = "0.2"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"
+tonic = { version = "0.14", default-features = false, features = ["channel", "codegen"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time"] }
+tokio-stream = "0.1"
+bytes = "1"
+http = "1"
+serde_json = "1"
+
+[dev-dependencies]
+hex = "0.4"

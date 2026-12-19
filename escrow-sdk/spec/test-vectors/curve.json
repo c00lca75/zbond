@@ -1,0 +1,167 @@
+{
+  "file": "curve.json",
+  "format_version": 1,
+  "status": "EP-1 prototype P-1 test vectors. NOT for real money. Unaudited.",
+  "description": "Pallas group for SpendAuthSig^Orchard/Ironwood: generator G = GroupHash^P(\"z.cash:Orchard\", \"G\") (§5.4.7.1), H* = BLAKE2b-512(\"Zcash_RedPallasH\", ·) mod q (§5.4.7, §5.4.1.2), RandomizePublic rk = ak + [α]G, point encoding repr_P/abst_P (§5.4.9.6, ZIP-216).",
+  "seed": "5a4b462d4550312d54562f637572766500000000000000000000000000000000",
+  "seed_ascii": "ZKF-EP1-TV/curve",
+  "rng": "rand_chacha 0.3 ChaCha20Rng::from_seed(seed); bytes consumed by crate functions are recorded as `randomness`",
+  "generator": {
+    "group_hash_domain": "z.cash:Orchard",
+    "group_hash_msg_hex": "47",
+    "encoding": "63c975b884721a8d0ca1707be30c7f0c5f445f3e7c188d3b06d6f128b32355b7",
+    "x_le": "63c975b884721a8d0ca1707be30c7f0c5f445f3e7c188d3b06d6f128b3235537",
+    "y_le": "c93b0c7b813ee34cd8bd05c0fe14c9dffb24d6fefcbc107bdb661adf7f35d01a",
+    "reddsa_basepoint_matches": true
+  },
+  "hstar": {
+    "personalization": "Zcash_RedPallasH",
+    "rule": "hstar = LEOS2IP_512(BLAKE2b-512(personalization, input)) mod q, encoded I2LEOSP_256",
+    "vectors": [
+      {
+        "name": "empty",
+        "input": "",
+        "blake2b_512": "09ea8769e6e3cb8964e328917618b589537c31e587a4b5340e0803cff78d030fe8ab7be7654d1755301446b03f10a6592e7b25e20504321eca54e37b400fe8e1",
+        "hstar": "0e148411160c80f3a3996396f466a11f8420fcbf1b81fcfd09eddb5edaa45f09"
+      },
+      {
+        "name": "ascii abc",
+        "input": "616263",
+        "blake2b_512": "cde50bb36c7f5a64bf745925993efff16ac438e26d2a63050eecb27fc1d545911f8c19d228a0ce057537afa07ef011925ce330993f9c85b8298524ebc7cf9280",
+        "hstar": "d56b391262b56357b823a7d1045355057012c8c07de6c9f7a027e5c5d55e531f"
+      },
+      {
+        "name": "one zero byte",
+        "input": "00",
+        "blake2b_512": "55af0690877065e781e5179eb15a239223bb8819403af4743da900c1852e673476f855ede244ce726063c6d368db214476f08c93ee43a0eee0859e4ed01d35e0",
+        "hstar": "e2b268eecc38d777667773a0a69007ae0b55e78e2999b202cd868292ddf0c03a"
+      },
+      {
+        "name": "bytes 0..63",
+        "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+        "blake2b_512": "d218f74e4c442119399ceb659530866358e828dc677f6b44e492508a8532cab25703b94fdf671aae772a5754252cb34b9570b6856c2143d2b7c4f8b8f518c39e",
+        "hstar": "2a98a1849b915d94be27c59ed05bef1a6127d1cea6be8775b00cfd28b4f61e3b"
+      },
+      {
+        "name": "200 random bytes",
+        "input": "8865a25bb05eb7562bc8ba2764ac78a5837dc0a852385d598ecd33d3a8c0f0862e0e028b494f66ce0079879b67fea71d54761cfd8853b31770fd13f636a0830284a542fb1e91a8320fb5f9b8a53e5140f9d304c46ce85bab2e5800ae5098b275d75aa8f71dc401566051a4f6ca7782fe3753518a5921966cf6d10dadee7845eaafdfd09737b198dbf8a91a388b7defa2c9294802602acceb3d627ac7a4fdc36d2f226771cc1a02cc7ad541dceb3d5050ffacb429d63066bde9cda27a1df984ac446ae4348d554324",
+        "blake2b_512": "6fe9b1f23aa58c96540f05a61b84f7105bd24e49b6899cb29fb896909d49eee575aadd56d217965c659fcef5fb4c04af14551a0881cc4d6e68efd6045f46cf11",
+        "hstar": "5c66d32a7d918fb12790f047a7250a7a3d2480ba9c460abe7c26c8bf4eff0938"
+      }
+    ]
+  },
+  "randomize": [
+    {
+      "id": 0,
+      "ask": "d73de27f785f4c108f1afd31d3cb8d0e159bfb782e0937771c5989eb5186fa35",
+      "ak": "305a412c949ea5cbaae333b3579079ce3d8c056f7637a11e03b51cfdf85e769b",
+      "alpha": "c1c4d781416af2f9fccfc06fa9b5790c96ba630dd06d9938d81adbdce9e25804",
+      "rk": "dea691e7227730e5e67b6dce41ad6dd0785e192750585e1d899772abe89f5207",
+      "reddsa_randomize_matches": true
+    },
+    {
+      "id": 1,
+      "ask": "8eb2c0d3f379f8af74521346c52d4aac5d93690a1410164460808e9966174015",
+      "ak": "dbdc654cbde078604e0708b7e1483571cdea0711deabbc8733676dd8d65343bd",
+      "alpha": "8a997a421b00f65aa97a5b0cae13020165997e42f42821b5d865b7c71092b132",
+      "rk": "06e5e42cb073273a610c7f1b9cfc02895ef43e7250153910222c63f9964d2a8b",
+      "reddsa_randomize_matches": true
+    },
+    {
+      "id": 2,
+      "ask": "1f06156d5b96273e2f558ee0d908e62dc48cafa75b55b2373336a43424c5e825",
+      "ak": "c606e5ca892d7ad33a630f0695cd9767242d413f4b0e26e70063439f6c48b393",
+      "alpha": "8940205fe8a63f125725a7cba8437f830f2129c49eb6a87d9cf77ac737399637",
+      "rk": "ca09c0f258b8ccec5b236587013c035a8ae05fcceebe666f1510dcd9031e63bd",
+      "reddsa_randomize_matches": true
+    },
+    {
+      "id": 3,
+      "ask": "d587a5e683f61e6f2c6152fe8387618514dc6678ff04d67e0e1f07a35c10ee22",
+      "ak": "e15e2d4e54a945728acb4cce3670542bc8e9c6e496ee8727604a3e46f4927d2a",
+      "alpha": "da41181583ee5f83489daa379a2858e1c0be15577f30bb419ac1d92e7c81b31d",
+      "rk": "896ddf86446836e552a9cf39779555921c5f56adc3cdeb74460924c170b0f1ae",
+      "reddsa_randomize_matches": true
+    },
+    {
+      "id": 4,
+      "ask": "2f0d67044a66185b5b7b79b39e80de2d34122fe509b21a07ebf3b8f8948ece05",
+      "ak": "0e440abb32ea2fe91d531e2ef4b926e1e6bef6ce6f48e89d9dd25009aeb95f14",
+      "alpha": "a1511e34a40ae494db5668a1e9381a3da11177ab87acc568504f787abbf45c2a",
+      "rk": "dc655a245f851ba0aff88fdf7cad85aa88c7c6cb4417524bba016b470d5d7232",
+      "reddsa_randomize_matches": true
+    }
+  ],
+  "point_encoding": [
+    {
+      "name": "identity",
+      "encoding": "0000000000000000000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "identity": true,
+      "note": "repr_P(O) = I2LEBSP_256(0); abst_P returns O (x = 0, ỹ = 0)"
+    },
+    {
+      "name": "generator",
+      "encoding": "63c975b884721a8d0ca1707be30c7f0c5f445f3e7c188d3b06d6f128b32355b7",
+      "valid": true,
+      "identity": false,
+      "note": "G"
+    },
+    {
+      "name": "minus generator",
+      "encoding": "63c975b884721a8d0ca1707be30c7f0c5f445f3e7c188d3b06d6f128b3235537",
+      "valid": true,
+      "identity": false,
+      "note": "-G: same x, ỹ flipped"
+    },
+    {
+      "name": "generator x+p",
+      "encoding": "64c975b871a34726289abd84dfa5c52e5f445f3e7c188d3b06d6f128b32355f7",
+      "valid": false,
+      "identity": false,
+      "note": "x ≥ p: non-canonical alias of G, abst_P = ⊥"
+    },
+    {
+      "name": "x = p",
+      "encoding": "01000000ed302d991bf94c09fc98462200000000000000000000000000000040",
+      "valid": false,
+      "identity": false,
+      "note": "x ≥ p → ⊥"
+    },
+    {
+      "name": "x = 0, ỹ = 1",
+      "encoding": "0000000000000000000000000000000000000000000000000000000000000080",
+      "valid": false,
+      "identity": false,
+      "note": "5 is a non-square in F_p → ⊥ (I2LEBSP_256(2^255), spec note §5.4.9.6)"
+    },
+    {
+      "name": "all ones",
+      "encoding": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "valid": false,
+      "identity": false,
+      "note": "x = 2^255 − 1 ≥ p → ⊥"
+    },
+    {
+      "name": "x = 2, ỹ = 0 (smallest x ≥ 1 off-curve)",
+      "encoding": "0200000000000000000000000000000000000000000000000000000000000000",
+      "valid": false,
+      "identity": false,
+      "note": "x^3 + 5 is a non-square → ⊥"
+    },
+    {
+      "name": "x = 1, ỹ = 0 (smallest x ≥ 1 on-curve)",
+      "encoding": "0100000000000000000000000000000000000000000000000000000000000000",
+      "valid": true,
+      "identity": false,
+      "note": "valid"
+    },
+    {
+      "name": "x = 1, ỹ = 1",
+      "encoding": "0100000000000000000000000000000000000000000000000000000000000080",
+      "valid": true,
+      "identity": false,
+      "note": "valid, the other y"
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types zkfd-worker">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>🔒 Secure window — ZBOND</title>
+<link rel="icon" type="image/png" href="icon-64.png">
+<link rel="stylesheet" href="./trusted.css">
+<script type="module" src="./trusted.js"></script>
+</head>
+<body>
+<header>
+  <div class="tw-top"><span class="tw-brand"><img class="tw-mark" src="logo-mark.png" alt="" width="22" height="22">zbond</span><span class="tw-chip"><span class="tw-dot" aria-hidden="true"></span>Secure</span></div>
+  <h1><span class="lock" aria-hidden="true">🔒</span> Secure window</h1>
+  <p class="sub" id="sub">This window holds your keys. Payments and anything done in your name happen only when you press Approve here.</p>
+</header>
+  <div id="forgetcard" class="card ask" hidden>
+    <h2>Use another account on this device?</h2>
+    <p>The account open here is removed from this browser: its keys, chats and wallet. Its money stays on Zcash, but only its <b>recovery key</b> brings it back. Save that key first (Technical log → Show my recovery key).</p>
+    <p class="row"><button id="forgetyes" type="button" class="ghost">I saved it — remove and continue</button> <button id="forgetno" type="button">Cancel</button></p>
+  </div>
+
+<section id="setup" hidden>
+  <h2 id="setup-title">Create your account</h2>
+  <p id="setup-lead" class="lead">Choose a password. It protects your account on this device.</p>
+  <label>Password <input id="pw" type="password" autocomplete="new-password"></label>
+  <label id="pw2-row">Repeat password <input id="pw2" type="password" autocomplete="new-password"></label>
+  <label id="pk-row" class="check"><input id="pk" type="checkbox" checked> <span>Also use this device’s fingerprint, face or PIN
+    to approve things (recommended)</span></label>
+  <div id="ask" class="ask" role="alertdialog" aria-labelledby="asktext" hidden><p id="asktext"></p>
+    <p class="row"><button id="askyes" type="button">Continue</button> <button id="askno" type="button" class="ghost">Cancel</button></p></div>
+  <p><button id="go" type="button" class="big">Create account</button> </p>
+  <div id="busy" class="prog" hidden aria-live="polite">
+    <div class="prog-orb" aria-hidden="true"><span></span><i></i></div>
+    <div class="prog-body"><div class="prog-head"><b id="prog-title">Opening your account</b><span id="prog-total" class="prog-total">0.0 s</span></div>
+      <ol id="prog-steps" class="prog-steps"></ol>
+      <p class="prog-note">Everything happens on this device; nothing is sent anywhere until it is done.</p></div>
+  </div>
+  <p id="err" class="err" role="alert"></p>
+  <p id="other-row" class="other-row"><button id="other" type="button" class="ghost">Use another account</button></p>
+  <details id="advset" class="adv"><summary>Advanced</summary>
+    <label>Gateway (relay, node, lightwalletd) <input id="gate" type="url" autocomplete="off" spellcheck="false"></label>
+    <label>Second gateway to double-check payments <span class="opt">optional, run by someone else</span> <input id="check" type="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label>
+    <label>Zcash network
+      <select id="net"><option value="regtest">regtest</option><option value="test">testnet</option><option value="main">mainnet: real ZEC</option></select></label>
+    <label id="seed-row">I have a recovery key (64 characters) <input id="seed" type="password" autocomplete="off" spellcheck="false"></label>
+  </details>
+</section>
+
+<section id="console" hidden>
+  <div id="backupcard" class="card" hidden>
+    <h2>Save your recovery key</h2>
+    <p>If this browser is lost, this key is the only way back into your account and your money. Anyone who has it can take your money: keep it secret. Write it on paper or save it in a password manager.</p>
+    <form id="seedask" class="seedask" hidden><label>Password, to show the key <input id="seedpw" type="password" autocomplete="current-password"></label>
+      <button type="submit">Show</button> <span id="seederr" class="err" role="alert"></span></form>
+    <code id="seedhex"></code>
+    <p class="row"><button id="seedcopy" type="button" class="ghost">Copy</button> <button id="seeddl" type="button" class="ghost">Download as a file</button> <button id="hide" type="button">I saved it</button></p>
+  </div>
+  <div id="confirms"></div>
+  <p id="idle" class="idle">Nothing to approve right now. Keep this window (or tab) open and go back to the app.</p>
+  <details id="askcard" class="adv"><summary>How often to ask me</summary>
+    <label class="check"><input id="ask-all" type="radio" name="askmode" value="all"> <span><b>Every step</b> — safest: nothing happens in your name without Approve.</span></label>
+    <label class="check"><input id="ask-money" type="radio" name="askmode" value="money"> <span><b>Only when money moves</b> — opening chats, setting up the safe and sealing go through by themselves. Payments, decisions in disputes, showing your chat and your name stay here.</span></label>
+    <p id="askstate" class="mute"></p>
+  </details>
+  <details id="netcard" class="adv"><summary>Zcash network: <b id="netname">…</b></summary>
+    <p id="netlead" class="mute"></p>
+    <p><button id="netswitch" type="button" class="big"></button></p>
+    <div id="netask" class="ask" role="alertdialog" aria-labelledby="netasktext" hidden><p id="netasktext">Mainnet means real ZEC. This software has had no outside audit: a mistake in it can lose the money you put in. Your name stays the same; you get a separate mainnet wallet.</p>
+      <p class="row"><button id="netyes" type="button">Switch to mainnet</button> <button id="netno" type="button" class="ghost">Cancel</button></p></div>
+  </details>
+  <p class="other-row"><button id="other2" type="button" class="ghost">Use another account</button></p>
+  <details class="adv"><summary>Technical log</summary>
+    <p><button id="backup" type="button" class="ghost">Show my recovery key</button></p>
+    <pre id="log" aria-live="polite"></pre>
+    <form id="cmdform"><input id="cmd" autocomplete="off" spellcheck="false" placeholder="y <id> | n <id> | pair | help"><button type="submit">Enter</button></form>
+  </details>
+</section>
+</body>
+</html>

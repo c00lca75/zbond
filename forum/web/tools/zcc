@@ -1,0 +1,6 @@
+#!/bin/sh
+# C compiler for wasm32-wasip1 (secp256k1-sys and other -sys crates): zig cc, dropping cc-rs' --target=… (zig names
+# the target wasm32-wasi). ZIG = path of the zig binary (pip install ziglang==0.17.1 → python -m ziglang).
+f=""
+for a in "$@"; do case "$a" in --target=*) ;; *) f="$f '$(printf %s "$a" | sed "s/'/'\\\\''/g")'";; esac; done
+eval exec "${ZIG:-zig}" cc -target wasm32-wasi $f

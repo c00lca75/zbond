@@ -1,0 +1,9 @@
+[package]
+name = "zkf-host"
+version = "0.1.0"
+edition = "2021"
+description = "Web version (D-88): the browser host's HTTP import for code compiled to wasm32-wasip1 (zkfd in a Worker)"
+license = "MIT"
+
+[dependencies]
+serde_json = "1"

@@ -1,0 +1,32 @@
+[package]
+name = "zkf-zcash-tx"
+version = "0.1.0"
+description = "Zcash testnet tx layer for EP-1 and the forum treasury demo: scan by IVK, memo-hash payments, threshold FROST send (prototype, testnet only)"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+thiserror = "2"
+rand = "0.8"
+# orchard работает на rand 0.10/rand_core 0.10 — для тестов шифрования
+rand_core_010 = { package = "rand_core", version = "0.10" }
+rand_chacha_010 = { package = "rand_chacha", version = "0.10" }
+zkf-escrow-grid = { path = "../zkf-escrow-grid" }
+reddsa = { version = "0.5.1", features = ["frost"] }
+
+# Слой Zcash (см. spec/zcash-integration.md §4). Версии pre — линейка Ironwood/NU7;
+# с нашим pasta_curves 0.5 (адаптор) не смешивать: только 32-байтовые кодировки на границе.
+zcash_primitives = "0.31.1"
+zcash_protocol = "0.11.0"
+pczt = { version = "0.10.0", features = ["zcp-builder", "signer", "io-finalizer"] }
+orchard = "0.16.0"
+zcash_note_encryption = "0.5.1"
+
+[dev-dependencies]
+# Типы orchard::Action (reddsa 0.6.1) для тестов расшифровки memo
+reddsa_061 = { package = "reddsa", version = "0.6.1" }

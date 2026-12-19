@@ -1,0 +1,3455 @@
+{
+  "arb_fee_cap_bp": 1000,
+  "fee": 15000,
+  "fee_memo": [
+    {
+      "fee": 5000000,
+      "memo": "31625feb8958300ddd881968d4a0a015197ec68a6bf54c39b6459278b0eb94e9"
+    },
+    {
+      "fee": 1,
+      "memo": "18e874afff3054a637e44a33c621f49020a4435a31fdafdded9dfcb9425b0649"
+    }
+  ],
+  "file": "es-arb-fee.json",
+  "payout_cases": [
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          149975000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          99990000
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          119990000
+        ],
+        [
+          "seller",
+          29985000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          149975000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          99975000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          99975000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          99975000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          99975000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": [
+        [
+          "seller",
+          49985000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "buyer",
+          99989999
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 3,
+      "payouts": [
+        [
+          "buyer",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "seller",
+          149975007
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          99990007
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          119990007
+        ],
+        [
+          "seller",
+          29985000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          149975007
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          144985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          95000000
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          115000000
+        ],
+        [
+          "seller",
+          29985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          144985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          94985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          94985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          94985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          94985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": [
+        [
+          "seller",
+          49985000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "buyer",
+          94999999
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 3,
+      "payouts": [
+        [
+          "buyer",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "seller",
+          144985007
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          95000007
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          115000007
+        ],
+        [
+          "seller",
+          29985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          144985007
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          139995000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          90010000
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          110010000
+        ],
+        [
+          "seller",
+          29985000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          139995000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          89995000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          89995000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          89995000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          89995000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": [
+        [
+          "seller",
+          49985000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "buyer",
+          90009999
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 3,
+      "payouts": [
+        [
+          "buyer",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "seller",
+          139995007
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          90010007
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          110010007
+        ],
+        [
+          "seller",
+          29985000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          139995007
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          139985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          90000000
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          110000000
+        ],
+        [
+          "seller",
+          29985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          139985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          89985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          89985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          89985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          89985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": [
+        [
+          "seller",
+          49985000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "buyer",
+          89999999
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 3,
+      "payouts": [
+        [
+          "buyer",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "seller",
+          139985007
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          90000007
+        ],
+        [
+          "seller",
+          49985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          110000007
+        ],
+        [
+          "seller",
+          29985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          139985007
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 50000000,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          149975000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          149975000
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          99975001
+        ],
+        [
+          "arbiter",
+          9999
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          99975001
+        ],
+        [
+          "arbiter",
+          9999
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": [
+        [
+          "seller",
+          49980001
+        ],
+        [
+          "arbiter",
+          4999
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": [
+        [
+          "buyer",
+          49980001
+        ],
+        [
+          "arbiter",
+          4999
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "seller",
+          149974999
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "buyer",
+          149974999
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 3,
+      "payouts": [
+        [
+          "seller",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 3,
+      "payouts": [
+        [
+          "buyer",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "release",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "seller",
+          149975007
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1,
+      "outcome": "refund",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          149975007
+        ],
+        [
+          "arbiter",
+          10000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:20000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1,
+      "outcome": "compensate:50000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          144985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          144985000
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          94985750
+        ],
+        [
+          "arbiter",
+          4999250
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          94985750
+        ],
+        [
+          "arbiter",
+          4999250
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": [
+        [
+          "seller",
+          47485750
+        ],
+        [
+          "arbiter",
+          2499250
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": [
+        [
+          "buyer",
+          47485750
+        ],
+        [
+          "arbiter",
+          2499250
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "seller",
+          144984999
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "buyer",
+          144984999
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 3,
+      "payouts": [
+        [
+          "seller",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 3,
+      "payouts": [
+        [
+          "buyer",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "release",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "seller",
+          144985007
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 500,
+      "outcome": "refund",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          144985007
+        ],
+        [
+          "arbiter",
+          5000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:20000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 500,
+      "outcome": "compensate:50000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          139995000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          139995000
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          89996498
+        ],
+        [
+          "arbiter",
+          9988502
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          89996498
+        ],
+        [
+          "arbiter",
+          9988502
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": [
+        [
+          "seller",
+          44991498
+        ],
+        [
+          "arbiter",
+          4993502
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": [
+        [
+          "buyer",
+          44991498
+        ],
+        [
+          "arbiter",
+          4993502
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "seller",
+          139994999
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "buyer",
+          139994999
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 3,
+      "payouts": [
+        [
+          "seller",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 3,
+      "payouts": [
+        [
+          "buyer",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "release",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "seller",
+          139995007
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 999,
+      "outcome": "refund",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          139995007
+        ],
+        [
+          "arbiter",
+          9990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:20000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 999,
+      "outcome": "compensate:50000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          139985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          139985000
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          89986500
+        ],
+        [
+          "arbiter",
+          9998500
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          89986500
+        ],
+        [
+          "arbiter",
+          9998500
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": [
+        [
+          "seller",
+          44986500
+        ],
+        [
+          "arbiter",
+          4998500
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": [
+        [
+          "buyer",
+          44986500
+        ],
+        [
+          "arbiter",
+          4998500
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "seller",
+          139984999
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "buyer",
+          139984999
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 3,
+      "payouts": [
+        [
+          "seller",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 3,
+      "payouts": [
+        [
+          "buyer",
+          2
+        ],
+        [
+          "arbiter",
+          1
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "release",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "seller",
+          139985007
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": false,
+      "fee_bp": 1000,
+      "outcome": "refund",
+      "paid": 100000007,
+      "payouts": [
+        [
+          "buyer",
+          139985007
+        ],
+        [
+          "arbiter",
+          10000000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:20000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1000,
+      "outcome": "compensate:50000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49985000,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149984999,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 3,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 3,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "release",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "refund",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:20000000",
+      "paid": 100000007,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149985007,
+      "collateral": 0,
+      "error": true,
+      "fee_bp": 1001,
+      "outcome": "compensate:50000000",
+      "paid": 100000007,
+      "payouts": null
+    }
+  ],
+  "setup_hash": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+  "spec": "docs/spec/escrow/ES-1.md §13 (D-86)"
+}

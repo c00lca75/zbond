@@ -1,0 +1,22 @@
+[package]
+name = "zkf-chat"
+version = "0.1.0"
+edition = "2021"
+description = "ZKF deal messenger demo CLI over DC-1 (relay directory transport, mock dispute chain)"
+license = "MIT"
+
+[[bin]]
+name = "zkf-chat"
+path = "src/main.rs"
+
+[dependencies]
+zkf-deal-chat = { path = "../zkf-deal-chat" }
+getrandom = "0.2"
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+blake3 = "1"
+
+# Owner-only DACL for the seed and session files on Windows (src/platform.rs).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Threading"] }

@@ -1,0 +1,39 @@
+{
+  "file": "00-hook-day-msgseen-001-ok.json",
+  "format_version": 1,
+  "status": "vector, этап 0 (А-3.5, ПР-4)",
+  "rule": "state-transition/00-common.md §3.6 (C-9): хук суток удаляет записи State.msg_seen, для которых created + created_past_max < time (строгое неравенство)",
+  "applies_to": "State.msg_seen: SMT<MsgId → Height>; чистка ограничивает рост состояния (GP §1 п.33)",
+  "error_code": "—",
+  "params": {
+    "created_past_max": "172800000",
+    "created_future_max": "600000",
+    "units": "unix-ms",
+    "gp_refs": ["GP §14 №73 created_past_max", "GP §14 №74 created_future_max"]
+  },
+  "time": "1800000000000",
+  "cases": [
+    {
+      "name": "граница хранения: created + past_max == time → запись остаётся (не строго меньше)",
+      "entry_created": "1799827200000",
+      "hook_time": "1800000000000",
+      "verdict": "keep"
+    },
+    {
+      "name": "1 мс за границей: created + past_max < time → запись удаляется",
+      "entry_created": "1799827199999",
+      "hook_time": "1800000000000",
+      "verdict": "delete"
+    },
+    {
+      "name": "запись на нижней границе приёма дожила до следующего блока → удаляется",
+      "entry_created": "1799827200000",
+      "hook_time": "1800000000001",
+      "verdict": "delete"
+    }
+  ],
+  "notes": [
+    "Инвариант связки с окном приёма: запись удаляется ровно тогда, когда повтор с таким created уже не был бы принят (created + past_max < time).",
+    "Хук суток: чистка выполняется один раз в сутки по BlockCtx.time хука, не на каждом блоке."
+  ]
+}

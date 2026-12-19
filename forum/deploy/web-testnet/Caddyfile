@@ -1,0 +1,29 @@
+# HTTPS in front of zkf-webgate. The gateway sets the CSP of the pages itself (Trusted Types, wasm-unsafe-eval only).
+@DOMAIN@ {
+	encode zstd gzip
+	request_body {
+		max_size 4MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	# the gateway's CSP already says frame-ancestors 'none' (the trusted page: 'self', D-99); this covers older
+	# browsers (clickjacking on Approve)
+	@framable path /trusted.html
+	@notframable not path /trusted.html
+	header @notframable X-Frame-Options DENY
+	header @framable X-Frame-Options SAMEORIGIN
+	# Zcash mainnet lightwalletd (gRPC-web) for accounts switched to mainnet in the secure window; nothing else here
+	handle_path /main/lwd/* {
+		rewrite * /lwd{path}
+		reverse_proxy 127.0.0.1:8791
+	}
+	reverse_proxy 127.0.0.1:8790 {
+		transport http {
+			response_header_timeout 120s
+		}
+	}
+}

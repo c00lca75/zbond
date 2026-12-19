@@ -1,0 +1,133 @@
+{
+  "G": "63c975b884721a8d0ca1707be30c7f0c5f445f3e7c188d3b06d6f128b32355b7",
+  "G_note": "RedPallas SpendAuth base GroupHash^P(\"z.cash:Orchard\", \"G\"); the Rust test sealed_generator_is_reddsa (zkf-testnet) checks it equals reddsa's FROST generator",
+  "arbiter_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ctr": 0,
+  "ctx": {
+    "buyer_id": "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0",
+    "chain_id": "c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1",
+    "ctx_hash": "81f6a6c77f699834102aa60126c23f10ca0e98ffd9e5c80b77a38ee97d140c44",
+    "deal32": "1111111111111111111111111111111111111111111111111111111111111111",
+    "seller_id": "5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+    "terms_hash": "2222222222222222222222222222222222222222222222222222222222222222"
+  },
+  "dealers": [
+    {
+      "C0": "87b6c72ee247f4cce32ce2af75cdf6b8c66ef5406af980ded5d563ae4b613430",
+      "C1": "6ba733298ba29415f367e7b0f86268b30be6244177f2b147a123c19b4a28f934",
+      "a0": "29c507a96bb214eb846206d38c74ae592b4ce89f21044de13858bceb4368271b",
+      "a1": "864ee98ac33d93c1b3d9d38df2162449923c14d146e27e401575a1bf86877709",
+      "commit": "b6b93de64ce40fc584f67a2b32e7cdf4ede9dd7accf08c6accba4ddf369d4c07",
+      "f": [
+        "af13f1332ff0a7ac383cda607f8bd2a2bd88fc7068e6cb214ecd5dabcaef9e24",
+        "3562dabef22d3b6eec15aeee71a2f6eb4fc51042afc84a626342ff6a5177162e",
+        "bbb0c349b66bce2fa0ef817c64b91a35e2012513f6aac9a278b7a02ad8fe8d37"
+      ],
+      "pok_R": "777f553ab91c848e7c44642b4dd0e498ee4c364fd9fdf01805a68256186e2ba5",
+      "pok_z": "c6be1bd7511a3f4309af87ba30fb1ce91f262d16493be177b5361637a8bafa2f",
+      "reveal": "87b6c72ee247f4cce32ce2af75cdf6b8c66ef5406af980ded5d563ae4b6134306ba733298ba29415f367e7b0f86268b30be6244177f2b147a123c19b4a28f934777f553ab91c848e7c44642b4dd0e498ee4c364fd9fdf01805a68256186e2ba5c6be1bd7511a3f4309af87ba30fb1ce91f262d16493be177b5361637a8bafa2f",
+      "seat": 1,
+      "tag": "buyer"
+    },
+    {
+      "C0": "31e5a9857d8e694dd0daeedbede9fe1278e9119556096ad8bd04c43aaff4b214",
+      "C1": "3175e597727dc360b470b9f12905bccfc4401c740f2367b1440c9ea4d17e5fb2",
+      "a0": "a1a097073d2cf178c9216025c5139289cf99a735a2036d1b02c3efdca400c117",
+      "a1": "b866a1b951892322c53ccf9e95cdb4b3815a84c2b4778e4067af85aea2f1ee36",
+      "commit": "a3aebeb0ac3ceb5e45126e0ddf3ab22961179a4dcfa76f8419db271882345ced",
+      "f": [
+        "580739c16dcacd0eb1b59aba5e48001b51f42bf8567bfb5b6972758b47f2af0e",
+        "0f6eda7a9e68aaa49849d54ff87c6eacd24eb0ba0bf3899cd021fb39eae39e05",
+        "c7d47b34f0f1cdc65d86a4ee8d4a236054a9347dc06a18dd37d180e88cd58d3c"
+      ],
+      "pok_R": "57573c5b91c5b1a0db24b31d1ed36f5dcecc5c2f3d17ab151249770ec13dc61d",
+      "pok_z": "d8f09e87c64db50095b9d3db34be9a7b04589f900698176a22a30d32c7c94505",
+      "reveal": "31e5a9857d8e694dd0daeedbede9fe1278e9119556096ad8bd04c43aaff4b2143175e597727dc360b470b9f12905bccfc4401c740f2367b1440c9ea4d17e5fb257573c5b91c5b1a0db24b31d1ed36f5dcecc5c2f3d17ab151249770ec13dc61dd8f09e87c64db50095b9d3db34be9a7b04589f900698176a22a30d32c7c94505",
+      "seat": 2,
+      "tag": "seller"
+    }
+  ],
+  "file": "es-crypto.json",
+  "group": {
+    "Y": "bf71cc78378f3fe8b35e683c8b9eec57afc1bdac4ae628a73a67a06ad2170123",
+    "Y1": "a90c6485a2c0c811d9d682c0b8804717717074e552e584cbee9edd368812670d",
+    "Y2": "337cfdf5a27cbff572ffc19c6ccf5e16f7e22acaef036c7944a69885ea35522c",
+    "Y3": "743a71b602d07d715b081f81eef14c9086fc689870bce94b94b45618b6f4ba13",
+    "s1": "071b2af59cba75bbe9f1741bded3d2bd0e7d2869bf61c77db73fd33612e24e33",
+    "s2": "44d0b4399196e512855f833e6a1f65982214c1fcbabbd4fe3364faa43b5bb533",
+    "s3": "81853f7e8572556a20cd9161f66af77236ab5990b615e27fb088211365d41b34",
+    "transcript": "76e41ca2a251108c50b3293545ecbe995415e1a00a5fe349c163586424568ece"
+  },
+  "h_esc": {
+    "dom": "ab",
+    "out": "bdc4f9b40ca71f1144683989ccdc14f1ec8e129d56928868fb2cd825cbaafd52",
+    "x": "63"
+  },
+  "hq_esc": {
+    "dom": "ab",
+    "out": "2687a26dc603adcd417b12ca4aa693c28da007d6e82a156edf7c06e52c850b14",
+    "x": "63"
+  },
+  "n": 3,
+  "odd_y_reruns": [],
+  "setup_hash": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+  "spec": "docs/spec/escrow/ES-1.md (D-84); STF-50G §15",
+  "sub": [
+    {
+      "D": [
+        "20e0d9d0d54454a740a9e1e80e8b047ef9a5d461adc83e61a166f960b6772329"
+      ],
+      "D0": "f000b7c1cd07c7452d915b9348cbdc95a0fc21412600408491bc889ececfed83",
+      "b": [
+        "f67b7a2977420500ca17d1592f1bbb5166001d218e0e12004c14251402b23a0f"
+      ],
+      "dealer": 1,
+      "pieces": [
+        "b02c3e730cc38ca38c5ebecc973b8f644802423484b9dba2c4cbc53edab0c806",
+        "a6a8b89c830592a356768f26c7564ab6ae025f5512c8eda210e0ea52dc620316",
+        "9c2433c6fa4797a3208e6080f671050815037c76a0d6ffa25cf40f67de143e25"
+      ],
+      "reconstruct_from_seats_0_2": "bbb0c349b66bce2fa0ef817c64b91a35e2012513f6aac9a278b7a02ad8fe8d37",
+      "release_ad": [
+        "5a4b462d4553432d52454cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a010000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "5a4b462d4553432d52454cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a010100000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "5a4b462d4553432d52454cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a010200000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "seal_ad": [
+        "5a4b462d4553432d5345414cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a010000000000000000",
+        "5a4b462d4553432d5345414cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a010100000000000000",
+        "5a4b462d4553432d5345414cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a010200000000000000"
+      ],
+      "sigma": "bbb0c349b66bce2fa0ef817c64b91a35e2012513f6aac9a278b7a02ad8fe8d37"
+    },
+    {
+      "D": [
+        "b96dbe69178f916b72450f0ec2810c317b476be6d12914f230be791b9cfd342b"
+      ],
+      "D0": "f1c206fe7959eec3b5d42f570457bb89e2db937cde294552be5a6b25dfe3a919",
+      "b": [
+        "47552cad251313af9e141e3838141fb48e3fafcfb5cc1006bde21b55c3a6262e"
+      ],
+      "dealer": 2,
+      "pieces": [
+        "0d2aa8e1f4199ae91ef22d1dcac5fbf1e2e8e34c763729e3f4b39c3d507cb42a",
+        "537fd48ef941660ce05db74b0641d4837128931c2c043ae9b196b8921323db18",
+        "99d4003cfe69322fa1c9407a42bcac15006842ece1d04aef6e79d4e7d6c90107"
+      ],
+      "reconstruct_from_seats_0_2": "c7d47b34f0f1cdc65d86a4ee8d4a236054a9347dc06a18dd37d180e88cd58d3c",
+      "release_ad": [
+        "5a4b462d4553432d52454cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a020000000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "5a4b462d4553432d52454cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a020100000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "5a4b462d4553432d52454cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a020200000000000000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "seal_ad": [
+        "5a4b462d4553432d5345414cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a020000000000000000",
+        "5a4b462d4553432d5345414cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a020100000000000000",
+        "5a4b462d4553432d5345414cc1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c15a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a020200000000000000"
+      ],
+      "sigma": "c7d47b34f0f1cdc65d86a4ee8d4a236054a9347dc06a18dd37d180e88cd58d3c"
+    }
+  ],
+  "t": 2,
+  "vector_scalars": "scalar(label, i) = H_esc_q(\"ZKF_EscrowVector_v1\", label ‖ LE64(i))"
+}

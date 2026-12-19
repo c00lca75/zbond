@@ -1,0 +1,385 @@
+// App state and the refresh loop (FE-1 v0.2 + §8b). Plain reactive data from zkfd's JSON; no keys, no crypto.
+// Privileged actions are only *requested* here; they become real after `y <id>` in the zkfd window.
+// The pairing token is NOT here: it stays in api.js's module variable.
+import { reactive, computed, ref } from 'vue';
+import { api, pair, paired, setHooks } from './api.js';
+import { hiddenLink, escLabel, personName } from './util.js';
+
+export const st = reactive({
+  paired: false,
+  withheld: [],
+  repin: null,     // the node serves a new forum chain, this device still follows the old one   // А-99: my messages the forum chain took (signed receipt) but has not put in a block
+  pairError: null,
+  info: null,
+  route: { name: 'home', params: {}, key: '/home' },
+  cases: [],              // /api/escrow/cases — buyers asking me to be the arbiter
+  invites: [],            // /api/invitations — verified deal invitations (DC-1 §2.2a)
+  deals: [],
+  dealsLoaded: false,
+  current: null,          // selected deal id (hex)
+  dstate: null,           // /api/state of the selected deal
+  msgs: null,             // { deal, list } — /api/messages of the selected deal
+  detailsTab: false,      // narrow screens: "Safe & terms" tab selected
+  viewChat: false,        // narrow screens: the chat is shown instead of the list
+  pendings: [],
+  pendingLoaded: false,
+  prof: null,             // /api/profile
+  search: { q: null, input: '', data: null, loading: false, seq: 0 },
+  offline: false,
+  seen: {},               // deal -> count of the other side's visible messages already shown (unread hint)
+  previews: {},           // deal -> { total, last }
+  dismissed: {},          // pending ids whose toast the user closed
+  toast: { id: null, until: 0 },
+  buyFrom: null,          // Search → "Start deal": prefill Home's buy form with this seller
+  now: Date.now(),        // ticks the toast's 5-second "after" window
+  notice: null,           // { msg, bad, seq }
+  dialog: { deal: null, terms: null, present: null, arbitrate: null }, // open requests (watched by the dialog components)
+  esc: null,              // /api/escrow of the selected deal (its main deal for an escrow link chat)
+  wallet: null,           // /api/wallet (Zcash member wallet in the zkfd home; read-only here)
+});
+
+// ------------------------------------------------------------------------------------------ routing (hash)
+
+export const NET_VIEWS = ['overview', 'proposals', 'proposal', 'members', 'member', 'treasury', 'arbiters', 'blocks', 'block'];
+const NET_NAV = { proposal: 'proposals', member: 'members', block: 'blocks' };
+const MY_VIEWS = ['home', 'deals', 'search', 'profile', 'confirms'];
+
+/** #/home, #/deals, #/deals/<deal> (opens that chat), #/search?q=, #/profile, #/confirms; network: #/overview, #/proposals?f=, #/proposal/<id>, #/members,
+ *  #/member/<id>, #/treasury, #/arbiters?setup=<hash>, #/blocks?before=N, #/block/<h>. Anything else → #/home. */
+export function parseRoute(hash) {
+  const h = hash.replace(/^#/, '') || '/home';
+  const qi = h.indexOf('?');
+  const path = qi >= 0 ? h.slice(0, qi) : h;
+  const params = {};
+  if (qi >= 0) {
+    for (const kv of h.slice(qi + 1).split('&')) {
+      const i = kv.indexOf('=');
+      if (i > 0) { try { params[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* ignore */ } }
+    }
+  }
+  const seg = path.split('/').filter(Boolean);
+  const hex = (x) => /^[0-9a-f]{64}$/.test(x || '');
+  const name = seg[0] || 'home';
+  if (MY_VIEWS.includes(name) && seg.length === 1) return { name, params, key: h };
+  if (name === 'deals' && hex(seg[1])) return { name, params: { deal: seg[1] }, key: h };
+  if (['overview', 'proposals', 'members', 'treasury', 'arbiters', 'blocks'].includes(name) && seg.length === 1) return { name, params, key: h };
+  if (name === 'proposal' && hex(seg[1])) return { name, params: { id: seg[1] }, key: h };
+  if (name === 'member' && hex(seg[1])) return { name, params: { id: seg[1] }, key: h };
+  if (name === 'block' && /^\d{1,15}$/.test(seg[1] || '')) return { name, params: { h: seg[1] }, key: h };
+  return { name: 'home', params: {}, key: '/home' };
+}
+
+export const view = computed(() => (NET_VIEWS.includes(st.route.name) ? 'net' : st.route.name));
+export const navView = computed(() => NET_NAV[st.route.name] || st.route.name);
+
+export function go(v) {
+  const h = '#/' + v;
+  if (location.hash === h) onRoute(); else location.hash = h;
+}
+
+function onRoute() {
+  if (!st.paired) return;
+  const r = parseRoute(location.hash);
+  const prev = view.value;
+  st.route = r;
+  const v = view.value;
+  if (v !== 'net') document.title = 'ZKF';
+  if (v === 'search') {
+    if (typeof r.params.q === 'string' && r.params.q !== st.search.input) { st.search.input = r.params.q; runSearch(r.params.q); }
+    else if (prev !== 'search' && st.search.q === null) runSearch(st.search.input);
+  }
+  if (v === 'profile') loadProfile().catch(() => {});
+  if (v === 'deals' && r.params.deal && st.current !== r.params.deal) select(r.params.deal);   // a link to one deal
+}
+
+// ------------------------------------------------------------------------------------------ notices, copy
+
+let noticeTimer = null;
+let noticeSeq = 0;
+export function notice(msg, bad, ms) {
+  st.notice = { msg, bad: !!bad, seq: ++noticeSeq };
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { st.notice = null; }, ms || (bad ? 6000 : 3200));
+}
+
+export async function copy(text, what) {
+  try { await navigator.clipboard.writeText(text); notice(what + ' copied'); } catch (e) { notice('Copy failed: ' + text, true); }
+}
+
+// ------------------------------------------------------------------------------------------ deals
+
+export function dealTotal(d) { return (d.n0 || 0) + (d.n1 || 0); }
+/** Messages from the other side that the chat shows (not the safe's hidden key/signing plumbing). */
+function lastShown(list) {
+  for (let i = list.length - 1; i >= 0; i--) {
+    const m = list[i];
+    if (m.kind !== 6 || escLabel(m)) {
+      // a second dispute statement answers the first one
+      if (escLabel(m) === 'opened a dispute' && list.slice(0, i).some((x) => escLabel(x) === 'opened a dispute')) return { ...m, answered: true };
+      return m;
+    }
+  }
+  return null;
+}
+function shownIn(list) { return list.filter((m) => !m.mine && (m.kind !== 6 || escLabel(m))).length; }
+/** Unread messages of a deal: what the other side wrote since I last looked at the chat. */
+export function unreadOf(d) {
+  const p = st.previews[d.deal];
+  if (d.deal === st.current || !p || p.shown == null) return 0;
+  return Math.max(0, p.shown - (st.seen[d.deal] ?? p.shown));
+}
+export const curDeal = computed(() => st.deals.find((x) => x.deal === st.current) || null);
+
+/** The seller pressed “I've sent the item” in the open deal's chat (a plain chat message, from either view). */
+/** The dispute form is open in the safe panel: the chat banner then hides "pay the seller" so a wrong click can't pay. */
+export const disputing = ref(false);
+export const itemSent = computed(() => !!(st.msgs && st.msgs.list.some((m) => ![1, 4, 5, 6].includes(m.kind) && /^I’ve sent the item/.test(m.safe_text || ''))));
+export const waitingCount = computed(() => st.pendings.filter((x) => x.state === 'waiting').length);
+export const unreadCount = computed(() => {
+  let n = 0;
+  for (const d of st.deals) if (!hiddenLink(d)) n += unreadOf(d);
+  return n;
+});
+
+export function select(deal) {
+  if (st.current !== deal) { st.dstate = null; st.detailsTab = false; st.msgs = null; st.esc = null; }
+  st.current = deal;
+  st.viewChat = true;
+  refresh();
+}
+
+let previewsLoaded = false;
+async function loadPreviews() {
+  const firstLoad = !previewsLoaded;
+  for (const d of st.deals) {
+    const total = dealTotal(d);
+    const p = st.previews[d.deal];
+    if (d.session && (!p || p.total !== total)) {
+      try {
+        const msgs = await api('GET', '/api/messages?deal=' + encodeURIComponent(d.deal));
+        const shown = shownIn(msgs);
+        if (!(d.deal in st.seen)) st.seen[d.deal] = firstLoad ? shown : 0;   // what was there when the app opened is not news; a chat that appears later is
+        st.previews[d.deal] = { total, shown, last: lastShown(msgs) };
+      } catch (e) { /* keep the old preview */ }
+    }
+  }
+  previewsLoaded = true;
+}
+
+async function loadMessages() {
+  const d = curDeal.value;
+  if (!d || !d.session) return;
+  const list = await api('GET', '/api/messages?deal=' + encodeURIComponent(d.deal));
+  if (d.deal !== st.current) return;
+  const shown = shownIn(list);
+  st.seen[d.deal] = shown;
+  st.previews[d.deal] = { total: dealTotal(d), shown, last: lastShown(list) };
+  if (!st.msgs || st.msgs.deal !== d.deal || JSON.stringify(st.msgs.list) !== JSON.stringify(list)) st.msgs = { deal: d.deal, list };
+}
+
+// ------------------------------------------------------------------------------------------ privileged requests
+
+/** Asks zkfd for a privileged action; it only becomes real after `y <id>` in the zkfd window. */
+const DONE_NOW = { '/api/accept': 'Price accepted', '/api/invitation/accept': 'Chat opened' };
+const PREPARING = 'Preparing… you will be asked to approve in a moment';
+const inflight = new Set();   // a second click while the first request is on its way does nothing
+export async function request(path, body) {
+  const key = path + ' ' + JSON.stringify(body || {});
+  if (inflight.has(key)) return null;
+  inflight.add(key);
+  try { return await requestOnce(path, body); } finally { inflight.delete(key); }
+}
+async function requestOnce(path, body) {
+  // building a payout to check takes a while in the browser engine (А-77.17): say so instead of looking stuck
+  const slow = setTimeout(() => notice(PREPARING, false, 60000), 1500);
+  try {
+    const r = await api('POST', path, body);
+    clearTimeout(slow);
+    if (st.notice && st.notice.msg === PREPARING) st.notice = null;
+    if (r && r.pending == null) { notice(DONE_NOW[path] || 'Done'); refresh(); return r; }   // done at once, no window (А-58.5/6)
+    if (r.again) notice('Already waiting for your approval in the secure window');
+    announced(r.pending);
+    await loadPending();
+    return r;
+  } catch (e) {
+    clearTimeout(slow);
+    notice(e.message, true);
+    return null;
+  }
+}
+
+/** A new pending id: show its toast even if an older one was dismissed. */
+export function announced(id) {
+  delete st.dismissed[id];
+  st.toast = { id, until: 0 };
+}
+
+export async function loadPending() {
+  const before = st.pendings.filter((x) => x.state === 'done').length;
+  st.pendings = await api('GET', '/api/pending');
+  if (st.pendings.filter((x) => x.state === 'done').length !== before) { profDirty = true; again = true; }
+  st.pendingLoaded = true;
+}
+
+export async function loadProfile() {
+  st.prof = await api('GET', '/api/profile');
+}
+
+/** "Start deal" with someone from Search or the directory: the simple path on Home (one approval adds the deal, opens
+ *  the chat and sends the price, so the seller gets the request at once). Without a peer: the advanced dialog, which
+ *  only adds the deal here and sends nothing yet. */
+export function openDealDialog(peer) {
+  if (peer && peer.id) { st.buyFrom = { seller: peer.nick || peer.id, n: Date.now() }; go('home'); return; }
+  st.dialog.deal = { peer: peer || null, n: Date.now() };
+}
+export function openTermsDialog(prefill) { st.dialog.terms = { prefill: prefill || null, n: Date.now() }; }
+export function openPresentDialog() { st.dialog.present = { n: Date.now() }; }
+export function openArbitrateDialog() { st.dialog.arbitrate = { n: Date.now() }; }
+
+// ------------------------------------------------------------------------------------------ escrow (DC-1 §12, FE-1 §8d)
+
+/** Escrow is in this build and zkfd was started with a lightwalletd. */
+export const escrowOn = computed(() => !!(st.info && st.info.escrow && st.info.escrow.available));
+/** The deal whose escrow the selected chat shows: the deal itself, or the main deal of an escrow link chat. */
+export const escDeal = computed(() => {
+  const d = curDeal.value;
+  if (!d) return null;
+  return d.link && d.link.main ? d.link.main : d.deal;
+});
+
+async function loadEscrow() {
+  if (!escrowOn.value) { st.esc = null; st.wallet = null; return; }
+  st.wallet = await api('GET', '/api/wallet');
+  const deal = escDeal.value;
+  if (!deal) { st.esc = null; return; }
+  let e;
+  try { e = await api('GET', '/api/escrow?deal=' + encodeURIComponent(deal)); } catch (err) { e = { deal, error: err.message }; }
+  if (escDeal.value !== deal) return;
+  if (JSON.stringify(e) !== JSON.stringify(st.esc)) st.esc = e;
+}
+
+/** Opening a dispute only sends a chat message (no money moves): no window approval. With a sealed arbiter seat
+ *  (А-60.3) it is also posted on the forum chain, signed by my ID: then zkfd answers `{pending}` and the secure window
+ *  asks first. Returns 'sent', 'pending' or false. */
+export async function openDispute(deal, reason) {
+  try {
+    const r = await api('POST', '/api/escrow/dispute', { deal, reason });
+    if (r && r.pending != null) { announced(r.pending); await loadPending(); return 'pending'; }
+    notice('Sent to the other side and the arbiter.'); refresh(); return 'sent';
+  } catch (e) { notice(e.message, true); return false; }
+}
+
+// ------------------------------------------------------------------------------------------ search (deal directory)
+
+export async function runSearch(q) {
+  const s = st.search;
+  const seq = ++s.seq;
+  s.q = q;
+  s.loading = true;
+  try {
+    const r = await api('GET', '/api/search?q=' + encodeURIComponent(q));
+    if (seq !== s.seq) return;
+    s.data = r;
+  } catch (e) {
+    if (seq === s.seq) s.data = { error: e.message };
+  } finally {
+    if (seq === s.seq) s.loading = false;
+  }
+}
+
+// ------------------------------------------------------------------------------------------ refresh loop
+
+const EVENTS = {
+  session_opened: ['Private chat opened', false], anchor_accepted: ['Chat sealed by both of you', false],
+  anchor_cosigned: ['You co-signed the chat seal', false], anchor_proposed: ['The other person asks you to co-sign the chat seal', false],
+  rejected: ['Rejected an invalid message', true], dropped: ['Dropped a message', true],
+  anchor_rejected: ['Rejected a chat seal', true], handshake_rejected: ['Rejected a handshake', true],
+};
+
+let busy = false;
+let profDirty = false;   // an approval just finished: the name may have changed
+let again = false;
+let tick = 0;
+export async function refresh() {
+  if (!paired()) return;
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    const s = await api('POST', '/api/sync', {});
+    for (const e of s.events || []) {
+      const ev = EVENTS[e.type];
+      // name the deal, so a notice seen on another page says which one
+      const d = e.deal && (st.deals || []).find((x) => x.deal === e.deal);
+      const inDeal = d && d.title ? ' · ' + d.title : '';
+      if (ev) notice(ev[0] + (e.code ? ' (' + e.code + ')' : '') + (e.k && !/^anchor_/.test(e.type) ? ' #' + e.k : '') + inDeal, ev[1]);
+      if (e.type === 'message' && e.kind === 1 && e.deal !== st.current) notice('New message about the price' + (inDeal || ' in a deal'));
+      if (e.type === 'message' && e.kind === 5) notice('A counterparty presented their deal history');
+      if (e.type === 'censorship_proven') notice('Your proof went through: ' + e.what + ' is in the forum chain now, and validator #' + e.seat + ' has ' + e.faults + ' proven censorship fault' + (e.faults === 1 ? '' : 's') + ' on record.', false, 15000);
+      if (e.type === 'censored') notice('The forum chain is holding back ' + e.what + ': validator #' + e.seat + ' took it at block ' + e.taken_at + ', still not in a block at ' + e.now + '. Proof kept.', true, 15000);
+      if (e.type === 'escrow_broadcast') notice('Sent to the Zcash network. It shows on chain within a few minutes.');
+    }
+    const deals = await api('GET', '/api/deals');
+    if (JSON.stringify(deals) !== JSON.stringify(st.deals)) st.deals = deals;
+    st.dealsLoaded = true;
+    if (st.current && !curDeal.value) st.current = null;
+    if (!st.current && st.deals.length && !matchMedia('(max-width: 860px)').matches) st.current = st.deals[0].deal;
+    if (!st.prof || profDirty || tick % 4 === 0 || view.value === 'profile') { profDirty = false; await loadProfile(); }
+    tick++;
+    const d = curDeal.value;
+    if (d) {
+      const sd = await api('GET', '/api/state?deal=' + encodeURIComponent(d.deal));
+      if (sd.deal === st.current && JSON.stringify(sd) !== JSON.stringify(st.dstate)) st.dstate = sd;
+    }
+    await loadEscrow();
+    try {
+      const iv = await api('GET', '/api/invitations');
+      if (JSON.stringify(iv) !== JSON.stringify(st.invites)) {
+        // a new request (a deal offer, or "be my arbiter") is news on every page, not only on Home
+        for (const x of iv || []) if (!knownInvites.has(x.deal)) notice(personName(x.nick, x.buyer) + ' sent you a private request: open Home to see it', false, 9000);
+        st.invites = iv;
+      }
+      for (const x of iv || []) knownInvites.add(x.deal);
+    } catch (e) { /* older zkfd */ }
+    try { const cs = ((await api('GET', '/api/escrow/cases')) || {}).cases || []; if (JSON.stringify(cs) !== JSON.stringify(st.cases)) st.cases = cs; } catch (e) { /* escrow off */ }
+    try { const p = await api('GET', '/api/forum/pin'); st.repin = p && p.differs ? p : null; } catch (e) { /* no forum chain */ }
+    try { const w = ((await api('GET', '/api/chain/withheld')) || {}).withheld || []; if (JSON.stringify(w) !== JSON.stringify(st.withheld)) st.withheld = w; } catch (e) { /* no forum chain */ }
+    const before = unreadCount.value;
+    await loadPreviews();
+    if (unreadCount.value > before) notice('New message' + (unreadCount.value > 1 ? 's' : '') + ': ' + unreadCount.value + ' unread in My deals', false, 6000);
+    const n = unreadCount.value + (st.invites || []).length;
+    if (typeof document !== 'undefined') document.title = (n ? '(' + n + ') ' : '') + baseTitle;
+    await loadMessages();
+    await loadPending();
+  } catch (e) {
+    if (paired() && !st.offline) notice(e.message, true);
+  } finally {
+    busy = false;
+    if (again) { again = false; refresh(); }
+  }
+}
+
+// ------------------------------------------------------------------------------------------ start
+
+const knownInvites = new Set();   // requests already announced (and those there when the app opened: notified on Home)
+const baseTitle = typeof document !== 'undefined' ? document.title.replace(/^\(\d+\) /, '') : '';
+
+export async function loadInfo() {
+  st.info = await api('GET', '/api/info');
+}
+
+export async function start() {
+  setHooks({
+    revoked: (msg) => { st.paired = false; st.pairError = msg; },
+    reach: (ok) => { st.offline = !ok; },
+  });
+  window.addEventListener('hashchange', onRoute);
+  const err = await pair();
+  if (err) st.pairError = err;
+  st.paired = paired();
+  if (!st.paired) return;
+  onRoute();
+  try { await loadInfo(); } catch (e) { notice(e.message, true); }
+  await refresh();
+  setInterval(refresh, 2500);
+  setInterval(() => { if (st.toast.until) st.now = Date.now(); }, 1000);
+}

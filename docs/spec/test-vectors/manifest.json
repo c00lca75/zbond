@@ -1,0 +1,134 @@
+{
+  "file": "manifest.json",
+  "format_version": 1,
+  "status": "manifest каталога тест-векторов (00-common.md §7.1, G-6)",
+  "hash_note": "BLAKE2b-256 содержимого файла; хэш манифеста → RuleSet.spec [ПР-35]. Каталог пополняется по мере готовности разделов.",
+  "files": [
+    {
+      "file": "common/00-fn-created-window-001-ok.json",
+      "blake2b-256": "1597d8d4b769688c8fcd0c7e3395eedda0c334b7ef00bb2fab371da1c61002e4",
+      "group": "created-window (А-3.5)",
+      "rule": "00-common §3.6 C-9"
+    },
+    {
+      "file": "common/00-fn-created-window-002-rej-0034.json",
+      "blake2b-256": "c9ee82edba299263f61b86be1a956f925ffbe15aa15ab4a8fa1e3cc58d00d023",
+      "group": "created-window (А-3.5)",
+      "rule": "00-common §3.6 C-9"
+    },
+    {
+      "file": "common/00-hook-day-msgseen-001-ok.json",
+      "blake2b-256": "93814584eb3e3012cb47f2c2f8b65a0cbc2303b0f2eba0f80db294d3995734e9",
+      "group": "created-window (А-3.5)",
+      "rule": "00-common §3.6 C-9, хук суток msg_seen"
+    },
+    {
+      "file": "50-governance/ballot.json",
+      "blake2b-256": "3fa95810caea7bc6268df4d8ca407e99b6796998530b984e57d454d53ff27155",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §13; генератор docs/spec/tools/gen_gov_vectors.py"
+    },
+    {
+      "file": "50-governance/dleq.json",
+      "blake2b-256": "66f60d859d9c0a6da41a491a4348ddd53c851fb0137aaf6079f54a2110434621",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §13; генератор docs/spec/tools/gen_gov_vectors.py"
+    },
+    {
+      "file": "50-governance/hash.json",
+      "blake2b-256": "9cbfd71df5393e5d25cae4f6839d580377d4940d393cc02523d358b66bf309e5",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §13; генератор docs/spec/tools/gen_gov_vectors.py"
+    },
+    {
+      "file": "50-governance/memo.json",
+      "blake2b-256": "5af6cd768ea336ce411e275c18cf78119abccbb676ff34f999466ad6c876f2ef",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §13; генератор docs/spec/tools/gen_gov_vectors.py"
+    },
+    {
+      "file": "50-governance/pallas.json",
+      "blake2b-256": "37ad297686fb0fd99aa43c15833e29b64bfb1ec111334b95b3d037e8550efaea",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §13; генератор docs/spec/tools/gen_gov_vectors.py"
+    },
+    {
+      "file": "50-governance/stf-01-method1.json",
+      "blake2b-256": "2d7aede72e6c15fda41f18c0e16bcb3c9f106b9ebbfb3e676537c1b7044c6b19",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §13; генератор docs/spec/tools/gen_gov_vectors.py"
+    },
+    {
+      "file": "50-governance/stf-02-method3.json",
+      "blake2b-256": "ac6503f18d838be9c3d13f25f9c22205ab4ad435d97e2c279163c32a254f7f4e",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §13; генератор docs/spec/tools/gen_gov_vectors.py"
+    },
+    {
+      "file": "50-governance/stf-03-failures.json",
+      "blake2b-256": "7585c5326aa81cc0c033bcdf3b140d34accc8e5fe9d27cae729828b1d75a351e",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §13; генератор docs/spec/tools/gen_gov_vectors.py"
+    },
+    {
+      "file": "50-governance/tally.json",
+      "blake2b-256": "e288361da33dc1e81c2e0a4d245386d950236e2d0eecbfe541fd935acc3de528",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §13; генератор docs/spec/tools/gen_gov_vectors.py"
+    },
+    {
+      "file": "41-deal-chat/dc-primitives.json",
+      "blake2b-256": "3d589cb44b0cf7cf5263b4d06f639131063b0f153f4b9cd1e03ba6f087d88934",
+      "group": "deal-chat DC-1",
+      "rule": "deal-chat/DC-1.md; генератор docs/spec/tools/gen_dc_vectors.py (эталон dc_ref.py)"
+    },
+    {
+      "file": "41-deal-chat/dc-scenario.json",
+      "blake2b-256": "c07d3e07104cccae945a745c1dd963cbd5ad8ce31493cca7889ad5b378dad6a7",
+      "group": "deal-chat DC-1",
+      "rule": "deal-chat/DC-1.md; генератор docs/spec/tools/gen_dc_vectors.py (эталон dc_ref.py)"
+    },
+    {
+      "file": "50-governance/stf-04-escrow.json",
+      "blake2b-256": "fd782aa7cb3e4a5760d7f8485f20118c00c386be9a9483570bd6b8a70c2b881b",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §15 (D-84); генератор forum/crates/zkf-gov-core/tests/escrow_stf.rs (ZKF_WRITE_VECTORS=1), независимая проверка docs/spec/tools/check_escrow_sealed.py"
+    },
+    {
+      "file": "53-escrow-sealed/es-crypto.json",
+      "blake2b-256": "e1b2fab55594d403a712342f4e3f019a7acaeafe21774f2e7e3a44a4a3dcab10",
+      "group": "sealed escrow ES-1",
+      "rule": "escrow/ES-1.md (D-84); генератор forum/crates/zkf-escrow-seal/tests/vectors.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_sealed.py"
+    },
+    {
+      "file": "53-escrow-sealed/es-collateral.json",
+      "blake2b-256": "590b661bcfe8fd9b5276f06ae0ff626a508ebe207031053aaf4c73f04e61b078",
+      "group": "sealed escrow ES-1",
+      "rule": "escrow/ES-1.md §12 (D-85); генератор forum/crates/zkf-testnet/tests/collateral_vectors.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_sealed.py"
+    },
+    {
+      "file": "50-governance/stf-05-escrow-stake.json",
+      "blake2b-256": "8cb1e2790a6f92a958be500c0b5bcb61d81c27295560ecc4736d6259e536ad42",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §15.7–15.11 (D-86, D-87); генератор forum/crates/zkf-gov-core/tests/escrow_stake_stf.rs (ZKF_WRITE_VECTORS=1), независимая проверка docs/spec/tools/check_escrow_stake.py"
+    },
+    {
+      "file": "50-governance/stf-06-escrow-case-timeout.json",
+      "blake2b-256": "19b08711118aaadb6edd7033780e3f8fc21bb97e0b6b99204eab7b9f35cf1998",
+      "group": "hackathon slice STF-50G",
+      "rule": "50-governance.md §15.13 (t_case, А-34.9/А-34.25/А-31.12); генератор forum/crates/zkf-gov-core/tests/escrow_stake_stf.rs (ZKF_WRITE_VECTORS=1), независимая проверка docs/spec/tools/check_escrow_stake.py"
+    },
+    {
+      "file": "53-escrow-sealed/es-arb-fee.json",
+      "blake2b-256": "6643ab9fb02bfe63889d1b67ba861da3ff2d17c1f293e87daee8940b21bf2cca",
+      "group": "sealed escrow ES-1",
+      "rule": "escrow/ES-1.md §13 (D-86); генератор forum/crates/zkf-testnet/tests/arb_fee_vectors.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_stake.py"
+    },
+    {
+      "file": "53-escrow-sealed/es-stake.json",
+      "blake2b-256": "07d1ef5b41e6a6fc8992a411d17a46b18c8df0f01b4fa63e6e7272e87e3be8ca",
+      "group": "sealed escrow ES-1",
+      "rule": "escrow/ES-1.md §14 (D-87); генератор forum/crates/zkf-testnet/tests/stake_offline.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_stake.py"
+    }
+  ]
+}

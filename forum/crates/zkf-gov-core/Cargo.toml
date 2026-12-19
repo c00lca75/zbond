@@ -1,0 +1,26 @@
+[package]
+name = "zkf-gov-core"
+version = "0.1.0"
+edition = "2021"
+description = "ZKF governance slice STF-50G (devnet): deterministic state transition, ballots, tally"
+license = "MIT"
+
+[features]
+default = ["pq-sig"]
+pq-sig = ["dep:ml-dsa"]
+
+[dependencies]
+blake2b_simd = "1"
+pasta_curves = "0.5"
+ff = "0.13"
+group = "0.13"
+rand_core = { version = "0.6", features = ["getrandom"] }
+ed25519-dalek = "2"
+ml-dsa = { version = "0.1", optional = true }
+zkf-zkrep = { path = "../zkf-zkrep" }
+
+[dev-dependencies]
+proptest = "1"
+serde_json = "1"
+hex = "0.4"
+rand = "0.8"

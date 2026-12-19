@@ -1,0 +1,25 @@
+{
+  "file": "00-fn-created-window-002-rej-0034.json",
+  "format_version": 1,
+  "status": "vector, этап 0 (А-3.5, ПР-4)",
+  "rule": "state-transition/00-common.md §3.6 (C-9): time − created_past_max ≤ created ≤ time + created_future_max; границы включительно",
+  "applies_to": "PublicEnvelope.created, внутренний конверт Sealed (проверка общая, до раздела типа)",
+  "error_code": "E_CREATED_SKEW 0x0034",
+  "params": {
+    "created_past_max": "172800000",
+    "created_future_max": "600000",
+    "units": "unix-ms",
+    "gp_refs": ["GP §14 №73 created_past_max", "GP §14 №74 created_future_max", "GP §1 п.33"]
+  },
+  "time": "1800000000000",
+  "time_note": "BlockCtx.time (unix-ms), монотонно > time(h−1); источник — медиана времени голосов сертификата (DS §1, §14.10, ПР-11)",
+  "cases": [
+    { "name": "1 мс за нижней границей (−48 ч − 1 мс)", "created": "1799827199999", "verdict": "rej-0x0034" },
+    { "name": "1 мс за верхней границей (+10 мин + 1 мс)", "created": "1800000600001", "verdict": "rej-0x0034" },
+    { "name": "далёкое прошлое (−20×48 ч)", "created": "1765440000000", "verdict": "rej-0x0034" },
+    { "name": "далёкое будущее (+100 мин)", "created": "1800006000000", "verdict": "rej-0x0034" }
+  ],
+  "notes": [
+    "Отказ — отказ сообщения (E_CREATED_SKEW), не поломка блока; FORCE-сообщение с внеоконным created отклоняется на общих основаниях."
+  ]
+}

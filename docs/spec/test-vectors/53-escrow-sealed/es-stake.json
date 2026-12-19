@@ -1,0 +1,90 @@
+{
+  "arb_pk": "035a4d43d6a015a920effbc908b5544545293d413eae0473d74ba56efa371c5876",
+  "committee": [
+    "02c57245e096887e97ecb5f295d32d96a757c069ebf4b1a253b9d65c7409f2cc2b",
+    "02a1d33727f97ccf041503cbcd322dc5e3b686092bd56234e0bc1cb5c021fe2f04",
+    "03c1fafa66b0503f0b80db3cfa905e2ed6fd74ef15939438c24ea5ae5bf2c1a657",
+    "0301452a192404681b1708d6f08e8f3604162f387c8178a54857d8deee8d708452"
+  ],
+  "court_address_testnet": "t2J8HEsGAL7Em8gcSih2Jzm1H5i1T9AvaEN",
+  "fee_t": 10000,
+  "file": "es-stake.json",
+  "keys": "secret keys = SHA-256(label): arbiter 'zkf-stake-arbiter', seat v 'zkf-stake-seat-<v>'",
+  "penalties": [
+    {
+      "back_to_stake": 53990000,
+      "k": 10,
+      "to_court": 6000000
+    },
+    {
+      "back_to_stake": 29990000,
+      "k": 50,
+      "to_court": 30000000
+    },
+    {
+      "back_to_stake": 0,
+      "k": 100,
+      "to_court": 59990000
+    }
+  ],
+  "push_num": [
+    {
+      "n": 0,
+      "push": "00"
+    },
+    {
+      "n": 1,
+      "push": "51"
+    },
+    {
+      "n": 16,
+      "push": "60"
+    },
+    {
+      "n": 17,
+      "push": "0111"
+    },
+    {
+      "n": 127,
+      "push": "017f"
+    },
+    {
+      "n": 128,
+      "push": "028000"
+    },
+    {
+      "n": 255,
+      "push": "02ff00"
+    },
+    {
+      "n": 256,
+      "push": "020001"
+    },
+    {
+      "n": 1234,
+      "push": "02d204"
+    },
+    {
+      "n": 32767,
+      "push": "02ff7f"
+    },
+    {
+      "n": 32768,
+      "push": "03008000"
+    },
+    {
+      "n": 499999999,
+      "push": "04ff64cd1d"
+    }
+  ],
+  "redeem_court": "532102c57245e096887e97ecb5f295d32d96a757c069ebf4b1a253b9d65c7409f2cc2b2102a1d33727f97ccf041503cbcd322dc5e3b686092bd56234e0bc1cb5c021fe2f042103c1fafa66b0503f0b80db3cfa905e2ed6fd74ef15939438c24ea5ae5bf2c1a657210301452a192404681b1708d6f08e8f3604162f387c8178a54857d8deee8d70845254ae",
+  "redeem_stake": "6302d204b17521035a4d43d6a015a920effbc908b5544545293d413eae0473d74ba56efa371c5876ac6721035a4d43d6a015a920effbc908b5544545293d413eae0473d74ba56efa371c5876ad532102c57245e096887e97ecb5f295d32d96a757c069ebf4b1a253b9d65c7409f2cc2b2102a1d33727f97ccf041503cbcd322dc5e3b686092bd56234e0bc1cb5c021fe2f042103c1fafa66b0503f0b80db3cfa905e2ed6fd74ef15939438c24ea5ae5bf2c1a657210301452a192404681b1708d6f08e8f3604162f387c8178a54857d8deee8d70845254ae68",
+  "redeem_stake_hash160": "6f03d9cbeb6f8ceb779b863c070b30cf861c363f",
+  "refund_after": 1234,
+  "spec": "docs/spec/escrow/ES-1.md §14 (D-87)",
+  "stake_address_mainnet": "t3UgcYjALaSbXLy3fgmDhASiw3HAHzaKkph",
+  "stake_address_testnet": "t2GfobQGUSuCttfdQcWDji4ua9mPTsg2HN3",
+  "stake_script_pubkey": "a9146f03d9cbeb6f8ceb779b863c070b30cf861c363f87",
+  "t": 3,
+  "value": 60000000
+}

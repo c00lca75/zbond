@@ -1,0 +1,30 @@
+[package]
+name = "zkf-gov-zcash"
+version = "0.1.0"
+edition = "2021"
+description = "Bridge between the forum governance slice (zkf-gov-core) and the Zcash tx layer (zkf-zcash-tx): treasury observation for devnet block headers, validator re-check (audit A-9.1), mock view"
+license = "MIT"
+
+[features]
+default = []
+# Real Zcash layer of the escrow agent (escrow-sdk/crates/zkf-zcash-tx). Off by default so the
+# forum core builds and tests without the Ironwood/NU7 pre-release stack.
+escrow = ["dep:zkf-zcash-tx", "dep:orchard", "dep:rand_core_010", "dep:rand_chacha_010", "dep:zcash_note_encryption", "dep:pczt", "dep:zcash_protocol"]
+
+[dependencies]
+zkf-gov-core = { path = "../zkf-gov-core" }
+zkf-zcash-tx = { path = "../../vendor/zkf-zcash-tx", optional = true }
+orchard = { version = "=0.17.0-pre.0", optional = true }
+rand_core_010 = { package = "rand_core", version = "0.10", optional = true }
+rand_chacha_010 = { package = "rand_chacha", version = "0.10", optional = true }
+zcash_note_encryption = { version = "0.5.1", optional = true }
+pczt = { version = "0.10.0", optional = true, features = ["signer"] }
+zcash_protocol = { version = "=0.12.0-pre.1", optional = true }
+
+[dev-dependencies]
+serde_json = "1"
+hex = "0.4"
+# real Ironwood PCZTs for policy_check tests (anchor-deferred builder, no Merkle tree)
+zcash_primitives = { version = "=0.32.0-pre.1", features = ["non-standard-fees"] }
+zcash_protocol = { version = "=0.12.0-pre.1", features = ["local-consensus"] }
+pczt = { version = "0.10.0", features = ["zcp-builder", "io-finalizer", "signer"] }

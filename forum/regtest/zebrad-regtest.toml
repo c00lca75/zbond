@@ -1,0 +1,51 @@
+# zebrad 8.0.0-rc.1 — local Regtest for the ZeroKnowledgeForum demo.
+#
+# Template: up.sh substitutes @DATA@, @RPC_PORT@, @P2P_PORT@, @MINER_ADDRESS@
+# and writes the result to $DATA/zebrad.toml. Everything binds to 127.0.0.1.
+#
+# Activation heights: every upgrade up to and including NU6.3 (Ironwood pool)
+# and NU7 (ZIP 259) is active from height 1. Lower upgrades (Overwinter..Canopy)
+# are filled in automatically by Zebra for Regtest when NU5 is set.
+# zingo-cli's regtest defaults (zingo_common_components 0.4.0) are the same
+# except NU7, which our patched build reads from ZINGO_REGTEST_NU7 (see README).
+
+[network]
+network = "Regtest"
+listen_addr = "127.0.0.1:@P2P_PORT@"
+# No peers: a single-node local chain.
+initial_mainnet_peers = []
+initial_testnet_peers = []
+cache_dir = false
+
+[network.testnet_parameters.activation_heights]
+NU5 = 1
+NU6 = 1
+"NU6.1" = 1
+"NU6.2" = 1
+"NU6.3" = 1
+NU7 = 1
+
+[state]
+cache_dir = "@DATA@/zebra-state"
+ephemeral = false
+
+[mining]
+# Coinbase recipient for getblocktemplate (mine.sh --clean) and `generate`.
+# up.sh sets it to the regtest wallet's UA (Orchard receiver only): from NU6.3
+# such coinbase goes straight into the Ironwood pool. `generatetoaddress`
+# (mine.sh N ADDRESS) can pay any other address.
+miner_address = "@MINER_ADDRESS@"
+# Memo of a shielded coinbase built by getblocktemplate. `generate*` RPCs
+# replace it with 512 random bytes (see README: zingo-cli rejects those).
+miner_memo = "zkf-regtest coinbase"
+extra_coinbase_data = "zkf-regtest"
+
+[rpc]
+listen_addr = "127.0.0.1:@RPC_PORT@"
+# Local-only regtest: no auth. Do not expose this port.
+enable_cookie_auth = false
+parallel_cpu_threads = 0
+
+[tracing]
+use_color = false
+filter = "info"

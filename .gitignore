@@ -1,0 +1,33 @@
+__pycache__/
+*.pyc
+.claude/worktrees/
+
+# Real Zcash testnet treasury key shares (zkf-testnet keygen): NEVER commit
+testnet-treasury/
+**/*.share.json
+# Member wallet spending keys (zkf-testnet wallet new): NEVER commit
+**/*.wallet.json
+# Devnet anchor wallet (spec 50-governance §10 p. 4; `zkf genesis/zkf-node --anchor-wallet`): a spending key, NEVER
+# commit. The e2e names it wallets/anchor.wallet.json (also matched above); any other name for it must match one of these
+**/anchor*.json
+**/*.anchor-wallet*
+# Deal escrow (zkf-testnet escrow …): shares are *.share.json above; arbiter identity keys, signer journals and
+# escrow key directories: NEVER commit
+**/*.escrow-id.json
+**/*.escrow-journal
+escrow-deals/
+# zkfd deal escrow (feature `zcash`, DC-1 §12): everything under a zkfd home's escrow/ (shares, setups with UFVK,
+# the signer journal `escrow-journal`) and the member wallet `zcash.wallet.json` (covered above)
+**/escrow/escrow-journal
+**/escrow/*.setup.json
+**/escrow/*.rec.json
+# D-84 sealed arbiter seat (zkf-testnet escrow sealed-dkg, zkf escrow …): DKG polynomials and DKG messages (the
+# peer share file is *.share.json above), seals, arbiter assignment/ruling working files: NEVER commit
+**/*.dkg-secret.json
+**/*.dkg-commit.json
+**/*.dkg-reveal.json
+**/*.escrow-seal.json
+**/*.assigned.json
+# KEM key material of validators/arbiters, if ever written to files (the devnet derives them from the demo seed)
+**/*.kem.json
+**/*.kem-key.json

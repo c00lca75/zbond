@@ -1,0 +1,1074 @@
+{
+  "arbiter_id": "a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7",
+  "chain_id": "c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4",
+  "collateral_memo": "d73e2227197c159f24a28f155da6a71acd9608c87b5ebf9d5355dfe3d997ee4d",
+  "digests": [
+    {
+      "memo": "10399f7f13ab64d7efc115d2e0c9ccf9718454ea20ff480768a68c37e2fa7612",
+      "outcome": "release",
+      "ruling_v1": "d9c6a44236d72e1da844b72399d73d5ba86b3424556a00711cd894cfc65d770d",
+      "ruling_v2": "467f14e14725dd72c98ac0197ce5da7fc2cdc7b0f429879b5650aff96c6410ee"
+    },
+    {
+      "memo": "ac1194b408cabfba4b83140d1e391c81f01f1c6e77f0b5bf59fb3a3134b13782",
+      "outcome": "refund",
+      "ruling_v1": "07b910f80946b6f62da2e014f85f09440df49148e12479ea974f604b83dba374",
+      "ruling_v2": "a3ff166736141dc1799809356698879fad3c6e9963664bab38c1886cc7e3a824"
+    },
+    {
+      "memo": "3fc1ad0a9819700854f388e40490c6fb192f675560cf5938c26a010fb8f14493",
+      "outcome": "compensate:1",
+      "ruling_v1": "0f92e8b8130fee5fcee790cae628ab45ca3312ec7925d49c388a31f793d12669",
+      "ruling_v2": "5a112db4a33f379459f929716ceae967112794e1914350c41beaa37f30b45d21"
+    },
+    {
+      "memo": "1be5947dd3f77a32afc8cabcb1f2b04f4d4fa8192bf41596877904b018d9d495",
+      "outcome": "compensate:20000000",
+      "ruling_v1": "611655d641cd47f9f422de6f16fc58e1cd66785df6a2e2d9d794cec793c5429a",
+      "ruling_v2": "8dc5ed2d5c8e4f971f41d0ea04ebaf3232a2aa75af0a799918e1e8325e61214a"
+    },
+    {
+      "memo": "ec9f064d25f22bc4464ae9bf9aa02bd78d8062d7defd8cf6d0bda17a223852b1",
+      "outcome": "compensate:50000000",
+      "ruling_v1": "0bda6d14839d14550f3420fbe2189a2a1ffdd19dce14563c5ab3d3e4bf3f3ea3",
+      "ruling_v2": "156611e7671f6339671dbd636b892abb769e0453b47fb6e62e934252a4af4a51"
+    }
+  ],
+  "fee": 10000,
+  "file": "es-collateral.json",
+  "outcome_encoding": [
+    {
+      "encode": "01",
+      "outcome": "release"
+    },
+    {
+      "encode": "02",
+      "outcome": "refund"
+    },
+    {
+      "encode": "030100000000000000",
+      "outcome": "compensate:1"
+    },
+    {
+      "encode": "03002d310100000000",
+      "outcome": "compensate:20000000"
+    },
+    {
+      "encode": "0380f0fa0200000000",
+      "outcome": "compensate:50000000"
+    }
+  ],
+  "payout_cases": [
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          149990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          100000000
+        ],
+        [
+          "seller",
+          49990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:1",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          100000001
+        ],
+        [
+          "seller",
+          49989999
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          120000000
+        ],
+        [
+          "seller",
+          29990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          149990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          104990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          100000000
+        ],
+        [
+          "seller",
+          4990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:1",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          100000001
+        ],
+        [
+          "seller",
+          4989999
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          104990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          104990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          99990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          99990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:1",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          99990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          99990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          99990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          149997000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          100000000
+        ],
+        [
+          "seller",
+          49997000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:1",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          100000001
+        ],
+        [
+          "seller",
+          49996999
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          120000000
+        ],
+        [
+          "seller",
+          29997000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          149997000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": [
+        [
+          "seller",
+          49990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:1",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "buyer",
+          99999999
+        ],
+        [
+          "seller",
+          49990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:1",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "release",
+      "paid": 103000000,
+      "payouts": [
+        [
+          "seller",
+          152990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "refund",
+      "paid": 103000000,
+      "payouts": [
+        [
+          "buyer",
+          103000000
+        ],
+        [
+          "seller",
+          49990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:1",
+      "paid": 103000000,
+      "payouts": [
+        [
+          "buyer",
+          103000001
+        ],
+        [
+          "seller",
+          49989999
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:20000000",
+      "paid": 103000000,
+      "payouts": [
+        [
+          "buyer",
+          123000000
+        ],
+        [
+          "seller",
+          29990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 50000000,
+      "error": false,
+      "outcome": "compensate:50000000",
+      "paid": 103000000,
+      "payouts": [
+        [
+          "buyer",
+          152990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 50000000,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 103000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          149990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          149990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:1",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          104990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          104990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:1",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 104990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          99990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          99990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:1",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 99990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "release",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "seller",
+          149997000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "refund",
+      "paid": 100000000,
+      "payouts": [
+        [
+          "buyer",
+          149997000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:1",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:20000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000000",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149997000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 100000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "release",
+      "paid": 0,
+      "payouts": [
+        [
+          "seller",
+          49990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "refund",
+      "paid": 0,
+      "payouts": [
+        [
+          "buyer",
+          49990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:1",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:20000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000000",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 49990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 0,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 0,
+      "error": false,
+      "outcome": "release",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "seller",
+          149989999
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 0,
+      "error": false,
+      "outcome": "refund",
+      "paid": 99999999,
+      "payouts": [
+        [
+          "buyer",
+          149989999
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:1",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:20000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000000",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 149989999,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 99999999,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "release",
+      "paid": 103000000,
+      "payouts": [
+        [
+          "seller",
+          152990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 0,
+      "error": false,
+      "outcome": "refund",
+      "paid": 103000000,
+      "payouts": [
+        [
+          "buyer",
+          152990000
+        ]
+      ]
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:1",
+      "paid": 103000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:20000000",
+      "paid": 103000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000000",
+      "paid": 103000000,
+      "payouts": null
+    },
+    {
+      "amount": 100000000,
+      "avail": 152990000,
+      "collateral": 0,
+      "error": true,
+      "outcome": "compensate:50000001",
+      "paid": 103000000,
+      "payouts": null
+    }
+  ],
+  "setup_hash": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+  "spec": "docs/spec/escrow/ES-1.md §12 (D-85)"
+}

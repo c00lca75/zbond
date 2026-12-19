@@ -1,0 +1,73 @@
+# Lean CI for the user-facing zkfd crates (zkfd, zkf-chat, zkf-deal-chat) on Linux, Windows and macOS.
+# Actions are pinned by commit SHA; read-only token; no secrets; no cache (nothing shared between PR and release runs).
+name: ci
+
+on:
+  push:
+    paths:
+      - "forum/Cargo.toml"
+      - "forum/Cargo.lock"
+      - "forum/crates/zkfd/**"
+      - "forum/crates/zkf-chat/**"
+      - "forum/crates/zkf-deal-chat/**"
+      - "docs/spec/test-vectors/41-deal-chat/**"
+      - ".gitattributes"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "forum/Cargo.toml"
+      - "forum/Cargo.lock"
+      - "forum/crates/zkfd/**"
+      - "forum/crates/zkf-chat/**"
+      - "forum/crates/zkf-deal-chat/**"
+      - "docs/spec/test-vectors/41-deal-chat/**"
+      - ".gitattributes"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_TOOLCHAIN: "1.97.0"
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: forum
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Byte-exact files kept LF (.gitattributes)
+        run: |
+          if git ls-files --eol crates/zkfd/ui ../docs/spec/test-vectors | grep -Ev 'w/(lf|none|-text)'; then
+            echo "line endings were converted on checkout" >&2; exit 1
+          fi
+
+      - name: Rust toolchain ${{ env.RUST_TOOLCHAIN }}
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy
+          rustup default "$RUST_TOOLCHAIN"
+
+      - name: Clippy
+        run: cargo clippy --locked -p zkfd -p zkf-chat -p zkf-deal-chat --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked -p zkfd -p zkf-chat -p zkf-deal-chat

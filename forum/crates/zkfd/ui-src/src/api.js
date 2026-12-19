@@ -1,0 +1,65 @@
+// The only network code of the page (FE-1 §2–§3). Same origin only; the session token lives in this module's
+// variable `token` — never in reactive state (so no devtools/inspector can read it), never in the DOM, never in
+// browser storage or cookies. Reloading the page forgets it (new pairing via `pair` in the zkfd window).
+
+let token = null;
+let onRevoked = () => {};
+let onReach = () => {};
+
+export function paired() { return token !== null; }
+
+/** Called with a message when zkfd answers 401 (restarted, or a newer pairing revoked this tab). */
+export function setHooks(h) { onRevoked = h.revoked; onReach = h.reach; }
+
+export async function api(method, path, body) {
+  const opt = { method, headers: {}, cache: 'no-store', credentials: 'omit', redirect: 'error' };
+  if (token) opt.headers['Authorization'] = 'Bearer ' + token;
+  if (body !== undefined) {
+    opt.headers['Content-Type'] = 'application/json';
+    opt.body = JSON.stringify(body);
+  }
+  let r;
+  try {
+    r = await fetch(path, opt);
+  } catch (e) {
+    onReach(false);
+    throw new Error('zkfd is not reachable');
+  }
+  onReach(true);
+  const j = await r.json().catch(() => ({ error: 'bad response' }));
+  if (r.status === 401 && path !== '/api/pair') {
+    token = null;
+    onRevoked('This tab is no longer paired (zkfd restarted, or a newer pairing revoked it). Type pair in the zkfd window for a new link.');
+  }
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+/** Reads the one-time code from #pair=…, erases it from the address bar and history at once (FE-1 §3 p. 2), pairs.
+ *  Returns null on success or when there was no code, else an error message. */
+export async function pair() {
+  const m = /^#pair=([0-9a-f]{32})$/.exec(location.hash);
+  if (!m) return null;   // any other hash is a route (#/deals/<deal>): keep it
+  history.replaceState(null, '', location.pathname);
+  try {
+    const r = await api('POST', '/api/pair', { code: m[1] });
+    token = r.token;
+    return null;
+  } catch (e) {
+    return 'Pairing failed: ' + e.message + '. Type pair in the zkfd window for a fresh link.';
+  }
+}
+
+/** Native zkfd: approvals are typed in the zkfd terminal; there is no secure browser window to open. */
+export const WEB = false;
+export function openTrusted() {}
+export function trustedPort() { return null; }
+export function openNetSwitch() {}
+/** Where approvals happen (web only: a separate secure window, or a panel inside the app page). */
+export function approveMode() { return 'native'; }
+export function setApproveMode() {}
+export function setPanelHook() {}
+
+/** The faucet is a feature of a web gateway; the native zkfd has none. */
+export async function faucetInfo() { return null; }
+export async function faucet() { throw new Error('no faucet here'); }
