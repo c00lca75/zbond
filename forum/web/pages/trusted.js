@@ -8,10 +8,23 @@ const $ = (id) => document.getElementById(id);
 // D-99: the person may approve inside the app page; then this page is a same-origin frame of it (the gateway allows
 // framing of this page by its own origin only) and tells the app when it needs the person, so the panel opens.
 const EMBED = window.parent !== window;
+let locked = false;   // the console view is hidden until the password (or passkey) is given again
 // D-101: opened as a popup; the gateway's COOP header already cut the opener off, this covers other servers
 if (window.opener) try { window.opener = null; } catch (_) {}
 if (EMBED) document.documentElement.classList.add('embed');
-function need(v, setup) { if (EMBED) window.parent.postMessage({ t: 'zbond-trusted', need: !!v, setup: !!setup }, location.origin); }
+function need(v, setup) { if (EMBED) window.parent.postMessage({ t: 'zbond-trusted', need: !!v, setup: !!setup, locked }, location.origin); }
+// The dialog in the app is as tall as this page: the idle console is short, a request or the recovery key makes it
+// grow (the app caps the frame at the viewport). Only the body's own height is sent, never the frame's viewport.
+let reportedH = 0;
+function reportHeight() {
+  if (!EMBED) return;
+  const h = Math.ceil(document.body.scrollHeight) || 0;
+  if (h > 40 && h !== reportedH) { reportedH = h; window.parent.postMessage({ t: 'zbond-trusted', height: h }, location.origin); }
+}
+if (EMBED) {
+  if (typeof ResizeObserver === 'function') new ResizeObserver(reportHeight).observe(document.body);
+  addEventListener('load', reportHeight); setTimeout(reportHeight, 60);
+}
 // A page served over plain http from another address is not a secure context: the browser hides WebCrypto and passkeys,
 // and "Create account" would fail with a bare TypeError. Say what to do instead, and stop here.
 if (!window.isSecureContext || !globalThis.crypto || !crypto.subtle) {
@@ -109,7 +122,7 @@ function askPair() {
     pairAsk = d;
   }
   $('confirms').prepend(d);
-  need(true);
+  syncIdle();
 }
 
 function addLine(line) {
@@ -359,10 +372,16 @@ function showSetup(st) {
 }
 
 
-// 'Nothing to approve… go back to the app' never sits under an unsaved recovery key.
+// 'Nothing to approve…' never sits under an unsaved recovery key, and the state line always says what is true.
+function waitingNow() { return open.size > 0 || !!pairAsk; }
 function syncIdle() {
-  $('idle').hidden = open.size > 0 || !$('backupcard').hidden;
-  need(open.size > 0 || !$('backupcard').hidden || !!pairAsk);
+  const waiting = waitingNow();
+  $('idle').hidden = locked || waiting || !$('backupcard').hidden;
+  $('waiting').hidden = locked || !waiting;
+  $('lockwait').hidden = !waiting;
+  $('lockwait').textContent = waiting ? 'A request is waiting. Unlock to see it.' : '';
+  $('stateword').textContent = locked ? 'Locked' : waiting ? 'Waiting for your approval' : 'Nothing needs your approval';
+  need(waiting || locked || !$('backupcard').hidden);
 }
 
 // An in-page question instead of the browser's confirm(): resolves true on Continue, false on Cancel.
@@ -381,8 +400,62 @@ function shownSeed(r) {
   $('backupcard').hidden = false; syncIdle();
 }
 
+// Close hides this window; Lock hides the console itself and asks for the password (or passkey) next time.
+function closeConsole() {
+  if (EMBED) { window.parent.postMessage({ t: 'zbond-trusted', close: true }, location.origin); return; }
+  window.close();
+  setTimeout(() => { if (!window.closed) location.replace('./'); }, 80);
+}
+
+let lockHadSeed = false, lockSaved = false;   // a shown recovery key comes back after unlock, never lost by locking
+function lockConsole() {
+  lockHadSeed = !!seedHex && !!$('seedhex').textContent;
+  lockSaved = $('seedsaved').checked;
+  seedHex = ''; $('seedhex').textContent = '';   // the key leaves the page with the console view
+  locked = true;
+  $('work').hidden = true; $('account').hidden = true; $('lockview').hidden = false; $('lockbtn').hidden = true;
+  $('locklead').textContent = hasPasskey
+    ? 'Use your fingerprint, face or PIN to open this window again.'
+    : 'Enter your password to open this window again.';
+  $('lockpw-row').hidden = hasPasskey;
+  $('lockgo').textContent = hasPasskey ? 'Unlock with passkey' : 'Unlock';
+  $('lockpw').value = ''; $('lockerr').textContent = '';
+  syncIdle();
+  if (!hasPasskey) $('lockpw').focus();
+}
+
+async function unlockConsole(e) {
+  if (e) e.preventDefault();
+  $('lockerr').textContent = ''; $('lockgo').disabled = true;
+  try {
+    let r;
+    if (hasPasskey) r = await pk.withPasskey(send, true, 'seed', { t: 'seed' });
+    else {
+      const pw = $('lockpw').value;
+      if (!pw) { $('lockerr').textContent = 'Type your password.'; return; }
+      r = await send({ t: 'seed', password: pw });   // the engine checks it; the key stays unshown until asked for
+    }
+    $('lockpw').value = ''; locked = false;
+    $('work').hidden = false; $('account').hidden = false; $('lockview').hidden = true; $('lockbtn').hidden = false;
+    if (lockHadSeed && r && r.hex) {
+      seedHex = r.hex; $('seedhex').textContent = r.hex.match(/.{1,4}/g).join(' ');
+      $('seedsaved').checked = lockSaved; $('hide').disabled = !lockSaved;
+    }
+    lockHadSeed = false;
+    syncIdle();
+    if (!$('backupcard').hidden && !$('seedask').hidden) $('seedpw').focus();
+  } catch (x) {
+    $('lockerr').textContent = x.message === 'wrong password' ? 'Wrong password.' : x.message;
+  } finally { $('lockgo').disabled = false; }
+}
+
 function showConsole(fresh, pw) {
   $('setup').hidden = true; $('console').hidden = false;
+  locked = false; $('work').hidden = false; $('account').hidden = false; $('lockview').hidden = true; $('lockbtn').hidden = false;
+  $('lockform').onsubmit = unlockConsole;
+  $('lockbtn').onclick = lockConsole;
+  $('closebtn').onclick = closeConsole;
+  $('backapp').onclick = (e) => { if (EMBED) { e.preventDefault(); closeConsole(); } };
   $('cmdform').onsubmit = (e) => { e.preventDefault(); const l = $('cmd').value; $('cmd').value = ''; if (l.trim()) run(l); };
   // the password for the recovery key is asked in this window's own form, never in a browser dialog
   $('seedask').onsubmit = async (e) => {

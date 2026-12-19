@@ -6,7 +6,7 @@ import { reactive, watch, onMounted, onBeforeUnmount } from 'vue';
 import { approveMode, setPanelHook, trustedPort } from '../api.js';
 import Icon from './Icon.vue';
 
-const tp = reactive({ mode: approveMode(), open: false, need: false, asked: false });
+const tp = reactive({ mode: approveMode(), open: false, need: false, asked: false, locked: false });
 setPanelHook((x) => {
   tp.mode = x.mode;
   if (x.open) { tp.open = true; tp.asked = true; }
@@ -22,7 +22,13 @@ function onMsg(e) {
   if (m.t !== 'zbond-trusted') return;
   // Android Chrome (no SharedWorker): the frame asks for a port into this page's engine
   if (m.wantPort) { const p = trustedPort(); if (p) frame.contentWindow.postMessage({ t: 'zbond-port' }, location.origin, [p]); return; }
+  // "Close" and "Back to ZBOND" inside the secure window: hide the dialog; a waiting request brings it back
+  if (m.close) { tp.open = false; return; }
+  // the frame reports its own content height: the idle console is short, a request makes it grow (style max-height caps it).
+  // Set through CSSOM (not a style attribute): the page's CSP allows style-src 'self' only.
+  if (m.height) { if (frame) frame.style.height = Math.round(m.height) + 'px'; return; }
   tp.need = !!m.need;
+  if (typeof m.locked === 'boolean') tp.locked = m.locked;
   // the sign-in form waits for "Get started" / "Sign in"; requests and the recovery key open the dialog by themselves
   tp.open = tp.need && (!m.setup || tp.asked);
 }
@@ -37,7 +43,7 @@ onBeforeUnmount(() => window.removeEventListener('message', onMsg));
     <div class="tpanel-card" role="dialog" aria-modal="true" aria-label="Secure window">
     <header class="tpanel-head">
       <Icon name="lock" /><span class="t">Secure window</span>
-      <span class="mute">{{ tp.need ? 'waiting for you' : 'nothing to approve' }}</span>
+      <span class="mute">{{ tp.locked ? 'locked' : tp.need ? 'waiting for you' : 'nothing to approve' }}</span>
       <button type="button" class="tpanel-x" aria-label="Close" title="Close (it comes back when something needs you)" @click="tp.open = false">✕</button>
     </header>
     <iframe :ref="(el) => { frame = el; }" id="trusted-frame" class="tpanel-frame" src="./trusted.html?embed=1" title="Secure window" :hidden="!tp.open"></iframe>
