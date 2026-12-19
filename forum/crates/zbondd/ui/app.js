@@ -6740,6 +6740,15 @@ var _sfc_main$60 = {
 			timer = setInterval(refreshIfStale, 1e4);
 		});
 		onUnmounted(() => clearInterval(timer));
+		const escNet = computed(() => st.info && st.info.escrow && st.info.escrow.network || "");
+		const showNet = computed(() => [
+			"main",
+			"test",
+			"regtest"
+		].includes(escNet.value));
+		const mainnet = computed(() => escNet.value === "main");
+		const netLabel = computed(() => mainnet.value ? "Mainnet · real ZEC" : escNet.value === "regtest" ? "Regtest" : "Testnet");
+		const netShort = computed(() => mainnet.value ? "Mainnet" : escNet.value === "regtest" ? "Regtest" : "Testnet");
 		const ok = computed(() => !!(nodeAddr.value && S.value && !net.err));
 		const text = computed(() => !nodeAddr.value ? "No node" : ok.value ? "Online" : net.err ? "Node offline" : "Connecting");
 		const title = computed(() => {
@@ -6749,25 +6758,34 @@ var _sfc_main$60 = {
 			return "Node " + node + ": data unverified · height " + S.value.height + " · updated " + net.updated;
 		});
 		return (_ctx, _cache) => {
-			return openBlock(), createElementBlock("header", { class: "topbar" }, [createVNode(_sfc_main$61), unref(nodeAddr) ? (openBlock(), createElementBlock("div", {
-				key: 0,
-				id: "live",
-				class: normalizeClass({
-					"status-pill": true,
-					ok: ok.value,
-					off: !ok.value,
-					beat: ok.value && unref(net).beat > 0
-				}),
-				"aria-live": "polite",
-				title: title.value
-			}, [(openBlock(), createElementBlock("span", {
-				key: unref(net).beat,
-				class: "live-dot",
-				"aria-hidden": "true"
-			})), createBaseVNode("span", {
-				id: "live-text",
-				class: "live-text"
-			}, toDisplayString(text.value), 1)], 10, ["title"])) : createCommentVNode("", true)]);
+			return openBlock(), createElementBlock("header", { class: "topbar" }, [
+				createVNode(_sfc_main$61),
+				showNet.value ? (openBlock(), createElementBlock("div", {
+					key: 0,
+					id: "net-chip",
+					class: normalizeClass(["net-chip", mainnet.value ? "main" : "test"]),
+					title: mainnet.value ? "Zcash mainnet: real ZEC" : "Zcash testnet: coins are free and worth nothing"
+				}, [createBaseVNode("span", { class: "nc-long" }, toDisplayString(netLabel.value), 1), createBaseVNode("span", { class: "nc-short" }, toDisplayString(netShort.value), 1)], 10, ["title"])) : createCommentVNode("", true),
+				unref(nodeAddr) ? (openBlock(), createElementBlock("div", {
+					key: 1,
+					id: "live",
+					class: normalizeClass({
+						"status-pill": true,
+						ok: ok.value,
+						off: !ok.value,
+						beat: ok.value && unref(net).beat > 0
+					}),
+					"aria-live": "polite",
+					title: title.value
+				}, [(openBlock(), createElementBlock("span", {
+					key: unref(net).beat,
+					class: "live-dot",
+					"aria-hidden": "true"
+				})), createBaseVNode("span", {
+					id: "live-text",
+					class: "live-text"
+				}, toDisplayString(text.value), 1)], 10, ["title"])) : createCommentVNode("", true)
+			]);
 		};
 	}
 };
@@ -10581,6 +10599,9 @@ var _sfc_main$19 = {
 		}
 		const curTerms = computed(() => st.dstate && st.dstate.terms && st.dstate.terms.current || null);
 		const termsZat = computed(() => curTerms.value ? zatOf(curTerms.value.amount) : 0);
+		const isMain = computed(() => !!(st.info && st.info.escrow && st.info.escrow.network === "main"));
+		const dealCapZat = computed(() => st.info && st.info.escrow && st.info.escrow.deal_cap_zat || 0);
+		const capLeft = computed(() => dealCapZat.value ? Math.max(0, dealCapZat.value - termsZat.value) / 1e8 : 0);
 		const covered = (amt) => sealed.value && cover.value.staked && cover.value.best_zat >= amt;
 		function create() {
 			const a = arbiter.value.trim().replace(/^@/, "").toLowerCase();
@@ -10596,6 +10617,10 @@ var _sfc_main$19 = {
 					arbErr.value = "Collateral: an amount in ZEC, like 0.5 (up to 8 decimals).";
 					return;
 				}
+			}
+			if (isMain.value && dealCapZat.value && termsZat.value + c > dealCapZat.value) {
+				arbErr.value = "On the Zcash mainnet a deal holds at most " + dealCapZat.value / 1e8 + " ZEC together with the seller’s guarantee: the price is " + (curTerms.value ? curTerms.value.amount : "?") + " ZEC, so the guarantee can be at most " + capLeft.value + " ZEC.";
+				return;
 			}
 			arbErr.value = "";
 			request("/api/escrow/create", {
@@ -10931,7 +10956,11 @@ var _sfc_main$19 = {
 								autocomplete: "off",
 								placeholder: "0 = none"
 							}, null, 512), [[vModelText, collateral.value]]),
-							createBaseVNode("span", { class: "card-note" }, "The seller puts it into the same safe before you pay. It goes back to the seller unless the arbiter gives you part of it for damage.")
+							createBaseVNode("span", { class: "card-note" }, "The seller puts it into the same safe before you pay. It goes back to the seller unless the arbiter gives you part of it for damage."),
+							isMain.value && dealCapZat.value ? (openBlock(), createElementBlock("p", {
+								key: 0,
+								class: "card-note"
+							}, "Mainnet: the price plus the guarantee stays at or below " + toDisplayString(dealCapZat.value / 1e8) + " ZEC, so this guarantee can be at most " + toDisplayString(capLeft.value) + " ZEC.", 1)) : createCommentVNode("", true)
 						])]),
 						covered(termsZat.value) ? (openBlock(), createElementBlock("div", {
 							key: 3,
@@ -15884,6 +15913,15 @@ var _sfc_main$3 = {
 		const error = /* @__PURE__ */ ref("");
 		const next = /* @__PURE__ */ ref(1);
 		const heading = computed(() => next.value > 1 ? "Propose terms · revision " + next.value : "Propose terms");
+		const escNet = computed(() => st.info && st.info.escrow && st.info.escrow.network || "");
+		const mainnet = computed(() => escNet.value === "main");
+		const capZat = computed(() => st.info && st.info.escrow && st.info.escrow.deal_cap_zat || 0);
+		const capZec = computed(() => capZat.value ? capZat.value / 1e8 : 0);
+		function zatOf(txt) {
+			const m = /^(\d{1,8})(?:\.(\d{1,8}))?$/.exec(String(txt).trim());
+			if (!m) return null;
+			return Number(m[1]) * 1e8 + Number((m[2] || "").padEnd(8, "0"));
+		}
 		watch(() => st.dialog.terms, (req) => {
 			if (!req) return;
 			error.value = "";
@@ -15912,6 +15950,11 @@ var _sfc_main$3 = {
 			}
 			if (!dl) {
 				error.value = "Pick a deadline date.";
+				return;
+			}
+			const z = zatOf(a);
+			if (mainnet.value && capZat.value && z > capZat.value) {
+				error.value = "On the Zcash mainnet a deal holds at most " + capZec.value + " ZEC together with the seller’s guarantee. Lower the price.";
 				return;
 			}
 			const ts = Math.floor(Date.UTC(+dl[1], +dl[2] - 1, +dl[3], 23, 59, 59) / 1e3);
@@ -15943,16 +15986,24 @@ var _sfc_main$3 = {
 					onClick: close
 				}, [createVNode(_sfc_main$66, { name: "x" })])]),
 				createBaseVNode("p", { class: "sub" }, "Terms travel as a signed, encrypted message in this deal's session. Proposing also records your acceptance. A new revision resets both acceptances."),
-				createBaseVNode("div", { class: "field-row" }, [createBaseVNode("div", { class: "field" }, [createBaseVNode("label", { for: "t-amount" }, [createTextVNode("Amount "), createBaseVNode("span", { class: "opt" }, "ZEC")]), createBaseVNode("div", { class: "input-affix" }, [withDirectives(createBaseVNode("input", {
-					id: "t-amount",
-					ref_key: "amountIn",
-					ref: amountIn,
-					"onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => amount.value = $event),
-					class: "num",
-					inputmode: "decimal",
-					autocomplete: "off",
-					placeholder: "0.00"
-				}, null, 512), [[vModelText, amount.value]]), createBaseVNode("span", { class: "affix" }, "ZEC")])]), createBaseVNode("div", { class: "field" }, [createBaseVNode("label", { for: "t-deadline" }, [createTextVNode("Deadline "), createBaseVNode("span", { class: "opt" }, "UTC")]), withDirectives(createBaseVNode("input", {
+				createBaseVNode("div", { class: "field-row" }, [createBaseVNode("div", { class: "field" }, [
+					createBaseVNode("label", { for: "t-amount" }, [createTextVNode("Amount "), createBaseVNode("span", { class: "opt" }, "ZEC")]),
+					createBaseVNode("div", { class: "input-affix" }, [withDirectives(createBaseVNode("input", {
+						id: "t-amount",
+						ref_key: "amountIn",
+						ref: amountIn,
+						"onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => amount.value = $event),
+						class: "num",
+						inputmode: "decimal",
+						autocomplete: "off",
+						placeholder: "0.00"
+					}, null, 512), [[vModelText, amount.value]]), createBaseVNode("span", { class: "affix" }, "ZEC")]),
+					mainnet.value && capZat.value ? (openBlock(), createElementBlock("p", {
+						key: 0,
+						id: "t-cap",
+						class: "card-note"
+					}, "Mainnet: the price plus the seller’s guarantee stays at or below " + toDisplayString(capZec.value) + " ZEC.", 1)) : createCommentVNode("", true)
+				]), createBaseVNode("div", { class: "field" }, [createBaseVNode("label", { for: "t-deadline" }, [createTextVNode("Deadline "), createBaseVNode("span", { class: "opt" }, "UTC")]), withDirectives(createBaseVNode("input", {
 					id: "t-deadline",
 					"onUpdate:modelValue": _cache[1] || (_cache[1] = ($event) => deadline.value = $event),
 					type: "date"

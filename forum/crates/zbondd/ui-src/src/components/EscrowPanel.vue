@@ -85,6 +85,10 @@ const STAKE = computed(() => (sealed.value && cover.value.staked ? cover.value.b
 function zatOf(v) { const n = Number(String(v || '').replace(/[^0-9.]/g, '')); return Math.round(n * 1e8); }
 const curTerms = computed(() => (st.dstate && st.dstate.terms && st.dstate.terms.current) || null);   // the deal's /api/state
 const termsZat = computed(() => (curTerms.value ? zatOf(curTerms.value.amount) : 0));
+// D-100: on the mainnet a deal holds at most `deal_cap_zat` (price + the seller's guarantee)
+const isMain = computed(() => !!(st.info && st.info.escrow && st.info.escrow.network === 'main'));
+const dealCapZat = computed(() => (st.info && st.info.escrow && st.info.escrow.deal_cap_zat) || 0);
+const capLeft = computed(() => (dealCapZat.value ? Math.max(0, dealCapZat.value - termsZat.value) / 1e8 : 0));
 const covered = (amt) => sealed.value && cover.value.staked && cover.value.best_zat >= amt;
 // Each party accepts it in its own secure window: the approval text carries the same warning (ZBOND).
 function create() {
@@ -95,6 +99,11 @@ function create() {
   if (collateral.value.trim() !== '') {
     c = zat(collateral.value);
     if (c === null) { arbErr.value = 'Collateral: an amount in ZEC, like 0.5 (up to 8 decimals).'; return; }
+  }
+  if (isMain.value && dealCapZat.value && termsZat.value + c > dealCapZat.value) {
+    arbErr.value = 'On the Zcash mainnet a deal holds at most ' + (dealCapZat.value / 1e8) + ' ZEC together with the seller’s guarantee: the price is ' +
+      (curTerms.value ? curTerms.value.amount : '?') + ' ZEC, so the guarantee can be at most ' + capLeft.value + ' ZEC.';
+    return;
   }
   arbErr.value = '';
   request('/api/escrow/create', { deal: escDeal.value, ...who, collateral_zat: c, pay: true });
@@ -267,7 +276,8 @@ watch(step, (n, o) => {
           <details class="esc-opt"><summary>Ask the seller for a guarantee (optional)</summary>
           <div class="field"><label for="esc-collateral">Seller’s guarantee <span class="opt">ZEC</span></label>
             <input id="esc-collateral" v-model="collateral" class="tnum" inputmode="decimal" autocomplete="off" placeholder="0 = none">
-            <span class="card-note">The seller puts it into the same safe before you pay. It goes back to the seller unless the arbiter gives you part of it for damage.</span></div></details>
+            <span class="card-note">The seller puts it into the same safe before you pay. It goes back to the seller unless the arbiter gives you part of it for damage.</span>
+            <p v-if="isMain && dealCapZat" class="card-note">Mainnet: the price plus the guarantee stays at or below {{ dealCapZat / 1e8 }} ZEC, so this guarantee can be at most {{ capLeft }} ZEC.</p></div></details>
           <div v-if="covered(termsZat)" class="esc-cover ok" data-test="arb-cover">
             <strong>The arbiter guarantees this deal with their own money.</strong>
             <span>If you two argue, an arbiter is drawn by lot to decide. Only one who has locked up at least this deal’s amount can be drawn. If they decide unfairly, that money pays you back.</span>

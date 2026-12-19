@@ -355,12 +355,9 @@ function ask(text) {
   });
 }
 
-let seedTimer = 0;
 function shownSeed(r) {
   seedHex = r.hex; $('seedhex').textContent = r.hex.match(/.{1,4}/g).join(' '); $('seedask').hidden = true;
   $('backupcard').hidden = false; syncIdle();
-  clearTimeout(seedTimer);
-  seedTimer = setTimeout(() => { $('seedhex').textContent = ''; seedHex = ''; $('backupcard').hidden = true; syncIdle(); }, 120000);
 }
 
 function showConsole(fresh, pw) {
@@ -378,7 +375,12 @@ function showConsole(fresh, pw) {
       $('seedhex').textContent = ''; $('seedask').hidden = false; $('backupcard').hidden = false; syncIdle(); $('seedpw').focus();
     } catch (e) { addLine('error: ' + e.message); }
   };
-  $('hide').onclick = () => { $('seedhex').textContent = ''; seedHex = ''; $('seedask').hidden = true; $('backupcard').hidden = true; syncIdle(); };
+  // The key stays until the person says it is saved: losing it loses the account and its money, so hiding it is
+  // confirmed, and there is no timer that can hide it while it is being written down.
+  $('hide').onclick = async () => {
+    if (seedHex && !(await ask('Is the recovery key saved somewhere safe? Without it this account and the money in it cannot be recovered: not on another device, and not after this browser’s data is cleared.'))) return;
+    $('seedhex').textContent = ''; seedHex = ''; $('seedask').hidden = true; $('backupcard').hidden = true; syncIdle();
+  };
   $('seedcopy').onclick = async () => { try { await navigator.clipboard.writeText(seedHex); $('seedcopy').textContent = 'Copied'; } catch (e) { addLine('error: ' + e.message); } };
   $('seeddl').onclick = () => {
     const a = document.createElement('a');

@@ -796,6 +796,14 @@ a { color: inherit; text-decoration: none; }
 .r-foot span { display: inline-flex; align-items: center; gap: var(--s1); }
 .key { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: var(--r1); font: 500 10.5px/1 var(--mono); color: var(--fg-2); background: var(--bg); }
 
+.net-chip {
+  flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 99px;
+  border: 1px solid var(--line-3); color: var(--fg-2); font-size: 11.5px; font-weight: 600; white-space: nowrap;
+}
+.net-chip.main { background: var(--inv); color: var(--inv-ink); border-color: var(--inv); }
+.net-chip .nc-short { display: none; }
+@media (max-width: 640px) { .net-chip { padding: 0 8px; } .net-chip .nc-long { display: none; } .net-chip .nc-short { display: inline; } }
+
 .status-pill {
   margin-left: auto; display: inline-flex; align-items: center; gap: var(--s2); height: 28px; padding: 0 10px; flex: none;
   border: 1px solid var(--line-2); border-radius: 99px; font-size: 12px; color: var(--fg-2); white-space: nowrap;
