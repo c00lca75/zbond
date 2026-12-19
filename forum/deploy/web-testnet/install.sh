@@ -55,6 +55,19 @@ id zbondweb >/dev/null 2>&1 || useradd --system --gid zbondweb --home /var/lib/z
 install -d -o zbondweb -g zbondweb -m 0750 /var/lib/zbond-web/relay
 install -d -o zbondweb -g zbondweb -m 0750 /var/lib/zbond-web/pack
 chown -R zbondweb:zbondweb /var/lib/zbond-web
+# Old JSON records carry format tags like "zkf-testnet-treasury-v1"; the new binaries expect "zbond-...".
+# Rewrite only the "format" field, never the binary chain blocks. New records are already "zbond-..." (no-op).
+if command -v python3 >/dev/null 2>&1; then
+  python3 - <<'PY'
+import pathlib, re
+root = pathlib.Path('/var/lib/zbond-web')
+for p in root.rglob('*.json'):
+    try: s = p.read_text()
+    except Exception: continue
+    t = re.sub(r'("format"\s*:\s*")zkf-', r'\1zbond-', s)
+    if t != s: p.write_text(t)
+PY
+fi
 rm -rf /opt/zbond-web && install -d /opt/zbond-web
 cp -r "$here/bin" "$here/dist" /opt/zbond-web/
 chmod 0755 /opt/zbond-web/bin/*; chmod -R a+rX /opt/zbond-web   # the services run as zbondweb, whatever umask built the package
@@ -71,7 +84,7 @@ if [ -e /var/lib/zbond-web/chain/demo/genesis.cbor ]; then
   u=/etc/systemd/system/zbond-node.service
   if [ ! -e "$u" ] && [ -e /etc/systemd/system/zkf-node.service.pre-zbond ]; then
     sed -e 's|/opt/zkf-web|/opt/zbond-web|g' -e 's|/var/lib/zkf-web|/var/lib/zbond-web|g' \
-        -e 's|bin/zkf-node|bin/zbond-node|g' -e 's|User=zkfweb|User=zbondweb|g' -e 's|Group=zkfweb|Group=zbondweb|g' \
+        -e 's|bin/zkf-node|bin/zbond-node|g' -e 's|ZKF|ZBOND|g' -e 's|User=zkfweb|User=zbondweb|g' -e 's|Group=zkfweb|Group=zbondweb|g' \
         /etc/systemd/system/zkf-node.service.pre-zbond > "$u"
     echo "   migrated zbond-node.service from the old unit"
   fi
