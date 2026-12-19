@@ -25,7 +25,7 @@ const anchors = computed(() => p.s.anchors || []);
       <Kpi label="Height" :value="int(s.height)" :sub="'hash ' + shortN(s.block_hash, 8, 0)" :href="'#/block/' + s.height" />
       <Kpi label="Zcash tip" :value="int(s.zc_tip)" :sub="'mock chain at ' + int(s.mock_zc_tip)" />
       <Kpi label="Treasury" :value="zec(t.balance, false)" unit="ZEC" :sub="plural(t.outputs || 0, 'output') + ' in view'" href="#/treasury" />
-      <Kpi label="Members" :value="int(m.members.length)" :sub="plural(m.named, 'nick') + ' registered'" href="#/members" />
+      <Kpi label="Members" :value="int(m.people.length)" :sub="plural(m.named, 'nick') + ' registered'" href="#/members" />
       <Kpi label="Open proposals" :value="int(m.openProps.length)" :sub="int(m.cats.all) + ' total'" href="#/proposals?f=open" />
       <Kpi label="Payouts executed" :value="int(m.executed.length)" :sub="zec(m.paid) + ' paid'" href="#/treasury" />
     </div>

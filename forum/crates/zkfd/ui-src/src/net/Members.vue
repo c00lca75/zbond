@@ -19,7 +19,7 @@ function matchMember(r, q) {
   return /^[0-9a-f]+$/.test(q) && r.id.indexOf(q) === 0;
 }
 const rows = computed(() => {
-  const list = p.m.members.filter((r) => matchMember(r, memberUi.filter.trim()));
+  const list = p.m.people.filter((r) => matchMember(r, memberUi.filter.trim()));
   const { key, dir } = memberUi.sort;
   const val = (r) => {
     if (key === 'nick') return r.nick === null ? '￿' + r.id : r.nick.toLowerCase();
@@ -29,7 +29,7 @@ const rows = computed(() => {
   };
   return list.sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : (a.id < b.id ? -1 : 1)) * dir; });
 });
-const count = computed(() => (rows.value.length === p.m.members.length ? plural(rows.value.length, 'member') : rows.value.length + ' of ' + p.m.members.length));
+const count = computed(() => (rows.value.length === p.m.people.length ? plural(rows.value.length, 'member') : rows.value.length + ' of ' + p.m.people.length));
 function onSort(k) { memberUi.sort = memberUi.sort.key === k ? { key: k, dir: -memberUi.sort.dir } : { key: k, dir: k === 'nick' || k === 'registered' ? 1 : -1 }; }
 const cols = [{ label: 'Member', sort: 'nick' }, { label: 'ID', cls: 'hide-sm' }, { label: 'Registered', sort: 'registered', cls: 'num' },
   { label: 'Proposals', sort: 'authored', cls: 'num' }, { label: 'Open ballots', sort: 'ballots', cls: 'num hide-xs' }, { label: 'Role', cls: 'hide-sm' }];
@@ -55,6 +55,19 @@ const cols = [{ label: 'Member', sort: 'nick' }, { label: 'ID', cls: 'hide-sm' }
         <Empty v-else icon="search" title="No members match" text="Search by nick prefix (case-insensitive) or a hex ID prefix." />
         <template #foot><strong>Open ballots</strong> counts proposals not yet tallied on which the member’s nick has a ballot. Participation is public on the chain until the tally; <strong>the choice is secret</strong> and is never shown. Ballots are deleted from the state at the tally.</template>
       </NetCard>
+      <NetCard v-if="m.nodes.length" id="members-nodes" cls="mt" :title="'Validator nodes · ' + m.nodes.length">
+        <p class="muted pad">Not people: the nodes that sign the forum chain's blocks and hold the sealed arbiter pieces. On this
+          network all of them run on one server, under one operator (see SECURITY.md, §1).</p>
+        <ul class="nodes pad">
+          <li v-for="r in m.nodes" :key="r.id"><Identicon :id="r.id" /><a :href="'#/member/' + r.id" class="link mono">seat {{ r.seat }} · {{ shortN(r.id, 8, 4) }}</a></li>
+        </ul>
+      </NetCard>
     </div>
   </div>
 </template>
+<style scoped>
+.mt { margin-top: 16px; }
+.pad { padding: 0 16px; }
+.nodes { list-style: none; margin: 10px 0 16px; display: grid; gap: 8px; }
+.nodes li { display: flex; align-items: center; gap: 10px; }
+</style>

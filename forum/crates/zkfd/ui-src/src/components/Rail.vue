@@ -10,7 +10,7 @@ import { WEB } from '../api.js';
 const LOGO = 'logo-mark.png';   // web build only (the native UI serves three files)
 
 const openN = computed(() => (S.value && !net.err && M.value.openProps.length ? String(M.value.openProps.length) : ''));
-const membersN = computed(() => (S.value && !net.err ? String(M.value.members.length) : ''));
+const membersN = computed(() => (S.value && !net.err ? String(M.value.people.length) : ''));
 const nick = computed(() => (st.prof && st.prof.profile ? st.prof.profile.nick : null));
 const nodeTitle = computed(() => (nodeAddr.value
   ? 'Network pages read node ' + nodeAddr.value + ' through zkfd (read-only). The node is not trusted: verify with zkf-verify.'

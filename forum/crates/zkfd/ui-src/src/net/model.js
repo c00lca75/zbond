@@ -34,7 +34,7 @@ export function bondState(p) {
 }
 
 export function model(s) {
-  const m = { byId: {}, byKey: {}, pend: {}, props: [], members: [], cats: { all: 0, open: 0, passed: 0, rejected: 0, executed: 0 } };
+  const m = { byId: {}, byKey: {}, pend: {}, props: [], members: [], people: [], nodes: [], cats: { all: 0, open: 0, passed: 0, rejected: 0, executed: 0 } };
   (s.pending || []).forEach((x) => { m.pend[x.proposal] = x; });
   (s.members || []).forEach((x) => {
     const r = { id: x.id, nick: x.nick, nameKey: x.name_key, nameSince: x.name_since, registered: x.registered, edPk: x.ed_pk,
@@ -43,6 +43,8 @@ export function model(s) {
     m.byId[x.id] = r;
     if (x.name_key) m.byKey[x.name_key] = r;
     m.members.push(r);
+    // a validator seat is a signing node of the forum chain, not a person: listed apart (Members, counts)
+    (r.seat === null || r.seat === undefined ? m.people : m.nodes).push(r);
   });
   (s.proposals || []).forEach((p) => {
     const pend = m.pend[p.id];

@@ -1,4 +1,13 @@
 
+.mt[data-v-78c1a939] { margin-top: 16px;
+}
+.pad[data-v-78c1a939] { padding: 0 16px;
+}
+.nodes[data-v-78c1a939] { list-style: none; margin: 10px 0 16px; display: grid; gap: 8px;
+}
+.nodes li[data-v-78c1a939] { display: flex; align-items: center; gap: 10px;
+}
+
 .elect[data-v-8c94a9b7] { display: grid; gap: 12px;
 }
 .elect-lead[data-v-8c94a9b7] { margin: 0;

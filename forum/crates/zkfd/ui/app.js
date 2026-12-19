@@ -5695,6 +5695,8 @@ function model(s) {
 		pend: {},
 		props: [],
 		members: [],
+		people: [],
+		nodes: [],
 		cats: {
 			all: 0,
 			open: 0,
@@ -5725,6 +5727,7 @@ function model(s) {
 		m.byId[x.id] = r;
 		if (x.name_key) m.byKey[x.name_key] = r;
 		m.members.push(r);
+		(r.seat === null || r.seat === void 0 ? m.people : m.nodes).push(r);
 	});
 	(s.proposals || []).forEach((p) => {
 		const pend = m.pend[p.id];
@@ -5966,7 +5969,7 @@ var _sfc_main$63 = {
 	__name: "Rail",
 	setup(__props) {
 		const openN = computed(() => S.value && !net.err && M.value.openProps.length ? String(M.value.openProps.length) : "");
-		const membersN = computed(() => S.value && !net.err ? String(M.value.members.length) : "");
+		const membersN = computed(() => S.value && !net.err ? String(M.value.people.length) : "");
 		const nick = computed(() => st.prof && st.prof.profile ? st.prof.profile.nick : null);
 		const nodeTitle = computed(() => nodeAddr.value ? "Network pages read node " + nodeAddr.value + " through zkfd (read-only). The node is not trusted: verify with zkf-verify." : "Started without --node: Network pages are empty.");
 		const more = computed(() => ![
@@ -7208,7 +7211,7 @@ var _sfc_main$44 = {
 					}, null, 8, ["value", "sub"]),
 					createVNode(_sfc_main$53, {
 						label: "Members",
-						value: unref(int)(__props.m.members.length),
+						value: unref(int)(__props.m.people.length),
 						sub: unref(plural)(__props.m.named, "nick") + " registered",
 						href: "#/members"
 					}, null, 8, ["value", "sub"]),
@@ -7729,8 +7732,13 @@ var _sfc_main$39 = {
 		};
 	}
 };
-// src/net/Members.vue
-var _sfc_main$38 = {
+// \0plugin-vue:export-helper
+var _plugin_vue_export_helper_default = (sfc, props) => {
+	const target = sfc.__vccOpts || sfc;
+	for (const [key, val] of props) target[key] = val;
+	return target;
+};
+var Members_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 	__name: "Members",
 	props: {
 		s: {
@@ -7751,7 +7759,7 @@ var _sfc_main$38 = {
 			return /^[0-9a-f]+$/.test(q) && r.id.indexOf(q) === 0;
 		}
 		const rows = computed(() => {
-			const list = p.m.members.filter((r) => matchMember(r, memberUi.filter.trim()));
+			const list = p.m.people.filter((r) => matchMember(r, memberUi.filter.trim()));
 			const { key, dir } = memberUi.sort;
 			const val = (r) => {
 				if (key === "nick") return r.nick === null ? "￿" + r.id : r.nick.toLowerCase();
@@ -7764,7 +7772,7 @@ var _sfc_main$38 = {
 				return (x < y ? -1 : x > y ? 1 : a.id < b.id ? -1 : 1) * dir;
 			});
 		});
-		const count = computed(() => rows.value.length === p.m.members.length ? plural(rows.value.length, "member") : rows.value.length + " of " + p.m.members.length);
+		const count = computed(() => rows.value.length === p.m.people.length ? plural(rows.value.length, "member") : rows.value.length + " of " + p.m.people.length);
 		function onSort(k) {
 			memberUi.sort = memberUi.sort.key === k ? {
 				key: k,
@@ -7869,11 +7877,24 @@ var _sfc_main$38 = {
 						text: "Search by nick prefix (case-insensitive) or a hex ID prefix."
 					}))]),
 					_: 1
-				})])
+				}), __props.m.nodes.length ? (openBlock(), createBlock(_sfc_main$56, {
+					key: 0,
+					id: "members-nodes",
+					cls: "mt",
+					title: "Validator nodes · " + __props.m.nodes.length
+				}, {
+					default: withCtx(() => [createBaseVNode("p", { class: "muted pad" }, "Not people: the nodes that sign the forum chain's blocks and hold the sealed arbiter pieces. On this network all of them run on one server, under one operator (see SECURITY.md, §1)."), createBaseVNode("ul", { class: "nodes pad" }, [(openBlock(true), createElementBlock(Fragment, null, renderList(__props.m.nodes, (r) => {
+						return openBlock(), createElementBlock("li", { key: r.id }, [createVNode(_sfc_main$62, { id: r.id }, null, 8, ["id"]), createBaseVNode("a", {
+							href: "#/member/" + r.id,
+							class: "link mono"
+						}, "seat " + toDisplayString(r.seat) + " · " + toDisplayString(unref(shortN)(r.id, 8, 4)), 9, ["href"])]);
+					}), 128))])]),
+					_: 1
+				}, 8, ["title"])) : createCommentVNode("", true)])
 			]);
 		};
 	}
-};
+}, [["__scopeId", "data-v-78c1a939"]]);
 // src/net/MessageCard.vue
 var _sfc_main$37 = {
 	__name: "MessageCard",
@@ -8447,12 +8468,6 @@ var _sfc_main$35 = {
 			]);
 		};
 	}
-};
-// \0plugin-vue:export-helper
-var _plugin_vue_export_helper_default = (sfc, props) => {
-	const target = sfc.__vccOpts || sfc;
-	for (const [key, val] of props) target[key] = val;
-	return target;
 };
 var Elections_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 	__name: "Elections",
@@ -9307,7 +9322,7 @@ var _sfc_main$30 = {
 			overview: _sfc_main$44,
 			proposals: _sfc_main$42,
 			proposal: _sfc_main$40,
-			members: _sfc_main$38,
+			members: Members_default,
 			member: _sfc_main$36,
 			treasury: _sfc_main$35,
 			arbiters: _sfc_main$33,
