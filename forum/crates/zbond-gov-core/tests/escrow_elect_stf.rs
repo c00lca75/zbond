@@ -59,7 +59,7 @@ fn genesis_with(elect: Option<ElectCfg>, stake: Option<StakeCfg>) -> Genesis {
         vec![],
         "uview-test",
         "uivk-test",
-        "zbond-elect-test",
+        "zkf-elect-test",
         Some(&cfg),
     )
     .unwrap()

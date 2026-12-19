@@ -87,7 +87,7 @@ fn genesis(on: bool) -> Genesis {
         vec![],
         "uview-test",
         "uivk-test",
-        "zbond-escrow-epoch-test",
+        "zkf-escrow-epoch-test",
         Some(&cfg),
     )
     .unwrap()

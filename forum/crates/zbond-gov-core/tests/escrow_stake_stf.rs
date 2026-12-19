@@ -111,7 +111,7 @@ fn genesis_b(stake: bool, t_case: Option<u64>, beacon_k: Option<u64>) -> Genesis
         vec![],
         "uview-test",
         "uivk-test",
-        "zbond-escrow-stake-test",
+        "zkf-escrow-stake-test",
         Some(&cfg),
     )
     .unwrap()

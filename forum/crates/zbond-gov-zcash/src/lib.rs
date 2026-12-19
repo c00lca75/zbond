@@ -275,7 +275,7 @@ impl MockView {
         self.counter += 1;
         let mut txid = [0u8; 32];
         txid[..8].copy_from_slice(&self.counter.to_le_bytes());
-        txid[8..16].copy_from_slice(b"zbondmock!");
+        txid[8..16].copy_from_slice(b"zbondmk!");
         let mut nf = txid;
         nf[31] = 0xAA;
         let o = Observed {

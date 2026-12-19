@@ -66,7 +66,7 @@ fn genesis(with_escrow: bool) -> Genesis {
         vec![],
         "uview-test",
         "uivk-test",
-        "zbond-escrow-test",
+        "zkf-escrow-test",
         if with_escrow { Some(&cfg) } else { None },
     )
     .unwrap()

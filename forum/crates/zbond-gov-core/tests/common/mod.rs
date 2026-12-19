@@ -98,7 +98,7 @@ impl Net {
             vec![user("dave").id],
             "uview1test",
             "uivk1anchor",
-            "zbond-devnet-test",
+            "zkf-devnet-test",
         )
         .expect("genesis");
         let st = State::genesis(&g);

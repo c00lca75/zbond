@@ -4658,26 +4658,26 @@ async function faucet() {
 	throw new Error("no faucet here");
 }
 // src/notify.js
-var KEY = "zbond.notify";
 var reg = null;
+var enabled = typeof Notification === "function" && Notification.permission === "granted";
 function notifySupported() {
 	return typeof Notification === "function";
 }
 function notifyOn() {
-	return notifySupported() && Notification.permission === "granted" && localStorage.getItem(KEY) === "1";
+	return notifySupported() && enabled && Notification.permission === "granted";
 }
 /** Turn on (asks the browser for permission: call it from a tap) or off. Returns the state. */
 async function setNotify(on) {
 	if (!on) {
-		localStorage.setItem(KEY, "0");
+		enabled = false;
 		return false;
 	}
 	if (!notifySupported()) return false;
 	if ((Notification.permission === "granted" ? "granted" : await Notification.requestPermission()) !== "granted") {
-		localStorage.setItem(KEY, "0");
+		enabled = false;
 		return false;
 	}
-	localStorage.setItem(KEY, "1");
+	enabled = true;
 	reg = reg || await notifier();
 	return true;
 }
@@ -14348,15 +14348,13 @@ var _sfc_main$12 = {
 var _sfc_main$11 = {
 	__name: "HomeView",
 	setup(__props) {
-		const askNotify = /* @__PURE__ */ ref(notifySupported() && Notification.permission === "default" && localStorage.getItem("zbond.notify.asked") !== "1");
+		const askNotify = /* @__PURE__ */ ref(notifySupported() && Notification.permission === "default");
 		async function notifyYes() {
 			askNotify.value = false;
-			localStorage.setItem("zbond.notify.asked", "1");
 			await setNotify(true);
 		}
 		function notifyNo() {
 			askNotify.value = false;
-			localStorage.setItem("zbond.notify.asked", "1");
 		}
 		const name = /* @__PURE__ */ ref("");
 		const me = computed(() => st.prof && st.prof.profile ? st.prof.profile.nick : null);

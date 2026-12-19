@@ -152,8 +152,8 @@ pub fn rep_secret(kf: &KeyFile) -> zbond_zkrep::Dg {
 /// A throwaway identity for one anonymous ballot: unlinkable to the member without its secret.
 pub fn anon_key(kf: &KeyFile, ctx: &[u8]) -> HybridKey {
     HybridKey::from_seeds(
-        h_parts("zbonddemo_anon_ed", &[&kf.ed_seed, &kf.ml_seed, ctx]),
-        h_parts("zbonddemo_anon_ml", &[&kf.ed_seed, &kf.ml_seed, ctx]),
+        h_parts("zbonddemo_anon_e", &[&kf.ed_seed, &kf.ml_seed, ctx]),
+        h_parts("zbonddemo_anon_m", &[&kf.ed_seed, &kf.ml_seed, ctx]),
     )
 }
 
@@ -246,7 +246,7 @@ fn epoch_len_blocks() -> u64 {
 pub fn stake_secret(kf: &KeyFile) -> secp256k1::SecretKey {
     let mut ctr = 0u8;
     loop {
-        let b = h_parts("zbonddemo_stk_secp", &[&kf.ed_seed, &kf.ml_seed, &[ctr]]);
+        let b = h_parts("zbonddemo_stake", &[&kf.ed_seed, &kf.ml_seed, &[ctr]]);
         if let Ok(k) = secp256k1::SecretKey::from_secret_bytes(b) {
             return k;
         }

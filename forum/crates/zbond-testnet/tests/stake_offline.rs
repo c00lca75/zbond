@@ -23,7 +23,7 @@ fn sk(label: &str) -> SecretKey {
 
 fn committee_sks() -> Vec<SecretKey> {
     (0..4)
-        .map(|i| sk(&format!("zbond-stake-seat-{i}")))
+        .map(|i| sk(&format!("zkf-stake-seat-{i}")))
         .collect()
 }
 
@@ -33,7 +33,7 @@ fn base() -> Stake {
         vout: 1,
         value: VALUE,
         refund_after: REFUND_AFTER,
-        arb_pk: stake::public(&sk("zbond-stake-arbiter")),
+        arb_pk: stake::public(&sk("zkf-stake-arbiter")),
         t: 3,
         committee: committee_sks().iter().map(stake::public).collect(),
     }
@@ -118,7 +118,7 @@ fn funding_output_is_checked() {
 #[test]
 fn penalties_need_arbiter_and_t_seats() {
     let (st, _) = funded();
-    let arb = sk("zbond-stake-arbiter");
+    let arb = sk("zkf-stake-arbiter");
     for k in stake::PENALTY_PCTS {
         let tpl = st.penalty_template(k, BR, &arb).unwrap();
         st.check_penalty_template(k, BR, &tpl).unwrap();
@@ -157,7 +157,7 @@ fn penalties_need_arbiter_and_t_seats() {
 #[test]
 fn bad_templates_are_refused() {
     let (st, _) = funded();
-    let arb = sk("zbond-stake-arbiter");
+    let arb = sk("zkf-stake-arbiter");
     // Signed by someone else.
     let forged = st
         .penalty_template(100, BR, &sk("not-the-arbiter"))
@@ -179,7 +179,7 @@ fn bad_templates_are_refused() {
 #[test]
 fn refund_only_after_refund_after() {
     let (st, _) = funded();
-    let arb = sk("zbond-stake-arbiter");
+    let arb = sk("zkf-stake-arbiter");
     let to = stake::p2sh_script(&[0x51]);
     let r = st.refund(&to, BR, &arb).unwrap();
     st.eval_input(&r, BR).unwrap();
@@ -274,7 +274,7 @@ fn es_stake_vectors() {
     let v = json!({
         "file": "es-stake.json",
         "spec": "docs/spec/escrow/ES-1.md §14 (D-87)",
-        "keys": "secret keys = SHA-256(label): arbiter 'zbond-stake-arbiter', seat v 'zbond-stake-seat-<v>'",
+        "keys": "secret keys = SHA-256(label): arbiter 'zkf-stake-arbiter', seat v 'zkf-stake-seat-<v>'",
         "arb_pk": hex::encode(st.arb_pk),
         "committee": st.committee.iter().map(hex::encode).collect::<Vec<_>>(),
         "t": st.t,
@@ -324,7 +324,7 @@ fn penalties_must_outlive_refund_after() {
 #[test]
 fn partial_penalty_remainder_is_a_stake() {
     let (st, _) = funded();
-    let arb = sk("zbond-stake-arbiter");
+    let arb = sk("zkf-stake-arbiter");
     let tpl = st.penalty_template(50, BR, &arb).unwrap();
     let pen = st
         .assemble_penalty(50, BR, &tpl, &seat_sigs(&st, 50, &[0, 1, 3]))
@@ -382,7 +382,7 @@ fn court_sigs(c: &stake::CourtSpend, seats: &[usize]) -> Vec<(usize, Vec<u8>)> {
 #[test]
 fn penalty_txid_is_known_before_assembly() {
     let (st, _) = court_case();
-    let arb = sk("zbond-stake-arbiter");
+    let arb = sk("zkf-stake-arbiter");
     let tpl = st.penalty_template(100, BR, &arb).unwrap();
     let full = st
         .assemble_penalty(100, BR, &tpl, &seat_sigs(&st, 100, &[0, 2]))

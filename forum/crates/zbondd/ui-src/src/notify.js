@@ -3,19 +3,19 @@
 // which would learn when you get messages. The text says only who wrote; what they wrote stays in the app.
 import { notifier } from './api.js';
 
-const KEY = 'zbond.notify';
 let reg = null;
+let enabled = typeof Notification === 'function' && Notification.permission === 'granted';
 
 export function notifySupported() { return typeof Notification === 'function'; }
-export function notifyOn() { return notifySupported() && Notification.permission === 'granted' && localStorage.getItem(KEY) === '1'; }
+export function notifyOn() { return notifySupported() && enabled && Notification.permission === 'granted'; }
 
 /** Turn on (asks the browser for permission: call it from a tap) or off. Returns the state. */
 export async function setNotify(on) {
-  if (!on) { localStorage.setItem(KEY, '0'); return false; }
+  if (!on) { enabled = false; return false; }
   if (!notifySupported()) return false;
   const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-  if (p !== 'granted') { localStorage.setItem(KEY, '0'); return false; }
-  localStorage.setItem(KEY, '1');
+  if (p !== 'granted') { enabled = false; return false; }
+  enabled = true;
   reg = reg || await notifier();
   return true;
 }

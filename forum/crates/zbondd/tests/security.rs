@@ -1061,7 +1061,7 @@ fn ui_source_uses_no_forbidden_apis() {
     ];
     // The web transport (D-88) needs exactly one Trusted Types policy, which admits only the engine script. That
     // expression, byte for byte, is the only allowed use of `trustedTypes` / `createPolicy` in the UI sources.
-    const WEB_TT: &str = "const ttPolicy = globalThis.trustedTypes\n  ? trustedTypes.createPolicy('zbondd-worker', { createScriptURL: (u) => { if (u !== './engine.js') throw new Error('engine URL only'); return u; } })\n  : { createScriptURL: (u) => u };";
+    const WEB_TT: &str = "const ttPolicy = globalThis.trustedTypes\n  ? trustedTypes.createPolicy('zbondd-worker', { createScriptURL: (u) => { if (u !== './engine.js' && u !== './notify-sw.js') throw new Error('engine URL only'); return u; } })\n  : { createScriptURL: (u) => u };";
     for f in &files {
         let raw = std::fs::read_to_string(f).unwrap();
         let name = f

@@ -97,7 +97,7 @@ fn forum() -> (
         vec![],
         "uview-test",
         "uivk-test",
-        "zbond-sealed-test",
+        "zkf-sealed-test",
         Some(&cfg),
     )
     .unwrap();

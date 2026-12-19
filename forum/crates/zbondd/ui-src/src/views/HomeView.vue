@@ -3,9 +3,9 @@
 <script setup>
 import { notifySupported, setNotify } from '../notify.js';
 // А-111: offer notifications once, on Home; the browser asks for permission only after a tap
-const askNotify = ref(notifySupported() && Notification.permission === 'default' && localStorage.getItem('zbond.notify.asked') !== '1');
-async function notifyYes() { askNotify.value = false; localStorage.setItem('zbond.notify.asked', '1'); await setNotify(true); }
-function notifyNo() { askNotify.value = false; localStorage.setItem('zbond.notify.asked', '1'); }
+const askNotify = ref(notifySupported() && Notification.permission === 'default');
+async function notifyYes() { askNotify.value = false; await setNotify(true); }
+function notifyNo() { askNotify.value = false; }
 import { ref, computed, watch, nextTick } from 'vue';
 import { st, request, copy, notice, select, go, escrowOn, refresh } from '../store.js';
 import { api, faucetInfo, faucet } from '../api.js';
