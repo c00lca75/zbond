@@ -5366,12 +5366,16 @@ function select(deal) {
 	}
 	st.current = deal;
 	st.viewChat = true;
+	msgsDirty = true;
 	refresh();
 }
 var previewsLoaded = false;
+/** The open chat must be read on the next tick whatever its count says (the person opened it, or acted in it). */
+var msgsDirty = true;
 async function loadPreviews() {
 	const firstLoad = !previewsLoaded;
 	for (const d of st.deals) {
+		if (d.deal === st.current) continue;
 		const total = dealTotal(d);
 		const p = st.previews[d.deal];
 		if (d.session && (!p || p.total !== total)) try {
@@ -5387,15 +5391,21 @@ async function loadPreviews() {
 	}
 	previewsLoaded = true;
 }
-async function loadMessages() {
+/** Reads the open chat. The message count (from the deal list, on this device) says whether anything can be new:
+*  a tick with the same count does not ask for the whole list again (А-113). `force` after the person opened the
+*  chat or did something in it, where a count can lag behind what the chat should show. */
+async function loadMessages(force) {
 	const d = curDeal.value;
 	if (!d || !d.session) return;
+	const total = dealTotal(d);
+	const p = st.previews[d.deal];
+	if (!force && st.msgs && st.msgs.deal === d.deal && p && p.total === total) return;
 	const list = await api("GET", "/api/messages?deal=" + encodeURIComponent(d.deal));
 	if (d.deal !== st.current) return;
 	const shown = shownIn(list);
 	st.seen[d.deal] = shown;
 	st.previews[d.deal] = {
-		total: dealTotal(d),
+		total,
 		shown,
 		last: lastShown(list)
 	};
@@ -5429,6 +5439,7 @@ async function requestOnce(path, body) {
 		if (st.notice && st.notice.msg === PREPARING) st.notice = null;
 		if (r && r.pending == null) {
 			notice(DONE_NOW[path] || "Done");
+			msgsDirty = true;
 			refresh();
 			return r;
 		}
@@ -5713,7 +5724,9 @@ async function refresh() {
 		if (unreadCount.value > before) notice("New message" + (unreadCount.value > 1 ? "s" : "") + ": " + unreadCount.value + " unread in My deals", false, 6e3);
 		const n = unreadCount.value + (st.invites || []).length;
 		if (typeof document !== "undefined") document.title = (n ? "(" + n + ") " : "") + baseTitle;
-		await loadMessages();
+		const force = msgsDirty;
+		msgsDirty = false;
+		await loadMessages(force);
 		await loadPending();
 	} catch (e) {
 		if (paired() && !st.offline) notice(e.message, true);
