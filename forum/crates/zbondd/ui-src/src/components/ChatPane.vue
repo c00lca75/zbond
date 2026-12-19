@@ -45,7 +45,7 @@ const empty = computed(() => {
   const d = curDeal.value;
   if (!d) {
     if (!st.dealsLoaded) return { glyph: 'hourglass', title: 'Loading deals…', text: WEB ? 'Your app is reading your chats on this device. The first time after sign-in this can take a minute.' : 'Talking to ZBOND on 127.0.0.1.', wait: true };
-    if (!st.deals.length) return { glyph: 'deals', title: 'No deals yet', text: 'Add a deal with its ID and your counterparty’s ID, or find them in Search. ZBOND asks you to approve it in its own window.', btn: 'new' };
+    if (!st.deals.length) return { glyph: 'deals', title: 'No deals yet', text: 'Name the seller, what you buy and the price: the money waits in a safe until you get it. Or find someone in Search.', btn: 'new' };
     return { glyph: 'chat', title: 'Select a deal', text: 'Pick a conversation on the left.' };
   }
   if (!d.session) {

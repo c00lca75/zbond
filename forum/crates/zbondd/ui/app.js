@@ -9662,52 +9662,8 @@ var _sfc_main$31 = {
 		};
 	}
 };
-// src/components/Btn.vue
-var _sfc_main$30 = {
-	__name: "Btn",
-	props: {
-		cls: {
-			type: String,
-			default: "btn"
-		},
-		label: {
-			type: String,
-			default: ""
-		},
-		icon: {
-			type: String,
-			default: ""
-		},
-		title: {
-			type: String,
-			default: void 0
-		},
-		disabled: Boolean
-	},
-	setup(__props) {
-		return (_ctx, _cache) => {
-			return openBlock(), createElementBlock("button", {
-				type: "button",
-				class: normalizeClass(__props.cls),
-				title: __props.title,
-				"aria-label": __props.label || void 0,
-				disabled: __props.disabled
-			}, [__props.icon ? (openBlock(), createBlock(_sfc_main$66, {
-				key: 0,
-				name: __props.icon
-			}, null, 8, ["name"])) : createCommentVNode("", true), __props.label ? (openBlock(), createElementBlock("span", {
-				key: 1,
-				class: "btn-label"
-			}, toDisplayString(__props.label), 1)) : createCommentVNode("", true)], 10, [
-				"title",
-				"aria-label",
-				"disabled"
-			]);
-		};
-	}
-};
 // src/components/DealList.vue
-var _sfc_main$29 = {
+var _sfc_main$30 = {
 	__name: "DealList",
 	setup(__props) {
 		const YOU = {
@@ -9814,16 +9770,7 @@ var _sfc_main$29 = {
 			}), 64)) : !shown.value.length ? (openBlock(), createElementBlock("li", {
 				key: 1,
 				class: "list-empty"
-			}, [
-				createVNode(_sfc_main$66, { name: "deals" }),
-				createBaseVNode("p", null, "No deals yet."),
-				createVNode(_sfc_main$30, {
-					cls: "btn btn-primary btn-sm",
-					label: "New deal",
-					icon: "plus",
-					onClick: _cache[0] || (_cache[0] = ($event) => unref(go)("home"))
-				})
-			])) : (openBlock(true), createElementBlock(Fragment, { key: 2 }, renderList(shown.value, ({ d, head }) => {
+			}, [createVNode(_sfc_main$66, { name: "deals" }), createBaseVNode("p", null, "No deals yet.")])) : (openBlock(true), createElementBlock(Fragment, { key: 2 }, renderList(shown.value, ({ d, head }) => {
 				return openBlock(), createElementBlock(Fragment, { key: d.deal }, [head ? (openBlock(), createElementBlock("li", {
 					key: 0,
 					class: "case-head"
@@ -9876,7 +9823,7 @@ var _sfc_main$29 = {
 	}
 };
 // src/components/Badge.vue
-var _sfc_main$28 = {
+var _sfc_main$29 = {
 	__name: "Badge",
 	props: {
 		text: {
@@ -9898,6 +9845,50 @@ var _sfc_main$28 = {
 				key: 0,
 				name: __props.icon
 			}, null, 8, ["name"])) : createCommentVNode("", true), createTextVNode(toDisplayString(__props.text), 1)], 2);
+		};
+	}
+};
+// src/components/Btn.vue
+var _sfc_main$28 = {
+	__name: "Btn",
+	props: {
+		cls: {
+			type: String,
+			default: "btn"
+		},
+		label: {
+			type: String,
+			default: ""
+		},
+		icon: {
+			type: String,
+			default: ""
+		},
+		title: {
+			type: String,
+			default: void 0
+		},
+		disabled: Boolean
+	},
+	setup(__props) {
+		return (_ctx, _cache) => {
+			return openBlock(), createElementBlock("button", {
+				type: "button",
+				class: normalizeClass(__props.cls),
+				title: __props.title,
+				"aria-label": __props.label || void 0,
+				disabled: __props.disabled
+			}, [__props.icon ? (openBlock(), createBlock(_sfc_main$66, {
+				key: 0,
+				name: __props.icon
+			}, null, 8, ["name"])) : createCommentVNode("", true), __props.label ? (openBlock(), createElementBlock("span", {
+				key: 1,
+				class: "btn-label"
+			}, toDisplayString(__props.label), 1)) : createCommentVNode("", true)], 10, [
+				"title",
+				"aria-label",
+				"disabled"
+			]);
 		};
 	}
 };
@@ -9969,12 +9960,12 @@ var _sfc_main$27 = {
 			}, [
 				createBaseVNode("strong", null, toDisplayString(ask.value === "clear" ? "Clear all messages here?" : "Delete this chat here?"), 1),
 				createBaseVNode("p", { class: "sub" }, toDisplayString(ask.value === "clear" ? "Your messages and theirs go from this device. The price and the safe stay, so the deal goes on. The other person keeps their copy." : "The chat, its messages and its keys go from this device. You can’t read it again. The other person keeps their copy. A deal whose safe holds money can’t be deleted."), 1),
-				createBaseVNode("div", { class: "row" }, [createVNode(_sfc_main$30, {
+				createBaseVNode("div", { class: "row" }, [createVNode(_sfc_main$28, {
 					cls: "btn btn-sm btn-danger",
 					label: ask.value === "clear" ? "Yes, clear" : "Yes, delete",
 					"data-test": "chat-confirm",
 					onClick: doIt
-				}, null, 8, ["label"]), createVNode(_sfc_main$30, {
+				}, null, 8, ["label"]), createVNode(_sfc_main$28, {
 					cls: "btn btn-sm",
 					label: "Cancel",
 					onClick: _cache[2] || (_cache[2] = ($event) => ask.value = "")
@@ -9995,7 +9986,7 @@ var _sfc_main$27 = {
 					autocomplete: "off",
 					spellcheck: "false"
 				}, null, 8, ["id"]), [[vModelText, juror.value]]),
-				createVNode(_sfc_main$30, {
+				createVNode(_sfc_main$28, {
 					cls: "btn btn-sm",
 					label: "Show to the arbiter",
 					icon: "shield",
@@ -10024,7 +10015,7 @@ var _sfc_main$26 = {
 				class: "head-main"
 			}, [createBaseVNode("div", { class: "head-meta" }, toDisplayString(!unref(st).dealsLoaded ? "Loading…" : unref(st).deals.length ? "Select a deal" : "No deals yet"), 1)])) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [
 				createVNode(_sfc_main$65, { text: unref(caseTitle)(unref(curDeal)) }, null, 8, ["text"]),
-				createBaseVNode("div", { class: "head-main" }, [createBaseVNode("div", { class: "head-title" }, [createBaseVNode("h2", null, toDisplayString(unref(chatTitle)(unref(curDeal))), 1), createVNode(_sfc_main$28, {
+				createBaseVNode("div", { class: "head-main" }, [createBaseVNode("div", { class: "head-title" }, [createBaseVNode("h2", null, toDisplayString(unref(chatTitle)(unref(curDeal))), 1), createVNode(_sfc_main$29, {
 					text: unref(roleOf)(unref(curDeal)) === "buyer" ? "You buy" : unref(roleOf)(unref(curDeal)) === "seller" ? "You sell" : "Arbiter",
 					cls: "badge-quiet role"
 				}, null, 8, ["text"])]), createBaseVNode("div", { class: "head-meta" }, [
@@ -10053,14 +10044,14 @@ var _sfc_main$26 = {
 				unref(curDeal).session && !unref(curDeal).link ? (openBlock(), createElementBlock("div", {
 					key: 0,
 					class: "head-actions"
-				}, [(!unref(st).esc || unref(st).esc.phase === "NONE" || unref(st).esc.error) && !(unref(curDeal).terms && unref(curDeal).terms.both) ? (openBlock(), createBlock(_sfc_main$30, {
+				}, [(!unref(st).esc || unref(st).esc.phase === "NONE" || unref(st).esc.error) && !(unref(curDeal).terms && unref(curDeal).terms.both) ? (openBlock(), createBlock(_sfc_main$28, {
 					key: 0,
 					cls: "btn btn-sm",
 					label: "Change price",
 					icon: "file",
 					title: "Propose new terms — approve in the secure window",
 					onClick: _cache[1] || (_cache[1] = ($event) => unref(openTermsDialog)())
-				})) : createCommentVNode("", true), unref(curDeal).peer_anchor ? (openBlock(), createBlock(_sfc_main$30, {
+				})) : createCommentVNode("", true), unref(curDeal).peer_anchor ? (openBlock(), createBlock(_sfc_main$28, {
 					key: 1,
 					cls: "btn btn-sm btn-attn",
 					label: "Co-sign the chat seal",
@@ -10428,7 +10419,7 @@ var _sfc_main$22 = {
 						key: 0,
 						class: "dp-acts"
 					}, [
-						act.value ? (openBlock(), createBlock(_sfc_main$30, {
+						act.value ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 0,
 							id: "dp-act",
 							cls: "btn btn-primary",
@@ -10436,7 +10427,7 @@ var _sfc_main$22 = {
 							icon: act.value.icon || "",
 							onClick: primary
 						}, null, 8, ["label", "icon"])) : createCommentVNode("", true),
-						canDispute.value ? (openBlock(), createBlock(_sfc_main$30, {
+						canDispute.value ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 1,
 							id: "dp-dispute",
 							cls: "btn btn-sm",
@@ -10444,7 +10435,7 @@ var _sfc_main$22 = {
 							icon: "warn",
 							onClick: startDispute
 						})) : createCommentVNode("", true),
-						appeal.value && (appeal.value.can_appeal || appeal.value.appeal) ? (openBlock(), createBlock(_sfc_main$30, {
+						appeal.value && (appeal.value.can_appeal || appeal.value.appeal) ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 2,
 							id: "dp-appeal",
 							cls: "btn btn-sm",
@@ -10452,7 +10443,7 @@ var _sfc_main$22 = {
 							icon: "scale",
 							onClick: _cache[1] || (_cache[1] = ($event) => emit("sheet"))
 						}, null, 8, ["label"])) : createCommentVNode("", true),
-						unref(escrowOn) && e.value ? (openBlock(), createBlock(_sfc_main$30, {
+						unref(escrowOn) && e.value ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 3,
 							id: "deal-safe-open",
 							cls: "btn btn-sm btn-ghost",
@@ -10782,7 +10773,7 @@ var _sfc_main$19 = {
 			}, [createBaseVNode("div", { class: "card-head" }, [
 				createVNode(_sfc_main$66, { name: "escrow" }),
 				createBaseVNode("h3", null, "Safe payment"),
-				e.value && e.value.phase === "FAILED" ? (openBlock(), createBlock(_sfc_main$28, {
+				e.value && e.value.phase === "FAILED" ? (openBlock(), createBlock(_sfc_main$29, {
 					key: 0,
 					id: "esc-phase",
 					text: e.value.phase,
@@ -10826,7 +10817,7 @@ var _sfc_main$19 = {
 				}, [
 					createBaseVNode("summary", null, "Proof that this deal happened"),
 					createBaseVNode("p", { class: "card-note" }, toDisplayString(unref(curDeal).anchor_k ? "You both sealed this chat (seal #" + unref(curDeal).anchor_k + "). It counts in your Profile under “Deals you can prove”." : "Seal the chat history: you sign how many messages there were, the other person co-signs, and the deal counts in both your Profiles as proven. Nothing you wrote is revealed."), 1),
-					!unref(curDeal).anchor_k && !unref(sent)("/api/anchor", unref(curDeal).deal) ? (openBlock(), createBlock(_sfc_main$30, {
+					!unref(curDeal).anchor_k && !unref(sent)("/api/anchor", unref(curDeal).deal) ? (openBlock(), createBlock(_sfc_main$28, {
 						key: 0,
 						id: "esc-seal",
 						cls: "btn btn-sm",
@@ -10849,7 +10840,7 @@ var _sfc_main$19 = {
 							class: "esc-receipt"
 						}, [
 							createBaseVNode("span", { class: "lbl" }, toDisplayString(r.value) + " ZEC to the " + toDisplayString(r.to.replace(" payout", "").replace(" refund", "").replace(" fee", "")), 1),
-							createVNode(_sfc_main$30, {
+							createVNode(_sfc_main$28, {
 								cls: "btn btn-sm",
 								label: "Copy proof",
 								icon: "copy",
@@ -10883,7 +10874,7 @@ var _sfc_main$19 = {
 						id: "esc-next",
 						class: "esc-next"
 					}, [createVNode(_sfc_main$66, { name: "info" }), createBaseVNode("span", null, toDisplayString(next.value), 1)]),
-					noArbiter.value && !restarted.value[unref(curDeal).deal] ? (openBlock(), createBlock(_sfc_main$30, {
+					noArbiter.value && !restarted.value[unref(curDeal).deal] ? (openBlock(), createBlock(_sfc_main$28, {
 						key: 2,
 						id: "esc-again",
 						cls: "btn btn-sm",
@@ -10988,7 +10979,7 @@ var _sfc_main$19 = {
 							createBaseVNode("span", null, "Your money is still safe from the other side: neither of you can take it alone. You can go ahead.")
 						])),
 						createVNode(_sfc_main$20, { msg: arbErr.value }, null, 8, ["msg"]),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$28, {
 							id: "esc-create",
 							cls: "btn btn-sm btn-primary",
 							label: termsZat.value ? "Pay " + curTerms.value.amount + " ZEC safely" : "Set up the safe",
@@ -11022,7 +11013,7 @@ var _sfc_main$19 = {
 							role: "alert",
 							"data-test": "arb-cover-join"
 						}, [createBaseVNode("strong", null, "No money guarantee from the arbiter"), createBaseVNode("span", null, "If you two argue and the arbiter decides unfairly, no money of theirs pays you back. Neither of you can take the money alone. You can go ahead.")])) : createCommentVNode("", true),
-						can.value.join ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.join ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 2,
 							id: "esc-join",
 							cls: "btn btn-sm btn-primary",
@@ -11043,7 +11034,7 @@ var _sfc_main$19 = {
 							e.value.invite ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createBaseVNode("dt", null, "Arbiter"), createBaseVNode("dd", { title: e.value.invite.arbiter }, toDisplayString(sealed.value ? "none yet: drawn by lot if there is a dispute" : e.value.invite.arbiter_nick ? "@" + e.value.invite.arbiter_nick : unref(short)(e.value.invite.arbiter)), 9, ["title"])], 64)) : createCommentVNode("", true),
 							e.value.setup.collateral_zat ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [createBaseVNode("dt", null, "Collateral"), createBaseVNode("dd", { class: "tnum" }, toDisplayString(e.value.setup.collateral) + " ZEC (seller)", 1)], 64)) : createCommentVNode("", true)
 						]),
-						can.value.confirm_setup ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.confirm_setup ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 0,
 							id: "esc-confirm",
 							cls: "btn btn-sm btn-primary",
@@ -11063,7 +11054,7 @@ var _sfc_main$19 = {
 							key: 0,
 							class: "card-note"
 						}, "The arbiter’s key piece is locked away with the forum validators. Nobody can use it unless one of you opens a dispute; then the forum network draws an arbiter by lot.")) : createCommentVNode("", true),
-						can.value.seal ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.seal ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 1,
 							id: "esc-seal-seat",
 							cls: "btn btn-sm btn-primary",
@@ -11091,7 +11082,7 @@ var _sfc_main$19 = {
 								"data-step": x.id
 							}, [createVNode(_sfc_main$66, { name: x.state === "done" ? "check" : x.state === "now" ? "hourglass" : "lock" }, null, 8, ["name"]), createBaseVNode("span", null, toDisplayString(x.text), 1)], 10, ["data-step"]);
 						}), 128))])) : createCommentVNode("", true),
-						depositLocked.value ? (openBlock(), createBlock(_sfc_main$30, {
+						depositLocked.value ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 5,
 							id: "esc-deposit-locked",
 							cls: "btn btn-sm",
@@ -11130,7 +11121,7 @@ var _sfc_main$19 = {
 							id: "esc-wait-coll",
 							class: "card-note"
 						}, "Waiting for the seller's collateral. You can pay once it is confirmed in the escrow.")) : createCommentVNode("", true),
-						can.value.deposit_collateral ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.deposit_collateral ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 3,
 							id: "esc-deposit-coll",
 							cls: "btn btn-sm btn-primary",
@@ -11139,7 +11130,7 @@ var _sfc_main$19 = {
 							title: "Moves money from your wallet — approve in the ZBOND window",
 							onClick: _cache[6] || (_cache[6] = ($event) => act("deposit"))
 						}, null, 8, ["label"])) : createCommentVNode("", true),
-						can.value.deposit ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.deposit ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 4,
 							id: "esc-deposit",
 							cls: "btn btn-sm btn-primary",
@@ -11155,7 +11146,7 @@ var _sfc_main$19 = {
 					}, [
 						createBaseVNode("span", { class: "lbl" }, "Payout"),
 						createBaseVNode("p", { class: "esc-line" }, toDisplayString(reqLine.value), 1),
-						can.value.cosign ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.cosign ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 0,
 							id: "esc-cosign",
 							cls: "btn btn-sm btn-attn",
@@ -11171,14 +11162,14 @@ var _sfc_main$19 = {
 					can.value.release || e.value.seat === 2 && e.value.phase === "FUNDED" && !e.value.disputes.length ? (openBlock(), createElementBlock("div", {
 						key: 11,
 						class: "esc-actions"
-					}, [e.value.seat === 2 && e.value.phase === "FUNDED" && !e.value.disputes.length && !unref(itemSent) ? (openBlock(), createBlock(_sfc_main$30, {
+					}, [e.value.seat === 2 && e.value.phase === "FUNDED" && !e.value.disputes.length && !unref(itemSent) ? (openBlock(), createBlock(_sfc_main$28, {
 						key: 0,
 						id: "esc-sent",
 						cls: "btn btn-sm btn-primary",
 						label: "I’ve sent the item",
 						icon: "send",
 						onClick: sent$1
-					})) : createCommentVNode("", true), can.value.release && !unref(disputing) && !e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$30, {
+					})) : createCommentVNode("", true), can.value.release && !unref(disputing) && !e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$28, {
 						key: 1,
 						id: "esc-release",
 						cls: !unref(itemSent) ? "btn btn-sm" : "btn btn-sm btn-primary",
@@ -11213,7 +11204,7 @@ var _sfc_main$19 = {
 							rows: "3",
 							autocomplete: "off",
 							placeholder: "What happened, in a sentence or two"
-						}, null, 512), [[vModelText, side.value]])]), createVNode(_sfc_main$30, {
+						}, null, 512), [[vModelText, side.value]])]), createVNode(_sfc_main$28, {
 							id: "esc-side-send",
 							cls: "btn btn-sm",
 							label: "Send your side",
@@ -11221,7 +11212,7 @@ var _sfc_main$19 = {
 							disabled: !side.value.trim(),
 							onClick: sendSide
 						}, null, 8, ["disabled"])])) : createCommentVNode("", true),
-						can.value.disclose && !e.value.ruling ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [createBaseVNode("p", { class: "card-note" }, toDisplayString(e.value.shared ? "You showed this deal’s chat to the arbiter. Share again to add newer messages." : "The arbiter sees only the chat that each of you chooses to show. Show your copy, signed by both of you, so they decide on what was really said."), 1), createVNode(_sfc_main$30, {
+						can.value.disclose && !e.value.ruling ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [createBaseVNode("p", { class: "card-note" }, toDisplayString(e.value.shared ? "You showed this deal’s chat to the arbiter. Share again to add newer messages." : "The arbiter sees only the chat that each of you chooses to show. Show your copy, signed by both of you, so they decide on what was really said."), 1), createVNode(_sfc_main$28, {
 							id: "esc-disclose",
 							cls: e.value.shared ? "btn btn-sm" : "btn btn-sm btn-primary",
 							label: e.value.shared ? "Share the chat again" : "Show our chat to the arbiter",
@@ -11255,7 +11246,7 @@ var _sfc_main$19 = {
 						key: 14,
 						class: "esc-actions"
 					}, [
-						can.value.rule ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.rule ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 0,
 							id: "esc-rule-release",
 							cls: "btn btn-sm",
@@ -11264,7 +11255,7 @@ var _sfc_main$19 = {
 							title: "Your ruling — approve in the ZBOND window",
 							onClick: _cache[12] || (_cache[12] = ($event) => act("outcome", { outcome: "release" }))
 						})) : createCommentVNode("", true),
-						can.value.rule ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.rule ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 1,
 							id: "esc-rule-refund",
 							cls: "btn btn-sm",
@@ -11281,7 +11272,7 @@ var _sfc_main$19 = {
 							autocomplete: "off",
 							placeholder: "≤ " + e.value.setup.collateral + " ZEC",
 							"aria-label": "Compensation to the buyer, ZEC"
-						}, null, 8, ["placeholder"]), [[vModelText, damage.value]]), createVNode(_sfc_main$30, {
+						}, null, 8, ["placeholder"]), [[vModelText, damage.value]]), createVNode(_sfc_main$28, {
 							id: "esc-rule-comp",
 							cls: "btn btn-sm",
 							label: "Buyer gets it back + compensation",
@@ -11294,7 +11285,7 @@ var _sfc_main$19 = {
 						key: 15,
 						class: "esc-opt"
 					}, [createBaseVNode("summary", null, toDisplayString(e.value.disputes.length ? "Settle it between you instead?" : "Problem with this deal? Open a dispute"), 1), createBaseVNode("div", { class: "esc-actions" }, [
-						can.value.release && e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.release && e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 0,
 							id: "esc-release",
 							cls: "btn btn-sm",
@@ -11303,7 +11294,7 @@ var _sfc_main$19 = {
 							title: "Pays the seller — approve in the secure window",
 							onClick: _cache[15] || (_cache[15] = ($event) => act("outcome", { outcome: "release" }))
 						})) : createCommentVNode("", true),
-						can.value.agree_refund ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.agree_refund ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 1,
 							id: "esc-refund",
 							cls: "btn btn-sm",
@@ -11312,7 +11303,7 @@ var _sfc_main$19 = {
 							title: "Pays the buyer back — approve in the secure window",
 							onClick: _cache[16] || (_cache[16] = ($event) => act("outcome", { outcome: "refund" }))
 						})) : createCommentVNode("", true),
-						can.value.dispute && !unref(disputing) && !e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.dispute && !unref(disputing) && !e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 2,
 							id: "esc-dispute",
 							cls: "btn btn-sm",
@@ -11331,14 +11322,14 @@ var _sfc_main$19 = {
 						rows: "3",
 						maxlength: "500",
 						autocomplete: "off"
-					}, null, 512), [[vModelText, reason.value]])]), createBaseVNode("div", { class: "esc-actions" }, [createVNode(_sfc_main$30, {
+					}, null, 512), [[vModelText, reason.value]])]), createBaseVNode("div", { class: "esc-actions" }, [createVNode(_sfc_main$28, {
 						id: "esc-dispute-send",
 						cls: "btn btn-sm btn-primary",
 						label: "Send dispute",
 						icon: "send",
 						title: sealed.value ? "Recorded on the forum chain — approve in the secure window" : void 0,
 						onClick: dispute
-					}, null, 8, ["title"]), createVNode(_sfc_main$30, {
+					}, null, 8, ["title"]), createVNode(_sfc_main$28, {
 						cls: "btn btn-sm",
 						label: "Cancel",
 						onClick: _cache[19] || (_cache[19] = ($event) => setDisputing(false))
@@ -11367,7 +11358,7 @@ var _sfc_main$19 = {
 							key: 0,
 							class: "card-note"
 						}, "The other side accepts " + toDisplayString(AP.value.cover.theirs / 100) + " %.", 1)) : createCommentVNode("", true),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$28, {
 							id: "esc-cover-50",
 							cls: "btn btn-sm",
 							label: "Accept a 50 % stake",
@@ -11396,7 +11387,7 @@ var _sfc_main$19 = {
 						key: 2,
 						id: "esc-appeal-rejected",
 						class: "card-note"
-					}, "The appeal was not upheld: the ruling stands."))], 64)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [createBaseVNode("p", { class: "card-note" }, "Do you think the arbiter ruled unfairly, or worked with the other side? Appeal until forum block " + toDisplayString(AP.value.appeal_until) + ". Your whole chat in this deal is published for the voters (it cannot be taken back). If they agree with you, the arbiter loses its stake and its role, and you are paid back up to the deal amount.", 1), createVNode(_sfc_main$30, {
+					}, "The appeal was not upheld: the ruling stands."))], 64)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [createBaseVNode("p", { class: "card-note" }, "Do you think the arbiter ruled unfairly, or worked with the other side? Appeal until forum block " + toDisplayString(AP.value.appeal_until) + ". Your whole chat in this deal is published for the voters (it cannot be taken back). If they agree with you, the arbiter loses its stake and its role, and you are paid back up to the deal amount.", 1), createVNode(_sfc_main$28, {
 						id: "esc-appeal-btn",
 						cls: "btn btn-sm btn-attn",
 						label: "Appeal the ruling",
@@ -11552,7 +11543,7 @@ var _sfc_main$18 = {
 				if (!st.deals.length) return {
 					glyph: "deals",
 					title: "No deals yet",
-					text: "Add a deal with its ID and your counterparty’s ID, or find them in Search. ZBOND asks you to approve it in its own window.",
+					text: "Name the seller, what you buy and the price: the money waits in a safe until you get it. Or find someone in Search.",
 					btn: "new"
 				};
 				return {
@@ -11750,7 +11741,7 @@ var _sfc_main$18 = {
 				}, [banner.value === "offline" ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createVNode(_sfc_main$66, { name: "warn" }), createBaseVNode("span", null, toDisplayString(unref(false) ? "The app on this page stopped answering. Retrying… If this stays, reload the page." : "Cannot reach ZBOND on 127.0.0.1. Retrying…"), 1)], 64)) : banner.value === "anchor" ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [
 					createVNode(_sfc_main$66, { name: "anchor" }),
 					createBaseVNode("span", null, toDisplayString(peerWho.value) + " asks you to co-sign a proof of this chat (it shows only how many messages there were, never what was written). Nothing is signed on its own: review it in the " + toDisplayString(unref(false) ? "secure window" : "ZBOND window") + ".", 1),
-					createVNode(_sfc_main$30, {
+					createVNode(_sfc_main$28, {
 						id: "anchor-cosign",
 						cls: "btn btn-sm btn-primary",
 						label: "Review and co-sign",
@@ -11770,7 +11761,7 @@ var _sfc_main$18 = {
 				}, [
 					createVNode(_sfc_main$66, { name: "info" }),
 					createBaseVNode("span", null, toDisplayString(escHint.value), 1),
-					escAct.value && !escAct.value.sheet ? (openBlock(), createBlock(_sfc_main$30, {
+					escAct.value && !escAct.value.sheet ? (openBlock(), createBlock(_sfc_main$28, {
 						key: 0,
 						id: "next-act",
 						cls: "btn btn-sm btn-primary",
@@ -11884,13 +11875,13 @@ var _sfc_main$18 = {
 					}, null, 8, ["name", "cls"])]),
 					createBaseVNode("h3", null, toDisplayString(empty.value.title), 1),
 					createBaseVNode("p", null, toDisplayString(empty.value.text), 1),
-					empty.value.btn === "new" ? (openBlock(), createBlock(_sfc_main$30, {
+					empty.value.btn === "new" ? (openBlock(), createBlock(_sfc_main$28, {
 						key: 0,
 						cls: "btn btn-primary",
 						label: "New deal",
 						icon: "plus",
 						onClick: _cache[4] || (_cache[4] = ($event) => unref(go)("home"))
-					})) : empty.value.btn === "open" ? (openBlock(), createBlock(_sfc_main$30, {
+					})) : empty.value.btn === "open" ? (openBlock(), createBlock(_sfc_main$28, {
 						key: 1,
 						cls: "btn btn-primary",
 						label: "Open PQ session",
@@ -12101,7 +12092,7 @@ var _sfc_main$15 = {
 						}, null, 8, ["text", "hidden"])])
 					]),
 					createBaseVNode("div", { class: "accepts" }, [(openBlock(), createElementBlock(Fragment, null, renderList(["buyer", "seller"], (role) => {
-						return createVNode(_sfc_main$28, {
+						return createVNode(_sfc_main$29, {
 							key: role,
 							text: (role === __props.d.role ? "You" : unref(personName)(__props.d.peer_nick, __props.d.peer)) + (__props.st.terms.accepted[role] ? " agreed" : role === __props.d.role ? " have not agreed yet" : " has not agreed yet"),
 							cls: __props.st.terms.accepted[role] ? "badge-solid" : "badge-dash",
@@ -12116,19 +12107,19 @@ var _sfc_main$15 = {
 				__props.st.session ? (openBlock(), createElementBlock("div", {
 					key: 0,
 					class: "card-foot"
-				}, [__props.st.terms.conflict.length ? (openBlock(), createBlock(_sfc_main$30, {
+				}, [__props.st.terms.conflict.length ? (openBlock(), createBlock(_sfc_main$28, {
 					key: 0,
 					cls: "btn btn-sm btn-primary",
 					label: "Propose revision " + (__props.st.terms.max_rev + 1),
 					icon: "file",
 					onClick: _cache[0] || (_cache[0] = ($event) => unref(openTermsDialog)())
-				}, null, 8, ["label"])) : !__props.st.terms.current ? (openBlock(), createBlock(_sfc_main$30, {
+				}, null, 8, ["label"])) : !__props.st.terms.current ? (openBlock(), createBlock(_sfc_main$28, {
 					key: 1,
 					cls: "btn btn-sm btn-primary",
 					label: "Propose terms",
 					icon: "file",
 					onClick: _cache[1] || (_cache[1] = ($event) => unref(openTermsDialog)())
-				})) : (openBlock(), createElementBlock(Fragment, { key: 2 }, [!__props.st.terms.me_accepted ? (openBlock(), createBlock(_sfc_main$30, {
+				})) : (openBlock(), createElementBlock(Fragment, { key: 2 }, [!__props.st.terms.me_accepted ? (openBlock(), createBlock(_sfc_main$28, {
 					key: 0,
 					cls: "btn btn-sm btn-primary",
 					label: "Accept the price",
@@ -12138,7 +12129,7 @@ var _sfc_main$15 = {
 						deal: __props.d.deal,
 						terms_hash: __props.st.terms.current.hash
 					}))
-				})) : createCommentVNode("", true), (!unref(st).esc || unref(st).esc.phase === "NONE" || unref(st).esc.error) && !__props.st.terms.both ? (openBlock(), createBlock(_sfc_main$30, {
+				})) : createCommentVNode("", true), (!unref(st).esc || unref(st).esc.phase === "NONE" || unref(st).esc.error) && !__props.st.terms.both ? (openBlock(), createBlock(_sfc_main$28, {
 					key: 1,
 					cls: "btn btn-sm",
 					label: "Change price",
@@ -12196,7 +12187,7 @@ var _sfc_main$14 = {
 						title: "Verifiable deal history",
 						icon: "badge"
 					}, {
-						foot: withCtx(() => [createVNode(_sfc_main$30, {
+						foot: withCtx(() => [createVNode(_sfc_main$28, {
 							cls: "btn btn-sm",
 							label: "Present to counterparty",
 							icon: "shield",
@@ -12267,9 +12258,12 @@ var _sfc_main$13 = {
 					title: "Judge disputes of other people’s deals for a fee",
 					onClick: beArbiter
 				}, [createVNode(_sfc_main$66, { name: "scale" }), createBaseVNode("span", null, "Be an arbiter")])) : createCommentVNode("", true)
-			]), createVNode(_sfc_main$29)]), createBaseVNode("div", {
+			]), createVNode(_sfc_main$30)]), createBaseVNode("div", {
 				id: "deal-page",
-				class: "deal-page"
+				class: normalizeClass({
+					"deal-page": true,
+					"no-deal": !unref(curDeal)
+				})
 			}, [
 				createVNode(_sfc_main$26),
 				createBaseVNode("div", {
@@ -12300,7 +12294,7 @@ var _sfc_main$13 = {
 						"show-details": unref(st).detailsTab
 					})
 				}, [createVNode(_sfc_main$18), createVNode(_sfc_main$14)], 2)
-			])]);
+			], 2)]);
 		};
 	}
 };
@@ -14543,12 +14537,12 @@ var _sfc_main$11 = {
 					}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "scale" }), createBaseVNode("h3", null, "Be the arbiter for " + toDisplayString(unref(personName)(c.buyer_nick, c.buyer)) + " and " + toDisplayString(unref(personName)(c.seller_nick, c.seller)) + "?", 1)]), createBaseVNode("div", { class: "card-body" }, [
 						createBaseVNode("p", { class: "hint" }, toDisplayString(unref(personName)(c.buyer_nick, c.buyer)) + " buys from " + toDisplayString(unref(personName)(c.seller_nick, c.seller)) + " for " + toDisplayString(c.amount) + " ZEC. If they disagree, you decide who gets the money. You never hold the money and can’t take it. Nothing to do unless someone opens a dispute.", 1),
 						createBaseVNode("p", { class: "hint" }, "You don’t see what they trade or what they write to each other unless there is a dispute. There is no fee for this in this version."),
-						createBaseVNode("div", { class: "home-actions" }, [createVNode(_sfc_main$30, {
+						createBaseVNode("div", { class: "home-actions" }, [createVNode(_sfc_main$28, {
 							cls: "btn btn-primary",
 							label: "Accept",
 							icon: "handshake",
 							onClick: ($event) => judge(c)
-						}, null, 8, ["onClick"]), createVNode(_sfc_main$30, {
+						}, null, 8, ["onClick"]), createVNode(_sfc_main$28, {
 							cls: "btn home-case-decline",
 							label: "Decline",
 							title: "Nothing is sent; without you no money can go into their safe",
@@ -14561,24 +14555,24 @@ var _sfc_main$11 = {
 						key: inv.deal,
 						class: "card home-card attn home-invite"
 					}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "chat" }), createBaseVNode("h3", null, toDisplayString(unref(personName)(inv.nick, inv.buyer)) + " sent you a private request", 1)]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "Open it to see what it is. Only you can read it. Nothing is agreed or paid yet."), createBaseVNode("div", { class: "home-actions" }, [
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$28, {
 							cls: "btn btn-primary",
 							label: "Open chat with " + unref(personName)(inv.nick, inv.buyer),
 							icon: "chat",
 							onClick: ($event) => accept(inv)
 						}, null, 8, ["label", "onClick"]),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$28, {
 							cls: "btn home-decline",
 							label: "Not interested",
 							onClick: ($event) => decline(inv, false)
 						}, null, 8, ["onClick"]),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$28, {
 							cls: "btn btn-sm home-block",
 							label: blocking.value === inv.deal ? "Yes, block " + unref(personName)(inv.nick, inv.buyer) : "Block",
 							title: "Hide every request from this person",
 							onClick: ($event) => decline(inv, true)
 						}, null, 8, ["label", "onClick"]),
-						blocking.value === inv.deal ? (openBlock(), createBlock(_sfc_main$30, {
+						blocking.value === inv.deal ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 0,
 							cls: "btn btn-sm",
 							label: "Cancel",
@@ -14611,13 +14605,13 @@ var _sfc_main$11 = {
 					key: 1,
 					id: "home-notify",
 					class: "card home-card"
-				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "chat" }), createBaseVNode("h3", null, "Get notified about new messages?")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "A notification on this device when someone writes to you or sends a deal request. It says who wrote, never what. You can change it in Profile."), createBaseVNode("div", { class: "home-actions" }, [createVNode(_sfc_main$30, {
+				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "chat" }), createBaseVNode("h3", null, "Get notified about new messages?")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "A notification on this device when someone writes to you or sends a deal request. It says who wrote, never what. You can change it in Profile."), createBaseVNode("div", { class: "home-actions" }, [createVNode(_sfc_main$28, {
 					id: "home-notify-yes",
 					cls: "btn btn-primary",
 					label: "Turn on",
 					icon: "check",
 					onClick: notifyYes
-				}), createVNode(_sfc_main$30, {
+				}), createVNode(_sfc_main$28, {
 					id: "home-notify-no",
 					cls: "btn",
 					label: "Not now",
@@ -14636,7 +14630,7 @@ var _sfc_main$11 = {
 					maxlength: "32",
 					"aria-label": "Your name",
 					onKeydown: withKeys(saveName, ["enter"])
-				}, null, 544), [[vModelText, name.value]])]), createVNode(_sfc_main$30, {
+				}, null, 544), [[vModelText, name.value]])]), createVNode(_sfc_main$28, {
 					id: "home-save-name",
 					cls: "btn btn-primary",
 					label: "Save name",
@@ -14666,7 +14660,7 @@ var _sfc_main$11 = {
 						id: "home-mainnet",
 						class: "hint"
 					}, "Real ZEC on the Zcash mainnet. This is early software without an outside audit: a deal holds at most 0.1 ZEC, and keep only small amounts here.")) : createCommentVNode("", true),
-					faucetZat.value && w.value.network !== "main" && !faucetDone.value ? (openBlock(), createBlock(_sfc_main$30, {
+					faucetZat.value && w.value.network !== "main" && !faucetDone.value ? (openBlock(), createBlock(_sfc_main$28, {
 						key: 2,
 						id: "home-faucet",
 						cls: "btn btn-primary",
@@ -14680,7 +14674,7 @@ var _sfc_main$11 = {
 						key: 3,
 						class: "hint"
 					}, toDisplayString((w.value.balance_zat || 0) > faucetFrom.value ? "Test coins arrived. You can start a deal." : "Free test coins are on the way. They show up here in a few minutes."), 1)) : createCommentVNode("", true),
-					!showAddr.value ? (openBlock(), createBlock(_sfc_main$30, {
+					!showAddr.value ? (openBlock(), createBlock(_sfc_main$28, {
 						key: 4,
 						id: "home-add",
 						cls: faucetZat.value && w.value.network !== "main" ? "btn" : "btn btn-primary",
@@ -14704,13 +14698,13 @@ var _sfc_main$11 = {
 							label: "Scan with a Zcash wallet to send money here"
 						}, null, 8, ["text"]),
 						createBaseVNode("code", { class: "mono" }, toDisplayString(w.value.ua), 1),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$28, {
 							cls: "btn btn-sm",
 							label: "Copy address",
 							icon: "copy",
 							onClick: _cache[3] || (_cache[3] = ($event) => unref(copy)(w.value.ua, "Address"))
 						}),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$28, {
 							id: "home-add-done",
 							cls: "btn btn-sm",
 							label: "Close",
@@ -14726,7 +14720,7 @@ var _sfc_main$11 = {
 					createTextVNode("Tell the buyer your name: "),
 					createBaseVNode("strong", null, "@" + toDisplayString(me.value), 1),
 					createTextVNode(". They start the deal, and it shows up here for you.")
-				]), createVNode(_sfc_main$30, {
+				]), createVNode(_sfc_main$28, {
 					cls: "btn btn-sm",
 					label: "Copy my name",
 					icon: "copy",
@@ -14767,7 +14761,7 @@ var _sfc_main$11 = {
 						}, null, 512), [[vModelText, f.value.days]]), createBaseVNode("span", { class: "affix" }, "days")])])
 					]),
 					createBaseVNode("p", { class: "hint" }, toDisplayString(unref(st).info && unref(st).info.node ? "Next the seller accepts your price in a private chat. No arbiter is needed: if you two disagree, the forum network draws one by lot." : "Next the seller accepts your price in a private chat, and you pick an arbiter you both trust (they only step in if you disagree)."), 1),
-					createVNode(_sfc_main$30, {
+					createVNode(_sfc_main$28, {
 						id: "start-go",
 						cls: "btn btn-primary",
 						label: "Start deal",
@@ -14778,7 +14772,7 @@ var _sfc_main$11 = {
 				deals.value.length && !buying.value ? (openBlock(), createElementBlock("p", {
 					key: 6,
 					class: "home-more"
-				}, [createVNode(_sfc_main$30, {
+				}, [createVNode(_sfc_main$28, {
 					id: "home-buy",
 					cls: "btn",
 					label: "Buy something new",
@@ -14871,12 +14865,12 @@ var _sfc_main$10 = {
 							createBaseVNode("div", { class: "res-main" }, [
 								createBaseVNode("div", { class: "res-name" }, [
 									createBaseVNode("strong", null, "@" + toDisplayString(x.nick), 1),
-									createVNode(_sfc_main$28, {
+									createVNode(_sfc_main$29, {
 										text: "Signature verified",
 										cls: "badge-quiet",
 										icon: "badge"
 									}),
-									x.me ? (openBlock(), createBlock(_sfc_main$28, {
+									x.me ? (openBlock(), createBlock(_sfc_main$29, {
 										key: 0,
 										text: "You",
 										cls: "badge-solid"
@@ -14896,12 +14890,12 @@ var _sfc_main$10 = {
 									x.superseded ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [createBaseVNode("span", { class: "sep" }), createBaseVNode("span", null, toDisplayString(ident(x.superseded, "older record", "older records")), 1)], 64)) : createCommentVNode("", true)
 								])
 							]),
-							createBaseVNode("div", { class: "res-actions" }, [createVNode(_sfc_main$30, {
+							createBaseVNode("div", { class: "res-actions" }, [createVNode(_sfc_main$28, {
 								cls: "btn btn-sm",
 								label: "Copy ID",
 								icon: "copy",
 								onClick: ($event) => unref(copy)(x.id, "ID")
-							}, null, 8, ["onClick"]), !x.me ? (openBlock(), createBlock(_sfc_main$30, {
+							}, null, 8, ["onClick"]), !x.me ? (openBlock(), createBlock(_sfc_main$28, {
 								key: 0,
 								cls: "btn btn-sm btn-primary",
 								label: "Start deal",
@@ -14935,7 +14929,7 @@ var _sfc_main$10 = {
 								key: i,
 								class: "res invalid"
 							}, [createBaseVNode("span", { class: "avatar av-dash" }, [createVNode(_sfc_main$66, { name: "warn" })]), createBaseVNode("div", { class: "res-main" }, [
-								createBaseVNode("div", { class: "res-name" }, [createBaseVNode("strong", null, toDisplayString(x.nick ? "Claims @" + x.nick : "Unnamed record"), 1), createVNode(_sfc_main$28, {
+								createBaseVNode("div", { class: "res-name" }, [createBaseVNode("strong", null, toDisplayString(x.nick ? "Claims @" + x.nick : "Unnamed record"), 1), createVNode(_sfc_main$29, {
 									text: "Not verified · " + x.code,
 									cls: "badge-alert",
 									icon: "warn"
@@ -15115,7 +15109,7 @@ var _sfc_main$9 = {
 								createBaseVNode("span", { class: "sub" }, toDisplayString(unref(st).prof.profile ? "Published " + unref(fmtDate)(unref(st).prof.profile.created_at) + " · signed by you" : "Publish a signed profile so counterparties can find you by name."), 1),
 								createBaseVNode("span", { class: "mono" }, toDisplayString(unref(st).prof.id), 1)
 							]),
-							createVNode(_sfc_main$30, {
+							createVNode(_sfc_main$28, {
 								cls: "btn btn-sm",
 								label: "Copy ID",
 								icon: "copy",
@@ -15135,7 +15129,7 @@ var _sfc_main$9 = {
 							maxlength: "32",
 							"aria-label": "Username",
 							onKeydown: withKeys(publish, ["enter"])
-						}, null, 40, ["placeholder"]), [[vModelText, nick.value]])]), createVNode(_sfc_main$30, {
+						}, null, 40, ["placeholder"]), [[vModelText, nick.value]])]), createVNode(_sfc_main$28, {
 							cls: "btn btn-primary",
 							label: unref(st).prof.profile ? "Update" : "Publish",
 							icon: "shield",
@@ -15152,11 +15146,11 @@ var _sfc_main$9 = {
 				}, [createBaseVNode("div", { class: "card-head" }, [
 					createVNode(_sfc_main$66, { name: "chat" }),
 					createBaseVNode("h3", null, "Notifications"),
-					createVNode(_sfc_main$28, {
+					createVNode(_sfc_main$29, {
 						text: notifs.value ? "On" : "Off",
 						cls: notifs.value ? "badge-solid" : "badge-quiet"
 					}, null, 8, ["text", "cls"])
-				]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "Get a notification on this device when someone writes to you or sends you a deal request. It says only who wrote, not what. It works while ZBOND is open, also in a background tab; with it closed, nothing arrives (there is no push server that would learn when you get messages)."), createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$30, {
+				]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "Get a notification on this device when someone writes to you or sends you a deal request. It says only who wrote, not what. It works while ZBOND is open, also in a background tab; with it closed, nothing arrives (there is no push server that would learn when you get messages)."), createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$28, {
 					id: "profile-notify-toggle",
 					cls: "btn btn-sm",
 					label: notifs.value ? "Turn off" : "Turn on notifications",
@@ -15170,7 +15164,7 @@ var _sfc_main$9 = {
 				}, [createBaseVNode("div", { class: "card-head" }, [
 					createVNode(_sfc_main$66, { name: "grid" }),
 					createBaseVNode("h3", null, "Zcash network"),
-					createVNode(_sfc_main$28, {
+					createVNode(_sfc_main$29, {
 						text: unref(st).wallet && unref(st).wallet.network === "main" ? "Mainnet · real ZEC" : "Testnet",
 						cls: unref(st).wallet && unref(st).wallet.network === "main" ? "badge-warn" : "badge-quiet"
 					}, null, 8, ["text", "cls"])
@@ -15182,7 +15176,7 @@ var _sfc_main$9 = {
 						key: 1,
 						class: "hint"
 					}, "You are on the Zcash testnet: coins are free and worth nothing. Switch to mainnet to get a wallet with real ZEC under the same name.")),
-					createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$30, {
+					createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$28, {
 						id: "profile-net-switch",
 						cls: "btn btn-sm",
 						label: unref(st).wallet && unref(st).wallet.network === "main" ? "Switch to testnet" : "Switch to mainnet (real ZEC)",
@@ -15198,7 +15192,7 @@ var _sfc_main$9 = {
 				}, [createBaseVNode("div", { class: "card-head" }, [
 					createVNode(_sfc_main$66, { name: "bank" }),
 					createBaseVNode("h3", null, "My wallet"),
-					createVNode(_sfc_main$28, {
+					createVNode(_sfc_main$29, {
 						text: unref(st).wallet.network === "main" ? "Zcash" : "Zcash testnet",
 						cls: "badge-quiet"
 					}, null, 8, ["text"])
@@ -15221,13 +15215,13 @@ var _sfc_main$9 = {
 						createTextVNode(". Shielded: only you see this balance. It comes from your account’s secret, so your account backup brings it back.")
 					]),
 					createBaseVNode("div", { class: "inline-form" }, [
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$28, {
 							cls: "btn btn-sm",
 							label: "Copy address",
 							icon: "copy",
 							onClick: _cache[3] || (_cache[3] = ($event) => unref(copy)(unref(st).wallet.ua, "Address"))
 						}),
-						!showAddr.value ? (openBlock(), createBlock(_sfc_main$30, {
+						!showAddr.value ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 0,
 							id: "profile-add",
 							cls: "btn btn-sm",
@@ -15235,7 +15229,7 @@ var _sfc_main$9 = {
 							icon: "plus",
 							onClick: _cache[4] || (_cache[4] = ($event) => showAddr.value = true)
 						})) : createCommentVNode("", true),
-						!showSend.value ? (openBlock(), createBlock(_sfc_main$30, {
+						!showSend.value ? (openBlock(), createBlock(_sfc_main$28, {
 							key: 1,
 							id: "profile-send",
 							cls: "btn btn-sm",
@@ -15261,11 +15255,11 @@ var _sfc_main$9 = {
 							inputmode: "decimal",
 							placeholder: "0.01"
 						}, null, 512), [[vModelText, sendZec.value]]), createBaseVNode("span", { class: "affix" }, "ZEC")])]),
-						createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$30, {
+						createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$28, {
 							cls: "btn btn-primary btn-sm",
 							label: "Send",
 							onClick: _cache[8] || (_cache[8] = ($event) => sendOut())
-						}), createVNode(_sfc_main$30, {
+						}), createVNode(_sfc_main$28, {
 							cls: "btn btn-sm",
 							label: "Cancel",
 							onClick: _cache[9] || (_cache[9] = ($event) => showSend.value = false)
@@ -15285,7 +15279,7 @@ var _sfc_main$9 = {
 							label: "Scan with a Zcash wallet to send money here"
 						}, null, 8, ["text"]),
 						createBaseVNode("code", { class: "mono" }, toDisplayString(unref(st).wallet.ua), 1),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$28, {
 							cls: "btn btn-sm",
 							label: "Close",
 							onClick: _cache[10] || (_cache[10] = ($event) => showAddr.value = false)
@@ -15296,7 +15290,7 @@ var _sfc_main$9 = {
 					createBaseVNode("div", { class: "card-head" }, [
 						createVNode(_sfc_main$66, { name: "badge" }),
 						createBaseVNode("h3", null, "Deals you can prove"),
-						createVNode(_sfc_main$28, {
+						createVNode(_sfc_main$29, {
 							text: "Local proof",
 							cls: "badge-quiet"
 						})
@@ -15338,7 +15332,7 @@ var _sfc_main$9 = {
 					class: "card"
 				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "shield" }), createBaseVNode("h3", null, "Be an arbiter")]), createBaseVNode("div", { class: "card-body" }, [
 					createBaseVNode("p", { class: "hint" }, "Arbiters are drawn by lot, only for deals that go to a dispute. To be in the draw, the forum network must list your public keys. Send them to whoever runs the arbiter registry."),
-					createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$30, {
+					createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$28, {
 						cls: "btn btn-sm",
 						label: "Copy my arbiter keys",
 						icon: "copy",
@@ -15379,7 +15373,7 @@ var _sfc_main$9 = {
 						inputmode: "decimal",
 						placeholder: "fee, %",
 						"aria-label": "My fee in percent"
-					}, null, 512), [[vModelText, feePct.value]]), createVNode(_sfc_main$30, {
+					}, null, 512), [[vModelText, feePct.value]]), createVNode(_sfc_main$28, {
 						id: "stake-fee-go",
 						cls: "btn btn-sm",
 						label: stk.value.reg ? "Change my fee" : "Set my fee",
@@ -15404,7 +15398,7 @@ var _sfc_main$9 = {
 							placeholder: "lock, Zcash blocks (default 1200 ≈ 1 day)",
 							"aria-label": "Lock in Zcash blocks"
 						}, null, 512), [[vModelText, lockBlocks.value]]),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$28, {
 							id: "stake-go",
 							cls: "btn btn-sm btn-primary",
 							label: "Deposit my stake",
@@ -15416,7 +15410,7 @@ var _sfc_main$9 = {
 					stk.value.can_refund ? (openBlock(), createElementBlock("div", {
 						key: 1,
 						class: "inline-form"
-					}, [createVNode(_sfc_main$30, {
+					}, [createVNode(_sfc_main$28, {
 						id: "stake-refund",
 						cls: "btn btn-sm",
 						label: "Take my stake back",
@@ -15428,7 +15422,7 @@ var _sfc_main$9 = {
 				createBaseVNode("section", {
 					id: "profile-panic",
 					class: "card danger-card"
-				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "warn" }), createBaseVNode("h3", null, "Erase this device")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "card-note" }, "Erases this account from this device at once: keys, wallet, chats, deals. Nothing is left to read. Other people keep their copies of your chats."), !panicAsk.value ? (openBlock(), createBlock(_sfc_main$30, {
+				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "warn" }), createBaseVNode("h3", null, "Erase this device")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "card-note" }, "Erases this account from this device at once: keys, wallet, chats, deals. Nothing is left to read. Other people keep their copies of your chats."), !panicAsk.value ? (openBlock(), createBlock(_sfc_main$28, {
 					key: 0,
 					id: "panic",
 					cls: "btn btn-sm btn-danger",
@@ -15442,12 +15436,12 @@ var _sfc_main$9 = {
 				}, [
 					createBaseVNode("strong", null, "Erase everything here?"),
 					createBaseVNode("p", { class: "sub" }, "Money in your wallet is lost unless you have your account backup (seed). This can’t be undone. You confirm in the " + toDisplayString(unref(SW)) + ".", 1),
-					createBaseVNode("div", { class: "row" }, [createVNode(_sfc_main$30, {
+					createBaseVNode("div", { class: "row" }, [createVNode(_sfc_main$28, {
 						id: "panic-yes",
 						cls: "btn btn-sm btn-danger",
 						label: "Yes, erase",
 						onClick: panic
-					}), createVNode(_sfc_main$30, {
+					}), createVNode(_sfc_main$28, {
 						cls: "btn btn-sm",
 						label: "Cancel",
 						onClick: _cache[16] || (_cache[16] = ($event) => panicAsk.value = false)
@@ -15464,7 +15458,7 @@ var _sfc_main$9 = {
 					return openBlock(), createElementBlock("li", {
 						key: b.id,
 						class: "blocked-row"
-					}, [createBaseVNode("span", null, [createTextVNode(toDisplayString(unref(personName)(b.nick, b.id)) + " ", 1), createBaseVNode("span", { class: "mono hint" }, toDisplayString(unref(short)(b.id)), 1)]), createVNode(_sfc_main$30, {
+					}, [createBaseVNode("span", null, [createTextVNode(toDisplayString(unref(personName)(b.nick, b.id)) + " ", 1), createBaseVNode("span", { class: "mono hint" }, toDisplayString(unref(short)(b.id)), 1)]), createVNode(_sfc_main$28, {
 						cls: "btn btn-sm",
 						label: "Unblock",
 						onClick: ($event) => unblock(b)
@@ -15537,7 +15531,7 @@ var _sfc_main$8 = {
 						class: "pend-what",
 						title: x.what
 					}, toDisplayString(unref(plainAction)(x.what)), 9, ["title"]),
-					createVNode(_sfc_main$28, {
+					createVNode(_sfc_main$29, {
 						text: badge(x)[1],
 						cls: badge(x)[0]
 					}, null, 8, ["text", "cls"]),
@@ -15830,7 +15824,7 @@ var _sfc_main$4 = {
 						}, null, 8, ["fp"])) : createCommentVNode("", true),
 						createBaseVNode("span", { class: "mono" }, toDisplayString(peer.value.id), 1)
 					]),
-					peer.value.conflict ? (openBlock(), createBlock(_sfc_main$28, {
+					peer.value.conflict ? (openBlock(), createBlock(_sfc_main$29, {
 						key: 0,
 						text: "Nick conflict",
 						cls: "badge-alert",

@@ -1643,3 +1643,34 @@ img.onb-mark { width: 26px; height: 26px; background: none; border-radius: 0; }
 .sheet-body { overflow-y: auto; padding: var(--s3); }
 @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+
+/* ------------------------------------------------ calm pass: one quiet look, no glow, less chrome */
+/* buttons: flat, no light under them and no jump on hover; the primary one is still the only light one */
+.btn, .btn:hover { transform: none; }
+.btn-primary, .btn-attn, .onb-primary { box-shadow: none; }
+.btn:focus-visible { outline: 2px solid var(--fg-2); outline-offset: 2px; }
+/* cards: a hairline edge, no halo; the card that needs you gets a brighter edge only */
+.card { box-shadow: 0 0 0 1px var(--line-2); }
+.home-card.attn { box-shadow: 0 0 0 1px var(--line-3); }
+.card-head { padding: 18px 20px 6px; }
+.card-head h3 { font-weight: 600; }
+.home-balance .n { font-size: 40px; }
+/* the page under the rail: flat, no spotlight */
+.shell:not(.unpaired) { background: var(--bg); }
+.page-head .sub { max-width: 60ch; line-height: 1.5; }
+/* My deals: the head stays on one line; with no deal open, no empty bar and no empty third column */
+.pane-head { flex-wrap: nowrap; }
+.pane-head h1 { margin-right: auto; }
+.pane-head .btn-sm { height: 32px; padding: 0 10px; }
+.pane-head #arbitrate { background: transparent; color: var(--fg-3); }
+.pane-head #arbitrate:hover { color: var(--fg); background: var(--bg-3); }
+.deal-page.no-deal .deal-head, .deal-page.no-deal .inspector { display: none; }
+.deal-page.no-deal .deal-body { grid-template-columns: minmax(0, 1fr); }
+.list-empty { color: var(--fg-3); }
+/* the rail's privacy line wraps instead of being cut */
+.sec-more > summary span { white-space: normal; line-height: 1.35; }
+@media (max-width: 760px) {
+  /* the tab bar marks the open tab by its colour: the rail's side bar does not belong here */
+  .nav-item[aria-current="page"]::before { display: none; }
+  .gsearch input::placeholder { font-size: 13px; }
+}

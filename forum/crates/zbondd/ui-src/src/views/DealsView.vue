@@ -24,7 +24,7 @@ import Inspector from '../components/Inspector.vue';
       </header>
       <DealList />
     </div>
-    <div id="deal-page" class="deal-page">
+    <div id="deal-page" :class="{ 'deal-page': true, 'no-deal': !curDeal }">
       <DealHead />
       <div id="deal-tabs" class="deal-tabs" role="tablist" aria-label="Deal sections" :hidden="!curDeal">
         <button id="tab-chat" type="button" role="tab" class="tab" :aria-selected="String(!st.detailsTab)" @click="st.detailsTab = false">Chat</button>

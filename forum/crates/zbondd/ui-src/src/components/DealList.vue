@@ -1,11 +1,10 @@
 <!-- Deal list (left pane of Chats). -->
 <script setup>
-import { st, select, unreadOf, go } from '../store.js';
+import { st, select, unreadOf } from '../store.js';
 import { computed } from 'vue';
 import { personName, fmtWhen, escLabel, hiddenLink, outcomeDone, roleOf, caseTitle, peerLabel } from '../util.js';
 import Icon from './Icon.vue';
 import Avatar from './Avatar.vue';
-import Btn from './Btn.vue';
 // Next to the other person's name, say what *you* do, so “@alice · seller” is never read as “alice sells”.
 const YOU = { buyer: 'you buy', seller: 'you sell', arbiter: 'you judge' };
 
@@ -65,7 +64,6 @@ function unread(d) { return unreadOf(d); }
     <li v-else-if="!shown.length" class="list-empty">
       <Icon name="deals" />
       <p>No deals yet.</p>
-      <Btn cls="btn btn-primary btn-sm" label="New deal" icon="plus" @click="go('home')" />
     </li>
     <template v-for="{ d, head } in shown" v-else :key="d.deal">
     <li v-if="head" class="case-head"><Icon name="scale" /><span>{{ caseTitle(d) }}</span><span class="case-you">you judge</span></li>
