@@ -71,7 +71,9 @@
 after a height, or the arbiter together with validators before it. Pre-signed penalty transactions pay the court pool
 if the arbiter signs two different rulings in one case. Arbiters get a fee from the deal. New arbiters are elected by
 members who completed deals, by secret ballot (exponential ElGamal with zero-knowledge proofs, weight proven with
-`zkf-zkrep`). The genesis needs at least 3 arbiters.
+`zkf-zkrep`). The genesis needs at least one arbiter. zbond.cc starts with one, the operator's own account, and
+more join by election. A case whose only possible arbiter is one of its parties gets no draw and waits (the two can
+still pay out together) until there is another arbiter.
 
 ## 4. The forum chain
 

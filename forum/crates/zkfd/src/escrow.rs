@@ -96,7 +96,13 @@ pub trait Chain: Send + Sync {
     fn own_view(&self, s: &EscrowSetup, min_conf: u64) -> R<(u64, u32, Vec<OwnedNote>)>;
     /// Coordinator: outcome PCZT over all escrow notes, proven.
     /// `arb`: the sealed arbiter's fee output (D-86), only for an outcome the arbiter signs.
-    fn prepare(&self, s: &EscrowSetup, o: ZO, min_conf: u64, arb: Option<&ze::ArbFee>) -> R<Prepared>;
+    fn prepare(
+        &self,
+        s: &EscrowSetup,
+        o: ZO,
+        min_conf: u64,
+        arb: Option<&ze::ArbFee>,
+    ) -> R<Prepared>;
     fn status(&self, s: &EscrowSetup) -> R<Status>;
     /// D-85: Σ of `notes` that carry this setup's deposit memo (what the buyer paid in); 0 without a collateral.
     fn buyer_paid(&self, s: &EscrowSetup, notes: &[OwnedNote]) -> R<u64>;
@@ -104,7 +110,13 @@ pub trait Chain: Send + Sync {
     fn broadcast(&self, signed: Pczt) -> R<[u8; 32]>;
     /// A mined outcome transaction checked from the chain (`Ok(None)` while unmined).
     /// `hint`: the announced outcome (a compensation whose buyer share was capped is recognized only with it).
-    fn verify(&self, s: &EscrowSetup, txid: &[u8; 32], hint: Option<ZO>, arb: Option<&ze::ArbFee>) -> R<Option<Verified>>;
+    fn verify(
+        &self,
+        s: &EscrowSetup,
+        txid: &[u8; 32],
+        hint: Option<ZO>,
+        arb: Option<&ze::ArbFee>,
+    ) -> R<Option<Verified>>;
     fn wallet_balance(&self, w: &MemberWallet) -> R<u64>;
     fn wallet_send(
         &self,
@@ -183,7 +195,13 @@ impl Chain for Lwd {
     fn own_view(&self, st: &EscrowSetup, min_conf: u64) -> R<(u64, u32, Vec<OwnedNote>)> {
         ze::own_view(&self.src()?, st, min_conf).map_err(s)
     }
-    fn prepare(&self, st: &EscrowSetup, o: ZO, min_conf: u64, arb: Option<&ze::ArbFee>) -> R<Prepared> {
+    fn prepare(
+        &self,
+        st: &EscrowSetup,
+        o: ZO,
+        min_conf: u64,
+        arb: Option<&ze::ArbFee>,
+    ) -> R<Prepared> {
         ze::prepare(&self.src()?, st, o, min_conf, arb).map_err(s)
     }
     fn status(&self, st: &EscrowSetup) -> R<Status> {
@@ -200,7 +218,13 @@ impl Chain for Lwd {
             .map_err(s)?
             .0)
     }
-    fn verify(&self, st: &EscrowSetup, txid: &[u8; 32], hint: Option<ZO>, arb: Option<&ze::ArbFee>) -> R<Option<Verified>> {
+    fn verify(
+        &self,
+        st: &EscrowSetup,
+        txid: &[u8; 32],
+        hint: Option<ZO>,
+        arb: Option<&ze::ArbFee>,
+    ) -> R<Option<Verified>> {
         match ze::verify_tx(&self.src()?, st, txid, hint, arb) {
             Ok(v) => Ok(Some(v)),
             Err(e) if e.to_string().contains("mempool") => Ok(None),
@@ -286,7 +310,13 @@ impl Chain for Checked {
             .collect();
         Ok((ta.min(tb), ba, notes))
     }
-    fn prepare(&self, st: &EscrowSetup, o: ZO, min_conf: u64, arb: Option<&ze::ArbFee>) -> R<Prepared> {
+    fn prepare(
+        &self,
+        st: &EscrowSetup,
+        o: ZO,
+        min_conf: u64,
+        arb: Option<&ze::ArbFee>,
+    ) -> R<Prepared> {
         // every note the PCZT spends must be in both views (the co-signers re-check with their own `own_view`)
         let p = self.a.prepare(st, o, min_conf, arb)?;
         let (_, _, agreed) = self.own_view(st, min_conf)?;
@@ -328,7 +358,13 @@ impl Chain for Checked {
     fn broadcast(&self, signed: Pczt) -> R<[u8; 32]> {
         self.a.broadcast(signed)
     }
-    fn verify(&self, st: &EscrowSetup, txid: &[u8; 32], hint: Option<ZO>, arb: Option<&ze::ArbFee>) -> R<Option<Verified>> {
+    fn verify(
+        &self,
+        st: &EscrowSetup,
+        txid: &[u8; 32],
+        hint: Option<ZO>,
+        arb: Option<&ze::ArbFee>,
+    ) -> R<Option<Verified>> {
         match (
             self.a.verify(st, txid, hint, arb)?,
             self.b.verify(st, txid, hint, arb)?,
@@ -555,7 +591,10 @@ impl Daemon {
     fn forum_zc_network(&self) -> Option<String> {
         let cfg = self.node?;
         let v = crate::node::fetch(&cfg, "/status").ok()?;
-        v.get("zc_mode")?.get("network")?.as_str().map(str::to_string)
+        v.get("zc_mode")?
+            .get("network")?
+            .as_str()
+            .map(str::to_string)
     }
 }
 fn wallet_path(h: &Home) -> PathBuf {
@@ -1091,7 +1130,13 @@ fn last_request(v: &View, sh: &[u8; 32]) -> Option<Request> {
 
 /// Escrow steps that move no money and sign no ruling: they may skip the window in "ask: money" mode.
 pub(crate) fn low_risk(e: &EscAction) -> bool {
-    matches!(e, EscAction::NewWallet | EscAction::Join { .. } | EscAction::ConfirmSetup { .. } | EscAction::Seal { .. })
+    matches!(
+        e,
+        EscAction::NewWallet
+            | EscAction::Join { .. }
+            | EscAction::ConfirmSetup { .. }
+            | EscAction::Seal { .. }
+    )
 }
 
 #[derive(Clone, Debug)]
@@ -1277,7 +1322,12 @@ impl Daemon {
             ("GET", "/api/wallet") => self.wallet_view(),
             ("POST", "/api/wallet/new") => self.enqueue(Action::Escrow(EscAction::NewWallet)),
             ("POST", "/api/wallet/send") => {
-                let to = body.get("to").and_then(Value::as_str).unwrap_or("").trim().to_string();
+                let to = body
+                    .get("to")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
                 let zat = body.get("zat").and_then(Value::as_u64).unwrap_or(0);
                 if to.is_empty() || to.len() > 1024 || zat == 0 {
                     return Err("send: an address and an amount above zero".into());
@@ -1287,19 +1337,36 @@ impl Daemon {
             ("GET", "/api/escrow/stake") => self.stake_view(),
             // D-104: what stands behind a new sealed deal on this forum chain (the page shows it before the window)
             ("GET", "/api/escrow/cover") => Ok(match self.forum_stake()? {
-                Some((fee_max, best)) => json!({ "staked": true, "fee_max_bp": fee_max, "best_zat": best, "best": fmt_zec(best) }),
+                Some((fee_max, best)) => {
+                    json!({ "staked": true, "fee_max_bp": fee_max, "best_zat": best, "best": fmt_zec(best) })
+                }
                 None => json!({ "staked": false, "best_zat": 0, "best": "0" }),
             }),
             ("POST", "/api/escrow/arb-register") => {
-                let fee = body.get("fee_bp").and_then(Value::as_u64).ok_or("missing fee_bp")?;
+                let fee = body
+                    .get("fee_bp")
+                    .and_then(Value::as_u64)
+                    .ok_or("missing fee_bp")?;
                 self.enqueue(Action::Escrow(EscAction::ArbRegister { fee }))
             }
             ("POST", "/api/escrow/stake") => {
-                let zat = body.get("zat").and_then(Value::as_u64).ok_or("missing zat")?;
-                let blocks = body.get("blocks").and_then(Value::as_u64).ok_or("missing blocks")?;
-                self.enqueue(Action::Escrow(EscAction::StakeDeposit { zat, blocks, seen: None }))
+                let zat = body
+                    .get("zat")
+                    .and_then(Value::as_u64)
+                    .ok_or("missing zat")?;
+                let blocks = body
+                    .get("blocks")
+                    .and_then(Value::as_u64)
+                    .ok_or("missing blocks")?;
+                self.enqueue(Action::Escrow(EscAction::StakeDeposit {
+                    zat,
+                    blocks,
+                    seen: None,
+                }))
             }
-            ("POST", "/api/escrow/stake-refund") => self.enqueue(Action::Escrow(EscAction::StakeRefund)),
+            ("POST", "/api/escrow/stake-refund") => {
+                self.enqueue(Action::Escrow(EscAction::StakeRefund))
+            }
             ("POST", "/api/escrow/create") => {
                 // А-60.1: with a forum node the arbiter seat is sealed (no arbiter named); without one, name it
                 let named = ["arbiter", "arbiter_nick"].iter().any(|k| {
@@ -2080,30 +2147,48 @@ impl Daemon {
             let h = self.home.lock().unwrap();
             all_recs(&h)
                 .into_iter()
-                .filter(|r| r.seat == 1 && r.funding.is_empty() && load_setup(&h, &r.deal).is_some())
+                .filter(|r| {
+                    r.seat == 1 && r.funding.is_empty() && load_setup(&h, &r.deal).is_some()
+                })
                 .filter_map(|r| r.prepay.map(|v| (r.deal, v)))
                 .collect()
         };
         for (deal, approved) in todo {
-            let mut a = EscAction::Deposit { deal: deal.clone(), seen: None };
+            let mut a = EscAction::Deposit {
+                deal: deal.clone(),
+                seen: None,
+            };
             let res = self.escrow_display(&mut a).and_then(|_| {
-                let EscAction::Deposit { seen, .. } = &a else { unreachable!() };
+                let EscAction::Deposit { seen, .. } = &a else {
+                    unreachable!()
+                };
                 let e = self.eng()?;
-                let setup = { let h = self.home.lock().unwrap(); load_setup(&h, &deal).ok_or("no setup")? };
+                let setup = {
+                    let h = self.home.lock().unwrap();
+                    load_setup(&h, &deal).ok_or("no setup")?
+                };
                 let (value, _, _, _) = deposit_plan(e, &setup, 1)?;
                 if value != approved {
-                    return Err(format!("the safe asks {} ZEC, you approved {} ZEC: pay with the button instead", fmt_zec(value), fmt_zec(approved)));
+                    return Err(format!(
+                        "the safe asks {} ZEC, you approved {} ZEC: pay with the button instead",
+                        fmt_zec(value),
+                        fmt_zec(approved)
+                    ));
                 }
                 let _ = seen;
                 self.escrow_execute(&a)
             });
             let h = self.home.lock().unwrap();
-            let Some(mut rec) = load_rec(&h, &deal) else { continue };
+            let Some(mut rec) = load_rec(&h, &deal) else {
+                continue;
+            };
             match res {
                 Ok(msg) => {
                     rec.prepay = None;
                     rec.prepay_err = None;
-                    rec.note(format!("paid by itself (approved when the safe was created): {msg}"));
+                    rec.note(format!(
+                        "paid by itself (approved when the safe was created): {msg}"
+                    ));
                     ev.push(json!({ "type": "escrow_paid", "deal": deal, "result": msg }));
                 }
                 // not agreed yet / chain not ready: just wait; a reason a person can act on is shown
@@ -2532,15 +2617,24 @@ impl Daemon {
     /// Canonical rendering of an escrow action for the trusted window; fills `seen`.
     pub(crate) fn escrow_display(&self, a: &mut EscAction) -> R<String> {
         let e = self.eng()?;
-        if matches!(a, EscAction::ArbRegister { .. } | EscAction::StakeDeposit { .. } | EscAction::StakeRefund) {
+        if matches!(
+            a,
+            EscAction::ArbRegister { .. } | EscAction::StakeDeposit { .. } | EscAction::StakeRefund
+        ) {
             return self.stake_display(e, a);
         }
         match a {
-            EscAction::ArbRegister { .. } | EscAction::StakeDeposit { .. } | EscAction::StakeRefund => unreachable!("stake actions are handled above"),
+            EscAction::ArbRegister { .. }
+            | EscAction::StakeDeposit { .. }
+            | EscAction::StakeRefund => unreachable!("stake actions are handled above"),
             EscAction::WalletSend { to, zat } => {
                 let net = e.chain.net();
-                zkf_testnet::treasury::decode_orchard_ua(&net, to)
-                    .map_err(|x| format!("not a Zcash {} unified address with an Orchard receiver: {x}", net.name()))?;
+                zkf_testnet::treasury::decode_orchard_ua(&net, to).map_err(|x| {
+                    format!(
+                        "not a Zcash {} unified address with an Orchard receiver: {x}",
+                        net.name()
+                    )
+                })?;
                 let w = load_wallet(&self.home.lock().unwrap()).ok_or("no wallet yet")?;
                 let bal = e.chain.wallet_balance(&w)?;
                 if bal < *zat {
@@ -2642,7 +2736,11 @@ impl Daemon {
                     forum: forum.map(|f| f.0),
                     // D-86: on a staked chain the drawn arbiter may take up to the chain's fee_max (its registered
                     // fee, fixed at the lottery); the seals carry this cap and the lottery draws only fees within it
-                    arb_fee_cap: if forum.is_some() { self.forum_stake()?.map_or(0, |x| x.0) } else { 0 },
+                    arb_fee_cap: if forum.is_some() {
+                        self.forum_stake()?.map_or(0, |x| x.0)
+                    } else {
+                        0
+                    },
                 };
                 let b = EscMsg::Invite(inv.clone()).encode().map_err(|_| {
                     "amount + collateral exceeds the Zcash money supply".to_string()
@@ -2779,14 +2877,19 @@ impl Daemon {
                     _ => String::new(),
                 };
                 // D-86: the invite's arbiter-fee cap must be what this forum chain takes, or the seals are refused
-                let fmax = if inv.forum.is_some() { self.forum_stake()?.map(|x| x.0) } else { None };
+                let fmax = if inv.forum.is_some() {
+                    self.forum_stake()?.map(|x| x.0)
+                } else {
+                    None
+                };
                 match (fmax, inv.arb_fee_cap) {
                     (None, 0) => {}
                     (Some(m), c) if (1..=m).contains(&c) => {}
                     (None, _) => return Err("the invite names an arbiter fee, but this forum chain takes no arbiter stakes".into()),
                     (Some(m), c) => return Err(format!("the invite's arbiter fee cap ({c} ‱) is not within this forum chain's 1…{m} ‱")),
                 }
-                let stake_line = self.stake_line(inv.amount_zat, inv.forum.is_some(), inv.arb_fee_cap)?;
+                let stake_line =
+                    self.stake_line(inv.amount_zat, inv.forum.is_some(), inv.arb_fee_cap)?;
                 let (kind, arbiter_line, next) = match inv.forum {
                     Some(f) => {
                         let (_, tseal, n) = self.forum_for_create()?.ok_or("no forum node")?;
@@ -3027,8 +3130,14 @@ impl Daemon {
                         "a signing request of yours is already waiting for the other signer".into(),
                     );
                 }
-                let arb = if rec.seat == 3 { self.arb_fee_of(&setup)? } else { None };
-                let prep = e.chain.prepare(&setup, zo(*outcome), MIN_CONF, arb.as_ref())?;
+                let arb = if rec.seat == 3 {
+                    self.arb_fee_of(&setup)?
+                } else {
+                    None
+                };
+                let prep = e
+                    .chain
+                    .prepare(&setup, zo(*outcome), MIN_CONF, arb.as_ref())?;
                 let bytes = prep
                     .pczt
                     .clone()
@@ -3065,7 +3174,8 @@ impl Daemon {
                 let sh = setup.setup_hash().map_err(s)?;
                 let req = last_request(&v, &sh).ok_or("no signing request")?;
                 let (bytes, sighash) = self.check_request(&rec, &setup, &v, &req, pczt_hash)?;
-                let (pol, ap) = self.policy(&setup, &rec, &bytes, req.outcome, false, req.from == 3)?;
+                let (pol, ap) =
+                    self.policy(&setup, &rec, &bytes, req.outcome, false, req.from == 3)?;
                 if ap.sighash != sighash {
                     return Err("sighash mismatch".into());
                 }
@@ -3207,7 +3317,11 @@ impl Daemon {
         let (tip, branch, notes) = e.chain.own_view(setup, MIN_CONF)?;
         let sh = setup.setup_hash().map_err(s)?;
         let consent = consent(rec.seat, o, requester, self, setup, &sh)?;
-        let arb_fee = if arbiter_signs { self.arb_fee_of(setup)? } else { None };
+        let arb_fee = if arbiter_signs {
+            self.arb_fee_of(setup)?
+        } else {
+            None
+        };
         let paid = e.chain.buyer_paid(setup, &notes)?;
         let real = {
             let h = self.home.lock().unwrap();
@@ -3235,7 +3349,10 @@ impl Daemon {
             .map_err(|r| format!("REFUSED by the signer policy: {r:?}"))?;
         let buyer = setup.buyer_addr().map_err(s)?;
         let mut outs = String::new();
-        for (to, v) in setup.payouts(zo(o), ap.value, paid, arb_fee.as_ref()).map_err(s)? {
+        for (to, v) in setup
+            .payouts(zo(o), ap.value, paid, arb_fee.as_ref())
+            .map_err(s)?
+        {
             let who = if to == buyer {
                 "buyer refund address"
             } else if to == setup.seller_addr().map_err(s)? {
@@ -3333,11 +3450,16 @@ impl Daemon {
 
     pub(crate) fn escrow_execute(&self, a: &EscAction) -> R<String> {
         let e = self.eng()?;
-        if matches!(a, EscAction::ArbRegister { .. } | EscAction::StakeDeposit { .. } | EscAction::StakeRefund) {
+        if matches!(
+            a,
+            EscAction::ArbRegister { .. } | EscAction::StakeDeposit { .. } | EscAction::StakeRefund
+        ) {
             return self.stake_execute(e, a);
         }
         let r = match a {
-            EscAction::ArbRegister { .. } | EscAction::StakeDeposit { .. } | EscAction::StakeRefund => unreachable!("stake actions are handled above"),
+            EscAction::ArbRegister { .. }
+            | EscAction::StakeDeposit { .. }
+            | EscAction::StakeRefund => unreachable!("stake actions are handled above"),
             EscAction::WalletSend { to, zat } => {
                 let net = e.chain.net();
                 let addr = zkf_testnet::treasury::decode_orchard_ua(&net, to).map_err(s)?;
@@ -3347,7 +3469,12 @@ impl Daemon {
                 let txid = e.chain.wallet_send(&w, &addr, *zat, memo)?;
                 let mut t = txid;
                 t.reverse();
-                Ok(format!("sent {} ZEC to {}…: txid {}", zec(*zat), &to[..to.len().min(16)], hex::encode(t)))
+                Ok(format!(
+                    "sent {} ZEC to {}…: txid {}",
+                    zec(*zat),
+                    &to[..to.len().min(16)],
+                    hex::encode(t)
+                ))
             }
             EscAction::NewWallet => {
                 let tip = e.chain.tip()?;
@@ -3553,7 +3680,9 @@ impl Daemon {
                     let h = self.home.lock().unwrap();
                     // checked again at approval: two windows approved one after the other pay once
                     if let Some(t) = load_rec(&h, deal).and_then(|r| r.funding.first().cloned()) {
-                        return Err(format!("already paid into this safe (tx {t}): not paid again"));
+                        return Err(format!(
+                            "already paid into this safe (tx {t}): not paid again"
+                        ));
                     }
                     (
                         load_rec(&h, deal).ok_or("no escrow")?,
@@ -3876,7 +4005,11 @@ impl Daemon {
         let (tip, branch, notes) = e.chain.own_view(setup, MIN_CONF)?;
         let sh = setup.setup_hash().map_err(s)?;
         let consent = consent(rec.seat, o, requester, self, setup, &sh)?;
-        let arb_fee = if arbiter_signs { self.arb_fee_of(setup)? } else { None };
+        let arb_fee = if arbiter_signs {
+            self.arb_fee_of(setup)?
+        } else {
+            None
+        };
         let mut j = {
             let h = self.home.lock().unwrap();
             std::fs::create_dir_all(dir(&h)).map_err(s)?;
@@ -3985,8 +4118,14 @@ fn seal_view_of(c: &zkf_devnet::chain::Chain, setup: &EscrowSetup, me: &[u8; 32]
         }
         // zkfd seals name no arbiter; on a chain with arbiter stakes they carry the deal's (amount, arbiter fee cap),
         // which must be this setup's (without a stake config: no terms at all)
-        let want = cfg.stake.as_ref().map(|_| (setup.amount, setup.arb_fee_cap));
-        if r.named.is_some() || (r.terms.is_some() && r.terms != want) || (want.is_none() && r.terms.is_some()) {
+        let want = cfg
+            .stake
+            .as_ref()
+            .map(|_| (setup.amount, setup.arb_fee_cap));
+        if r.named.is_some()
+            || (r.terms.is_some() && r.terms != want)
+            || (want.is_none() && r.terms.is_some())
+        {
             return Err(format!(
                 "the seals on chain carry terms {:?} or a named arbiter that this setup does not (want {:?})",
                 r.terms, want
@@ -4071,13 +4210,18 @@ impl Daemon {
     /// D-86/D-87 of the forum chain: `(fee_max ‱, the largest free stake of an arbiter the lottery could draw)`;
     /// `None` for a chain without arbiter stakes.
     fn forum_stake(&self) -> R<Option<(u64, u64)>> {
-        let Some(f) = self.forum() else { return Ok(None) };
+        let Some(f) = self.forum() else {
+            return Ok(None);
+        };
         f.with(|c| {
             let sc = c.g.escrow.as_ref()?.stake.as_ref()?;
             let best = zkf_gov_core::escrow::arbiter_list(&c.g, &c.st)
                 .iter()
                 .filter(|(id, ..)| {
-                    c.st.arbs.get(id).and_then(|r| r.reg.as_ref()).is_some_and(|(_, fee, _)| *fee <= sc.fee_max)
+                    c.st.arbs
+                        .get(id)
+                        .and_then(|r| r.reg.as_ref())
+                        .is_some_and(|(_, fee, _)| *fee <= sc.fee_max)
                 })
                 .map(|(id, ..)| zkf_gov_core::escrow::free_stake(&c.g, &c.st, id).0)
                 .max()
@@ -4660,7 +4804,12 @@ impl Daemon {
     }
 
     /// A mined outcome: as the two parties' payout (no fee), or else as one the assigned arbiter signed (its fee).
-    fn verify_any(&self, setup: &EscrowSetup, txid: &[u8; 32], hint: Option<ZO>) -> R<Option<Verified>> {
+    fn verify_any(
+        &self,
+        setup: &EscrowSetup,
+        txid: &[u8; 32],
+        hint: Option<ZO>,
+    ) -> R<Option<Verified>> {
         let e = self.eng()?;
         let plain = e.chain.verify(setup, txid, hint, None);
         if let Ok(Some(v)) = &plain {

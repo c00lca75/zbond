@@ -93,6 +93,10 @@ Until independent validators exist, the sealed seat protects you from a dishones
   proven, so it is not slashed. The stake is slashed only for a provable double ruling (two different signed rulings in
   one case). The lottery stops a party from choosing the arbiter in advance, not from bribing it afterwards. There is
   no appeal yet.
+- **One arbiter today.** zbond.cc started with a single arbiter: the operator's own account, which also runs the
+  validators. So the lottery has one name in it and the arbiter of any dispute is known in advance, and a dispute in
+  a deal where the operator is a party has nobody to draw and waits. More arbiters join by the secret-ballot election
+  in the app. The rule allows a genesis with one arbiter (`MIN_ARBITERS = 1`, `zkf-gov-core/src/escrow.rs`).
 - **A stalled forum chain freezes a dispute.** The two parties can always pay out together without the chain. A
   dispute needs the chain for the draw and the release of pieces. Zcash has no time lock for shielded spends, so there
   is no automatic refund.

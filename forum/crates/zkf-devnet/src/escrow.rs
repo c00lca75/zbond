@@ -1519,7 +1519,13 @@ pub fn run(api: &dyn Api, demo: &Path, g: &Genesis, a: &Args) -> Result<String, 
                     match run(api, demo, g, &sub) {
                         // "not mined yet": try again on the next pass instead of a nak
                         Err(e) => out += &format!("stake {} : {e}\n", &hx[..12]),
-                        Ok(m) => out += &format!("stake {}: {}\n", &hx[..12], m.lines().next().unwrap_or("")),
+                        Ok(m) => {
+                            out += &format!(
+                                "stake {}: {}\n",
+                                &hx[..12],
+                                m.lines().next().unwrap_or("")
+                            )
+                        }
                     }
                 }
             }
@@ -2360,7 +2366,9 @@ mod real {
                 let res = check();
                 // А-93: not mined yet or lightwalletd unreachable is no verdict: answer later, never nak for it
                 if let Err(e) = &res {
-                    if e.starts_with("funding tx:") || e.starts_with("funding transaction is not mined yet") {
+                    if e.starts_with("funding tx:")
+                        || e.starts_with("funding transaction is not mined yet")
+                    {
                         return Err(format!("{}: stake of {an}: {e}; no StakeAck yet", s.name));
                     }
                 }

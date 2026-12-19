@@ -1,15 +1,15 @@
 //! `zkfd` — FE-1 slice (`docs/spec/frontend/FE-1.md`): the only holder of keys; serves a verified web UI
 //! on 127.0.0.1; privileged actions wait for confirmation in the trusted window (the zkfd console).
 
+mod censor;
 pub mod cli;
 pub mod elect;
 #[cfg(feature = "zcash")]
 pub mod escrow;
 pub mod forum_chain;
 pub mod http;
-pub mod node;
 mod names;
-mod censor;
+pub mod node;
 mod views;
 
 use views::{pct_decode, typed_notes, utc_date};
@@ -193,7 +193,9 @@ pub enum Action {
     /// able to destroy a wallet.
     Erase,
     /// Follow the forum chain the node serves now instead of the pinned one (a new chain was started).
-    ForumRepin { to: String },
+    ForumRepin {
+        to: String,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1125,9 +1127,14 @@ impl Daemon {
     /// The step moves no money, signs no ruling and shows nothing to anyone new.
     fn pending_is_low_risk(&self, id: u64) -> bool {
         let s = self.sec.lock().unwrap();
-        let Some(p) = s.pending.get(&id) else { return false };
+        let Some(p) = s.pending.get(&id) else {
+            return false;
+        };
         match &p.action {
-            Action::AddDeal { .. } | Action::Open { .. } | Action::AcceptInvite { .. } | Action::Anchor { .. } => true,
+            Action::AddDeal { .. }
+            | Action::Open { .. }
+            | Action::AcceptInvite { .. }
+            | Action::Anchor { .. } => true,
             #[cfg(feature = "zcash")]
             Action::Escrow(e) => escrow::low_risk(e),
             _ => false,
@@ -1146,7 +1153,14 @@ impl Daemon {
     pub fn set_ask_mode(&self, m: &str) -> String {
         let h = self.home.lock().unwrap();
         match zkf_chat::write_atomic(&h.dir.join("ask-mode"), m.as_bytes()) {
-            Ok(()) => format!("ask: {m} (" ) + if m == "money" { "only payments, rulings and disclosures wait for Approve)" } else { "every step waits for Approve)" },
+            Ok(()) => {
+                format!("ask: {m} (")
+                    + if m == "money" {
+                        "only payments, rulings and disclosures wait for Approve)"
+                    } else {
+                        "every step waits for Approve)"
+                    }
+            }
             Err(e) => format!("ask: not saved: {e}"),
         }
     }
@@ -1390,7 +1404,9 @@ impl Daemon {
     fn forum_pin(&self) -> Result<Value, String> {
         let f = self.forum.as_ref().ok_or("no forum chain")?;
         let (pin, node) = f.pins()?;
-        Ok(json!({ "pinned": pin, "node": node, "differs": pin.as_ref().is_some_and(|p| *p != node) }))
+        Ok(
+            json!({ "pinned": pin, "node": node, "differs": pin.as_ref().is_some_and(|p| *p != node) }),
+        )
     }
 
     fn forum_repin(&self) -> Result<Value, String> {
@@ -1406,24 +1422,33 @@ impl Daemon {
         #[cfg(feature = "zcash")]
         if let Ok(v) = self.escrow_route("GET", "/api/wallet", &Value::Null, "") {
             if let Some(b) = v.get("balance").and_then(Value::as_str) {
-                return format!("WALLET HOLDS {b} ZEC: without your account backup this money is lost");
+                return format!(
+                    "WALLET HOLDS {b} ZEC: without your account backup this money is lost"
+                );
             }
         }
-        "wallet: none or balance unknown; without your account backup any money in it is lost".into()
+        "wallet: none or balance unknown; without your account backup any money in it is lost"
+            .into()
     }
 
     /// Why a chat cannot be deleted now: its safe holds or is about to hold money.
     fn chat_busy(&self, deal: &str) -> Option<String> {
         #[cfg(feature = "zcash")]
         if self.esc.is_some() {
-            let has = { let h = self.home.lock().unwrap(); escrow::has_rec(&h, deal) };
+            let has = {
+                let h = self.home.lock().unwrap();
+                escrow::has_rec(&h, deal)
+            };
             if has {
                 let phase = self
                     .escrow_view(deal)
                     .ok()
                     .and_then(|v| v.get("phase").and_then(Value::as_str).map(str::to_string))
                     .unwrap_or_else(|| "UNKNOWN".into());
-                if !matches!(phase.as_str(), "NONE" | "RELEASED" | "REFUNDED" | "COMPENSATED" | "FAILED") {
+                if !matches!(
+                    phase.as_str(),
+                    "NONE" | "RELEASED" | "REFUNDED" | "COMPENSATED" | "FAILED"
+                ) {
                     return Some(phase);
                 }
             }
@@ -1433,7 +1458,11 @@ impl Daemon {
     }
 
     fn deal_arg(b: &Value) -> R<String> {
-        Ok(hex::encode(hex32(b.get("deal").and_then(Value::as_str).ok_or("missing deal")?)?))
+        Ok(hex::encode(hex32(
+            b.get("deal")
+                .and_then(Value::as_str)
+                .ok_or("missing deal")?,
+        )?))
     }
 
     /// `POST /api/chat/clear {deal}`: text messages of a chat go from this device (`45` §1). Local only.
@@ -1447,7 +1476,9 @@ impl Daemon {
     fn chat_delete(&self, b: &Value) -> R<Value> {
         let deal = Self::deal_arg(b)?;
         if let Some(p) = self.chat_busy(&deal) {
-            return Err(format!("this deal's safe is still in use ({p}): finish or cancel the deal first"));
+            return Err(format!(
+                "this deal's safe is still in use ({p}): finish or cancel the deal first"
+            ));
         }
         self.home.lock().unwrap().delete_chat(&deal)?;
         Ok(json!({ "deleted": deal }))

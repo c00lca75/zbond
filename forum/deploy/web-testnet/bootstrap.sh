@@ -3,7 +3,7 @@
 #   git clone https://github.com/c00lca75/zbond.git ~/zbond && sudo ~/zbond/forum/deploy/web-testnet/bootstrap.sh
 # 1. tools: build-essential, git, Node 20, Rust + wasm32-wasip1, zig (pip ziglang); 4 GB swap when RAM is under 8 GB
 # 2. builds the package (deploy/web-testnet/package.sh) and installs it (install.sh: Caddy + HTTPS, gateway unit)
-# 3. the forum chain (chain-init.sh): asks for the public keys of three arbiter accounts you make in the browser
+# 3. the forum chain (chain-init.sh): asks for the public keys of the arbiter accounts (one or more) you make in the browser
 #    (My profile → Copy my arbiter keys) and starts zkf-node with three validators.
 # Env: NETWORK=test|main (main: real ZEC, deals capped at 0.1 ZEC, D-100), DOMAIN (default <public-ip-with-dashes>.sslip.io), LWD, MIRRORS (as install.sh), ARBITERS="a.json b.json c.json"
 #      (skip the questions), CHAIN=0 (web only, no forum chain).
@@ -69,12 +69,14 @@ else
   else
     kd=/root/zkf-arbiters; mkdir -p -m 0700 "$kd"
     cat <<EOF
-The chain needs three arbiters. Open https://$DOMAIN/ in three browser profiles (or three browsers), press Get started
-and create an account in each (the secure window pops up), then in the app: My profile → "Copy my arbiter keys". Paste each one here and press Enter.
+The chain needs at least one arbiter. Open https://$DOMAIN/, press Get started and create an account (the secure
+window pops up), then in the app: My profile → "Copy my arbiter keys". Paste it here and press Enter. More arbiters:
+the same in other browser profiles; an empty line ends the list (after the first).
 EOF
-    for i in 1 2 3; do
+    for i in $(seq 1 64); do
       while :; do
         printf 'arbiter %s keys (or a file with them): ' "$i"; read_long line /dev/tty
+        [ -z "$line" ] && [ "$i" -gt 1 ] && break 2
         if printf '%s' "$line" | python3 -I -c 'import json,sys; k=json.load(sys.stdin); assert all(isinstance(k.get(x),str) for x in ("ed_pk","mldsa_pk","ek","x_pk"))' 2>/dev/null; then
           printf '%s\n' "$line" > "$kd/arb$i.json"; files+=("$kd/arb$i.json"); break
         fi

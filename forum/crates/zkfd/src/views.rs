@@ -257,7 +257,9 @@ impl Daemon {
         // before the home lock: it reads my profile under that lock itself
         let chain_name = self.name_state().map(|s| match s {
             crate::names::NameState::Mine(n) => json!({ "state": "mine", "name": n }),
-            crate::names::NameState::TakenBy(o) => json!({ "state": "taken", "owner": hex::encode(o) }),
+            crate::names::NameState::TakenBy(o) => {
+                json!({ "state": "taken", "owner": hex::encode(o) })
+            }
             crate::names::NameState::Pending(n) => json!({ "state": "pending", "note": n }),
         });
         let h = self.home.lock().unwrap();

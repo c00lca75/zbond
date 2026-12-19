@@ -946,10 +946,16 @@ fn lost_ruling_excludes_from_zero_knowledge_ballots() {
 /// normal election is back; with no arbiter left it opens again.
 #[test]
 fn cold_start_admits_at_once_while_nobody_can_vote() {
-    let c = ElectCfg { cold: true, ..cfg() };
+    let c = ElectCfg {
+        cold: true,
+        ..cfg()
+    };
     // no deals at all: nobody can vote
     let g = genesis(Some(c.clone()));
-    let mut r = Run { s: State::genesis(&g), g };
+    let mut r = Run {
+        s: State::genesis(&g),
+        g,
+    };
     r.block();
     r.msg(30, &stand(30), 0, "cold: 30 (no deals) stands");
     r.msg(30, &stand2(30), E_ARB_ELECT, "already admitted");
@@ -967,14 +973,22 @@ fn cold_start_admits_at_once_while_nobody_can_vote() {
     let mut r = run(Some(c.clone()));
     assert!(!cold_open(&r.g, &r.s, &c, 1));
     r.block();
-    r.msg(30, &stand(30), E_ARB_REP, "voters exist: no deals, no stand");
+    r.msg(
+        30,
+        &stand(30),
+        E_ARB_REP,
+        "voters exist: no deals, no stand",
+    );
     r.msg(31, &stand(31), 0, "31 stands for a vote");
     r.end();
     assert!(r.s.arbs[&idn(31)].elected.is_none() && r.s.arbs[&idn(31)].cold.is_none());
 
     // the flag off: nothing changes (no deals, still no stand)
     let g = genesis(Some(cfg()));
-    let mut r = Run { s: State::genesis(&g), g };
+    let mut r = Run {
+        s: State::genesis(&g),
+        g,
+    };
     r.block();
     r.msg(30, &stand(30), E_ARB_REP, "cold off: needs deals");
     r.end();
@@ -991,7 +1005,10 @@ fn cold_start_admits_at_once_while_nobody_can_vote() {
 
     // the flag round-trips in the genesis config
     let v = zkf_gov_core::cbor::encode(&c.to_value());
-    assert_eq!(ElectCfg::from_value(&zkf_gov_core::cbor::decode(&v).unwrap()).unwrap(), c);
+    assert_eq!(
+        ElectCfg::from_value(&zkf_gov_core::cbor::decode(&v).unwrap()).unwrap(),
+        c
+    );
 }
 
 /// А-93 (D-104): with the cold rule and a stake config, a case nobody's stake covers still gets the arbiter with the
@@ -1042,7 +1059,10 @@ fn uncovered_case_goes_to_the_largest_stake() {
         active: Some(1),
         ..Default::default()
     });
-    assert!(!can_take(&g, &s, &idn(12), &sh), "2 000 zat do not cover 1 ZEC");
+    assert!(
+        !can_take(&g, &s, &idn(12), &sh),
+        "2 000 zat do not cover 1 ZEC"
+    );
     for k in 0..16u8 {
         assert_eq!(lottery(&g, &s, &[k; 32], &sh), Some(idn(12)));
     }

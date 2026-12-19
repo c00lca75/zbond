@@ -19,7 +19,10 @@ pub const WAIT: u64 = zkf_gov_core::censor::CENSOR_WAIT;
 const PROOF_RETRY: u64 = 30;
 
 fn now_secs() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -53,7 +56,10 @@ fn path(dir: &Path) -> PathBuf {
 }
 
 fn load(dir: &Path) -> Vec<Entry> {
-    std::fs::read(path(dir)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    std::fs::read(path(dir))
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default()
 }
 
 fn save(dir: &Path, e: &[Entry]) {
@@ -66,7 +72,12 @@ pub fn keep(dir: &Path, r: Receipt) {
     if all.iter().any(|e| e.r.msg == r.msg) {
         return;
     }
-    all.push(Entry { r, withheld_at: 0, told: false, proof_posted: 0 });
+    all.push(Entry {
+        r,
+        withheld_at: 0,
+        told: false,
+        proof_posted: 0,
+    });
     save(dir, &all);
 }
 
@@ -141,15 +152,32 @@ impl Daemon {
         // А-100: for each withheld message, post the proof: the chain then includes the message and records the
         // censor's fault. Signed by me (any registered ID may post it); the proof carries the validator's receipt.
         let cid = f.chain_id().ok();
-        for e in all.iter_mut().filter(|e| e.withheld_at > 0 && now_secs() >= e.proof_posted + PROOF_RETRY) {
-            let (Some(cid), Ok(env), Ok(ed), Ok(ml)) =
-                (cid, hex::decode(&e.r.env), hex::decode(&e.r.ed_sig), hex::decode(&e.r.mldsa_sig))
-            else {
+        for e in all
+            .iter_mut()
+            .filter(|e| e.withheld_at > 0 && now_secs() >= e.proof_posted + PROOF_RETRY)
+        {
+            let (Some(cid), Ok(env), Ok(ed), Ok(ml)) = (
+                cid,
+                hex::decode(&e.r.env),
+                hex::decode(&e.r.ed_sig),
+                hex::decode(&e.r.mldsa_sig),
+            ) else {
                 continue;
             };
-            let p = zkf_gov_core::censor::Proof { env, height: e.r.height, seat: e.r.seat, ed_sig: ed, mldsa_sig: ml };
+            let p = zkf_gov_core::censor::Proof {
+                env,
+                height: e.r.height,
+                seat: e.r.seat,
+                ed_sig: ed,
+                mldsa_sig: ml,
+            };
             let me = &self.home.lock().unwrap().me;
-            let pe = crate::forum_chain::sign_envelope(me, &cid, zkf_gov_core::censor::T_CENSOR_PROOF, p.to_value());
+            let pe = crate::forum_chain::sign_envelope(
+                me,
+                &cid,
+                zkf_gov_core::censor::T_CENSOR_PROOF,
+                p.to_value(),
+            );
             // posted directly (not through `Forum::submit`): a proof's own receipt is not tracked again
             if f.submit_raw(&pe.to_cbor()).is_ok() {
                 e.proof_posted = now_secs();
@@ -161,9 +189,15 @@ impl Daemon {
 
     /// `GET /api/chain/withheld`: my messages the chain took and has not included (with their proofs).
     pub(crate) fn withheld(&self) -> Value {
-        let Some(f) = self.forum() else { return json!({ "withheld": [], "wait": WAIT }) };
+        let Some(f) = self.forum() else {
+            return json!({ "withheld": [], "wait": WAIT });
+        };
         let now = f.with(|c| c.st.height).unwrap_or(0);
-        let list: Vec<Value> = load(f.dir()).iter().filter(|e| e.withheld_at > 0).map(|e| view(e, now)).collect();
+        let list: Vec<Value> = load(f.dir())
+            .iter()
+            .filter(|e| e.withheld_at > 0)
+            .map(|e| view(e, now))
+            .collect();
         json!({ "withheld": list, "wait": WAIT })
     }
 }

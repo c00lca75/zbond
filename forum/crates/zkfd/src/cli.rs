@@ -182,6 +182,8 @@ pub fn console(d: &Daemon, line: &str) -> Option<String> {
         ["ask"] => format!("ask: {}", d.ask_mode()),
         ["ask", m @ ("all" | "money")] => d.set_ask_mode(m),
         [] => return None,
-        _ => "commands: y <id> (approve) | n <id> (decline) | pair (new link) | ask all|money".into(),
+        _ => {
+            "commands: y <id> (approve) | n <id> (decline) | pair (new link) | ask all|money".into()
+        }
     })
 }

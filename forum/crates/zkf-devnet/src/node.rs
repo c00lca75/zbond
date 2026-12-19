@@ -346,7 +346,10 @@ impl Node {
     pub fn receipt(&self, id: &MsgId) -> Option<(u64, crate::block::CertSig)> {
         let (seat, k) = self.keys.first()?;
         let h = self.chain.st.height;
-        Some((h, crate::block::sign_receipt(k, *seat, &self.chain.cid, id, h)))
+        Some((
+            h,
+            crate::block::sign_receipt(k, *seat, &self.chain.cid, id, h),
+        ))
     }
 
     /// Leader: produce, certify and append the next block. Messages failing the signature check or

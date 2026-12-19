@@ -120,7 +120,11 @@ const OUTBOX: &str = "outbox";
 fn put_blob_kept(relay: &Path, dir: &str, data: &[u8], outbox: &Path) -> R<String> {
     let kind = ub::Kind::of_dir(dir).ok_or_else(|| format!("no record kind for {dir}"))?;
     // А-102: a chat request (handshake) carries proof of work in its name; nothing else needs it
-    let blob = if dir == "hs" { ub::wrap_work(kind, data, HS_WORK_BITS) } else { ub::wrap(kind, data) };
+    let blob = if dir == "hs" {
+        ub::wrap_work(kind, data, HS_WORK_BITS)
+    } else {
+        ub::wrap(kind, data)
+    };
     let name = format!("{}.bin", blake3::hash(&blob).to_hex());
     let _ = std::fs::create_dir_all(outbox);
     let _ = write_atomic(&outbox.join(&name), &blob);
@@ -534,7 +538,9 @@ const CERT_TRIES: u8 = 3;
 /// the home encrypted, so erasing its key is what counts).
 pub fn wipe_file(p: &Path) {
     if let (Ok(m), Ok(mut f)) = (fs::metadata(p), fs::OpenOptions::new().write(true).open(p)) {
-        let _ = f.write_all(&vec![0u8; m.len() as usize]).and_then(|_| f.sync_all());
+        let _ = f
+            .write_all(&vec![0u8; m.len() as usize])
+            .and_then(|_| f.sync_all());
     }
     let _ = fs::remove_file(p);
 }
@@ -722,7 +728,10 @@ impl Home {
         let all = self.log(&deal);
         let keep: Vec<&LogLine> = all.iter().filter(|l| !l.raw.is_empty()).collect();
         let p = self.dir.join("log").join(format!("{deal}.jsonl"));
-        let txt: String = keep.iter().map(|l| serde_json::to_string(l).unwrap() + "\n").collect();
+        let txt: String = keep
+            .iter()
+            .map(|l| serde_json::to_string(l).unwrap() + "\n")
+            .collect();
         if p.exists() {
             wipe_file(&p);
         }
@@ -928,8 +937,14 @@ impl Home {
     /// name, so the peer gets it (and skips it if it had it). Checked against the relay's own listing.
     fn republish_outbox(&self) {
         let dir = self.dir.join(OUTBOX);
-        let Ok(rd) = std::fs::read_dir(&dir) else { return };
-        let mut mine: Vec<String> = rd.flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".bin")).collect();
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            return;
+        };
+        let mut mine: Vec<String> = rd
+            .flatten()
+            .filter_map(|e| e.file_name().into_string().ok())
+            .filter(|n| n.ends_with(".bin"))
+            .collect();
         if mine.is_empty() {
             return;
         }
@@ -959,7 +974,10 @@ impl Home {
         if let Ok(name) = put_blob(&self.relay, "certs", &b) {
             self.seen_certs.lock().unwrap().insert(name.clone());
             self.my_certs.lock().unwrap().insert(name);
-            self.certs.lock().unwrap().insert(hex::encode(self.me.id()), b);
+            self.certs
+                .lock()
+                .unwrap()
+                .insert(hex::encode(self.me.id()), b);
         }
     }
 

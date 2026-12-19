@@ -16,7 +16,8 @@ fn clear_delete_erase() {
     b.open(&b.deal(&dh).unwrap()).unwrap();
     s.add_deal(&deal, "seller", &b_id, "").unwrap();
     s.sync(AnchorPolicy::Park).unwrap();
-    b.propose_terms(&dh, 100_000_000, 1_900_000_000, "laptop").unwrap();
+    b.propose_terms(&dh, 100_000_000, 1_900_000_000, "laptop")
+        .unwrap();
     b.send(&dh, 0, b"secret pickup code 4711").unwrap();
     s.sync(AnchorPolicy::Park).unwrap();
     let log = s.log(&dh);
@@ -28,9 +29,16 @@ fn clear_delete_erase() {
     let log = s.log(&dh);
     assert!(!log.iter().any(|l| l.text.contains("4711")));
     assert!(log.iter().any(|l| l.kind == 1));
-    assert!(!std::fs::read_to_string(root.join("s/log").join(format!("{dh}.jsonl"))).unwrap().contains("4711"));
+    assert!(
+        !std::fs::read_to_string(root.join("s/log").join(format!("{dh}.jsonl")))
+            .unwrap()
+            .contains("4711")
+    );
     s.sync(AnchorPolicy::Park).unwrap();
-    assert!(!s.log(&dh).iter().any(|l| l.text.contains("4711")), "a sync brought the cleared text back");
+    assert!(
+        !s.log(&dh).iter().any(|l| l.text.contains("4711")),
+        "a sync brought the cleared text back"
+    );
     // the buyer keeps their copy
     assert!(b.log(&dh).iter().any(|l| l.text.contains("4711")));
 
@@ -60,7 +68,11 @@ fn walkdir(d: &std::path::Path) -> Vec<std::path::PathBuf> {
     if let Ok(rd) = std::fs::read_dir(d) {
         for e in rd.flatten() {
             let p = e.path();
-            if p.is_dir() { v.extend(walkdir(&p)); } else { v.push(p); }
+            if p.is_dir() {
+                v.extend(walkdir(&p));
+            } else {
+                v.push(p);
+            }
         }
     }
     v

@@ -146,8 +146,10 @@ pub const SEALED_PIECE_LEN: usize = 1568 + 32 + 32 + 32 + 16;
 pub const DOM_LOTTERY: &str = "ZKF_EscArbLot_v1";
 /// Lottery domain with the Zcash beacon (§15.14).
 pub const DOM_LOTTERY_V2: &str = "ZKF_EscArbLot_v2";
-/// Smallest arbiter registry: two parties excluded still leave one.
-pub const MIN_ARBITERS: usize = 3;
+/// Smallest arbiter registry. One is enough to start (А-109): a case none of them can take (the only arbiter is a
+/// party) gets no draw and waits, as a case whose candidates all dropped out (`lottery_in` returns `None`), until an
+/// election adds an arbiter or the parties pay out together.
+pub const MIN_ARBITERS: usize = 1;
 
 /// Genesis field 7 (optional): the sealed-escrow committee and the arbiter registry.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -399,7 +401,7 @@ impl EscrowCfg {
         })
     }
 
-    /// Genesis checks (§15.1): one KEM address per validator seat; `1 ≤ t_seal ≤ n`; ≥ 3 arbiters, distinct,
+    /// Genesis checks (§15.1): one KEM address per validator seat; `1 ≤ t_seal ≤ n`; ≥ `MIN_ARBITERS` arbiters, distinct,
     /// registered in genesis `ids`.
     pub fn check(&self, n_validators: usize, registered: &dyn Fn(&Id) -> bool) -> Result<(), u16> {
         if self.kem.len() != n_validators || self.t_seal < 1 || self.t_seal as usize > n_validators
@@ -2600,9 +2602,7 @@ fn uncovered(g: &Genesis, s: &State, x: u64, rec: &EscrowRec) -> Option<Id> {
     let c: Vec<(Id, u64)> = arbiter_list(g, s)
         .iter()
         .map(|a| a.0)
-        .filter(|a| {
-            *a != rec.buyer && *a != rec.seller && !g.is_banned(a) && !recalled(g, s, a)
-        })
+        .filter(|a| *a != rec.buyer && *a != rec.seller && !g.is_banned(a) && !recalled(g, s, a))
         .filter(|a| {
             s.arbs
                 .get(a)
@@ -2611,7 +2611,11 @@ fn uncovered(g: &Genesis, s: &State, x: u64, rec: &EscrowRec) -> Option<Id> {
                 <= cap
         })
         .map(|a| {
-            let v = s.arbs.get(&a).and_then(|r| r.live_stake()).map_or(0, |st| st.value);
+            let v = s
+                .arbs
+                .get(&a)
+                .and_then(|r| r.live_stake())
+                .map_or(0, |st| st.value);
             (a, v)
         })
         .collect();
@@ -2623,7 +2627,12 @@ fn uncovered(g: &Genesis, s: &State, x: u64, rec: &EscrowRec) -> Option<Id> {
 /// The live stake of `a` (acked, not slashed) and the part of it not yet backing its open cases, zat
 /// (`value − Σ amounts of its open cases`, 0 at least): what the client shows next to a deal amount (D-104).
 pub fn free_stake(g: &Genesis, s: &State, a: &Id) -> (u64, u64) {
-    let Some(v) = s.arbs.get(a).and_then(|r| r.live_stake()).map(|st| st.value) else {
+    let Some(v) = s
+        .arbs
+        .get(a)
+        .and_then(|r| r.live_stake())
+        .map(|st| st.value)
+    else {
         return (0, 0);
     };
     let t_case = g.escrow.as_ref().and_then(|c| c.t_case);

@@ -394,10 +394,13 @@ fn genesis_escrow_checks_and_old_roots() {
     assert!(g.escrow.is_none());
     let s = State::genesis(&g);
     assert!(!encode(&s.to_value()).is_empty());
-    // field 7 is decoded and checked: two arbiters are too few
+    // field 7 is decoded and checked: no arbiter is too few, one is enough (А-109)
     let mut cfg = genesis(true).escrow.unwrap();
-    cfg.arbiters.truncate(2);
+    cfg.arbiters.truncate(0);
     assert_eq!(cfg.check(3, &|_| true), Err(E_RANGE));
+    let mut cfg = genesis(true).escrow.unwrap();
+    cfg.arbiters.truncate(1);
+    assert_eq!(cfg.check(3, &|_| true), Ok(()));
     let mut cfg = genesis(true).escrow.unwrap();
     cfg.t_seal = 4;
     assert_eq!(cfg.check(3, &|_| true), Err(E_RANGE));

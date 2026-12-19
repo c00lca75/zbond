@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Starts the forum chain on this server, after install.sh (as root):
-#   ./chain-init.sh arb1.json arb2.json arb3.json [more.json …]
-# Each file is one arbiter's public keys as the app gives them: My profile → "Copy my arbiter keys" (at least 3; three
-# browser profiles of yours will do). It creates the genesis with the sealed arbiter seat and three validators whose
+#   ./chain-init.sh arb1.json [more.json …]
+# Each file is one arbiter's public keys as the app gives them: My profile → "Copy my arbiter keys" (one is enough;
+# DEMO_ARBITERS=1 adds three demo arbiters whose keys stay in the chain dir). It creates the genesis with the sealed arbiter seat and three validators whose
 # keys stay in /var/lib/zkf-web/chain (0700, user zkfweb), starts zkf-node (127.0.0.1:7691) and the validators, and
 # connects the gateway to the node. Only these arbiters are in the lottery; more join later by the secret vote.
 set -euo pipefail
@@ -12,7 +12,7 @@ NETWORK="${NETWORK:-test}"   # test | main (D-100: real ZEC, deals capped at 0.1
 case "$NETWORK" in test) DEF_LWD=https://testnet.zec.rocks:443;; main) DEF_LWD=https://zec.rocks:443;; *) echo "NETWORK: test or main" >&2; exit 2;; esac
 LWD="${LWD:-$DEF_LWD}"
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 2; }
-[ $# -ge 1 ] || { echo "usage: $0 arb1.json [arb2.json …]  (My profile → Copy my arbiter keys; fewer than 3: demo arbiters fill up)" >&2; exit 2; }
+[ $# -ge 1 ] || { echo "usage: $0 arb1.json [arb2.json …]  (My profile → Copy my arbiter keys; DEMO_ARBITERS=1 adds demo arbiters)" >&2; exit 2; }
 [ -x "$BIN/zkf-webgate" ] || { echo "run ./install.sh first" >&2; exit 2; }
 [[ "$LWD" =~ ^https?://[A-Za-z0-9.:/_-]+$ ]] || { echo "LWD: a plain http(s) URL" >&2; exit 2; }
 if [ -e "$D/demo/genesis.cbor" ] && [ "${FORCE:-0}" != 1 ]; then
@@ -40,8 +40,8 @@ chown zkfweb:zkfweb "$D/extra-arbiters.json"
 tip="$("$BIN/zkf-testnet" --network "$NETWORK" --lightwalletd "$LWD" info | awk '$1=="tip"{print $2}')"
 [[ "$tip" =~ ^[0-9]+$ ]] || { echo "cannot read the Zcash tip from $LWD" >&2; exit 1; }
 seed="zkf-web-$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"   # random: the demo validator keys derive from it
-# fewer than 3 arbiters of yours: the three demo arbiters (keys in the chain dir) stay in the registry too
-only=(); [ $# -ge 3 ] && only=(ZKF_ONLY_EXTRA_ARBITERS=1)
+# only the arbiters you gave are members and in the registry; DEMO_ARBITERS=1: the three demo arbiters too
+only=(ZKF_ONLY_EXTRA_ARBITERS=1); [ "${DEMO_ARBITERS:-0}" = 1 ] && only=()
 # D-86/D-87: arbiters stake ZEC on Zcash and set a fee in the app (STAKE=0: the older chain without stakes)
 escrow_flag=--escrow-stake; [ "${STAKE:-1}" = 0 ] && escrow_flag=--escrow-sealed
 # real Zcash anchors (§10 p. 4): a treasury key set and a funded anchor wallet in $ZC_DIR (make them with

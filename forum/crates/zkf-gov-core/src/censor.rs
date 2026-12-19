@@ -24,7 +24,12 @@ pub type CensorFaults = BTreeMap<u64, (u64, u64)>;
 pub fn faults_value(f: &CensorFaults) -> Value {
     Value::Map(
         f.iter()
-            .map(|(seat, (n, last))| (Value::Uint(*seat), Value::Array(vec![Value::Uint(*n), Value::Uint(*last)])))
+            .map(|(seat, (n, last))| {
+                (
+                    Value::Uint(*seat),
+                    Value::Array(vec![Value::Uint(*n), Value::Uint(*last)]),
+                )
+            })
             .collect(),
     )
 }
@@ -35,9 +40,20 @@ pub fn receipt_message(cid: &[u8; 32], msg_id: &[u8; 32], height: u64) -> [u8; 3
 }
 
 /// The receipt verifies under the genesis keys of the validator in `seat`.
-pub fn receipt_ok(g: &Genesis, msg_id: &[u8; 32], height: u64, seat: u64, ed_sig: &[u8], mldsa_sig: &[u8]) -> bool {
-    let Some(vid) = g.validators.get(seat as usize) else { return false };
-    let Some((ed, ml)) = g.ids.iter().find(|(e, m)| identity_id(e, m) == *vid) else { return false };
+pub fn receipt_ok(
+    g: &Genesis,
+    msg_id: &[u8; 32],
+    height: u64,
+    seat: u64,
+    ed_sig: &[u8],
+    mldsa_sig: &[u8],
+) -> bool {
+    let Some(vid) = g.validators.get(seat as usize) else {
+        return false;
+    };
+    let Some((ed, ml)) = g.ids.iter().find(|(e, m)| identity_id(e, m) == *vid) else {
+        return false;
+    };
     let m = receipt_message(&g.chain_id(), msg_id, height);
     ed_sig.len() == ED_SIG_LEN
         && mldsa_sig.len() == MLDSA_SIG_LEN

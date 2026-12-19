@@ -443,15 +443,23 @@ pub fn build_pczt_t(
         |v: u64| Zatoshis::from_u64(v).map_err(|_| Error::Other(format!("{v} zat out of range")));
     let memo =
         |m: &[u8; 512]| MemoBytes::from_bytes(m).map_err(|e| Error::Other(format!("memo: {e:?}")));
-    let paid: u64 = outs.iter().map(|o| o.value).sum::<u64>() + t_outs.iter().map(|t| t.1).sum::<u64>();
-    let fee = zip317_fee_t(notes.len(), outs.len() + usize::from(change.is_some()), t_outs.len());
+    let paid: u64 =
+        outs.iter().map(|o| o.value).sum::<u64>() + t_outs.iter().map(|t| t.1).sum::<u64>();
+    let fee = zip317_fee_t(
+        notes.len(),
+        outs.len() + usize::from(change.is_some()),
+        t_outs.len(),
+    );
     let change_value = total
         .checked_sub(paid)
         .and_then(|v| v.checked_sub(fee))
         .ok_or_else(|| Error::Other(format!("notes {total} zat < outputs {paid} + fee {fee}")))?;
     for (h, v) in t_outs {
-        b.add_transparent_output(&transparent::address::TransparentAddress::ScriptHash(*h), zat(*v)?)
-            .map_err(|e| Error::Other(format!("transparent output: {e:?}")))?;
+        b.add_transparent_output(
+            &transparent::address::TransparentAddress::ScriptHash(*h),
+            zat(*v)?,
+        )
+        .map_err(|e| Error::Other(format!("transparent output: {e:?}")))?;
     }
     for o in outs {
         b.add_ironwood_output::<zip317::FeeError>(ovk.clone(), o.to, zat(o.value)?, memo(&o.memo)?)

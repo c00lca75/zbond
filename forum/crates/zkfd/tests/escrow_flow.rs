@@ -638,7 +638,9 @@ fn escrow_ready_mode(w: &World, deal: &str, coll: u64, deposit: bool, pay: bool)
         assert_eq!(r3["again"], json!(true));
         let out = b.d.confirm(r1["pending"].as_u64().unwrap(), true);
         assert!(out.contains("done"), "{out}");
-        assert!(b.refused("/api/escrow/deposit", json!({ "deal": deal })).contains("already paid"));
+        assert!(b
+            .refused("/api/escrow/deposit", json!({ "deal": deal }))
+            .contains("already paid"));
         rounds(&[b, s, a], 1);
         for p in [b, s, a] {
             assert_eq!(p.esc(deal)["phase"], json!("FUNDED"));
@@ -1453,8 +1455,15 @@ fn one_button_pays_by_itself() {
         assert_eq!(p.esc(&deal)["phase"], json!("FUNDED"));
     }
     // nothing waited for a window, and a manual payment is refused
-    assert!(b.ok("GET", "/api/pending", Value::Null).as_array().unwrap().iter().all(|p| p["state"] != json!("waiting")));
-    assert!(b.refused("/api/escrow/deposit", json!({ "deal": deal })).contains("already paid"));
+    assert!(b
+        .ok("GET", "/api/pending", Value::Null)
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|p| p["state"] != json!("waiting")));
+    assert!(b
+        .refused("/api/escrow/deposit", json!({ "deal": deal }))
+        .contains("already paid"));
     rounds(&[b, s, a], 3);
     assert_eq!(b.home().deals().len() >= 1, true);
     let funding = b.esc(&deal)["paid_tx"].clone();

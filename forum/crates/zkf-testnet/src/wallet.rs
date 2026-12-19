@@ -71,7 +71,12 @@ impl MemberWallet {
             h.update(seed);
             h.update(&ctr.to_le_bytes());
             if let Some(sk) = Option::from(SpendingKey::from_bytes(*h.finalize().as_bytes())) {
-                return MemberWallet { net, sk, birthday, pending: None };
+                return MemberWallet {
+                    net,
+                    sk,
+                    birthday,
+                    pending: None,
+                };
             }
             ctr += 1;
         }
@@ -308,7 +313,11 @@ impl MemberWallet {
     ) -> Result<Sent, Error> {
         let value = shielded.map_or(0, |o| o.1) + t_outs.iter().map(|t| t.1).sum::<u64>();
         // a transparent output is one more logical action than `select` counts (ZIP-317)
-        let extra = if t_outs.is_empty() { 0 } else { spend::MARGINAL_FEE * t_outs.len() as u64 };
+        let extra = if t_outs.is_empty() {
+            0
+        } else {
+            spend::MARGINAL_FEE * t_outs.len() as u64
+        };
         let (notes, tip) = self.notes(src, min_conf)?;
         let pending = self.pending_spends(tip);
         let all = notes.len();
@@ -326,7 +335,11 @@ impl MemberWallet {
         let w = spend::witness(src, &chosen, tip)?;
         let fvk = self.fvk();
         let outs: Vec<Out> = shielded
-            .map(|(to, value, memo)| Out { to: *to, value, memo })
+            .map(|(to, value, memo)| Out {
+                to: *to,
+                value,
+                memo,
+            })
             .into_iter()
             .collect();
         let change = fvk.address_at(0u32, Scope::Internal);

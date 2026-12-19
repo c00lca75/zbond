@@ -211,7 +211,10 @@ impl Forum {
         }
         // А-99: keep the validator's signed receipt with the message itself; a receipt that does not verify is
         // worth nothing as proof, so it is not kept (the message still went out)
-        if let Some(r) = receipt.as_ref().and_then(|r| self.check_receipt(&id, env.typ, &bytes, r)) {
+        if let Some(r) = receipt
+            .as_ref()
+            .and_then(|r| self.check_receipt(&id, env.typ, &bytes, r))
+        {
             crate::censor::keep(&self.dir, r);
         }
         Ok(id)
@@ -222,7 +225,13 @@ impl Forum {
         node::submit(&self.cfg, env).map(|(id, _)| id).map_err(perr)
     }
 
-    fn check_receipt(&self, id: &[u8; 32], typ: u64, env: &[u8], r: &serde_json::Value) -> Option<crate::censor::Receipt> {
+    fn check_receipt(
+        &self,
+        id: &[u8; 32],
+        typ: u64,
+        env: &[u8],
+        r: &serde_json::Value,
+    ) -> Option<crate::censor::Receipt> {
         let height = r.get("height")?.as_u64()?;
         let sig = zkf_devnet::block::CertSig {
             seat: r.get("seat")?.as_u64()?,
@@ -240,7 +249,10 @@ impl Forum {
             seat: sig.seat,
             ed_sig: hex::encode(&sig.ed_sig),
             mldsa_sig: hex::encode(&sig.mldsa_sig),
-            at: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
+            at: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0),
         })
     }
 

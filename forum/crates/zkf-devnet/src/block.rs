@@ -54,7 +54,13 @@ pub fn receipt_message(cid: &[u8; 32], msg_id: &[u8; 32], height: u64) -> [u8; 3
     zkf_gov_core::censor::receipt_message(cid, msg_id, height) // one definition: the chain checks the same bytes
 }
 
-pub fn sign_receipt(key: &HybridKey, seat: u64, cid: &[u8; 32], msg_id: &[u8; 32], height: u64) -> CertSig {
+pub fn sign_receipt(
+    key: &HybridKey,
+    seat: u64,
+    cid: &[u8; 32],
+    msg_id: &[u8; 32],
+    height: u64,
+) -> CertSig {
     use ed25519_dalek::Signer as _;
     use ml_dsa::signature::Signer as _;
     let m = receipt_message(cid, msg_id, height);
@@ -66,9 +72,23 @@ pub fn sign_receipt(key: &HybridKey, seat: u64, cid: &[u8; 32], msg_id: &[u8; 32
 }
 
 /// A receipt verifies under the genesis keys of the validator in its seat.
-pub fn verify_receipt(g: &Genesis, cid: &[u8; 32], msg_id: &[u8; 32], height: u64, r: &CertSig) -> bool {
-    let Some(vid) = g.validators.get(r.seat as usize) else { return false };
-    let Some(k) = g.ids.iter().find(|k| zkf_gov_core::state::identity_id(&k.0, &k.1) == *vid) else { return false };
+pub fn verify_receipt(
+    g: &Genesis,
+    cid: &[u8; 32],
+    msg_id: &[u8; 32],
+    height: u64,
+    r: &CertSig,
+) -> bool {
+    let Some(vid) = g.validators.get(r.seat as usize) else {
+        return false;
+    };
+    let Some(k) = g
+        .ids
+        .iter()
+        .find(|k| zkf_gov_core::state::identity_id(&k.0, &k.1) == *vid)
+    else {
+        return false;
+    };
     let m = receipt_message(cid, msg_id, height);
     r.ed_sig.len() == ED_SIG_LEN
         && r.mldsa_sig.len() == MLDSA_SIG_LEN

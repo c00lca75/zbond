@@ -274,7 +274,9 @@ impl Home {
     /// А-97: my last published profile record, published again when the relay no longer has any profile of mine
     /// (a wiped or replaced relay). The same signed bytes: same nick, same time, nothing new is said.
     pub(crate) fn republish_profile(&self) {
-        let Ok(b) = std::fs::read(self.dir.join("profile.rec")) else { return };
+        let Ok(b) = std::fs::read(self.dir.join("profile.rec")) else {
+            return;
+        };
         if self.current_profiles().contains_key(&self.me.id()) {
             return;
         }

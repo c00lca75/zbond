@@ -16,8 +16,8 @@ Caddy /main/lwd/* ── zkf-webgate-main 127.0.0.1:8791 ── gRPC-web → mai
 sudo apt-get install -y git && git clone https://github.com/c00lca75/zbond ~/zbond && sudo ~/zbond/forum/deploy/web-testnet/bootstrap.sh
 ```
 (or clone `git@github.com:c00lca75/zbond.git` with an SSH key.) `bootstrap.sh` installs the tools, builds
-the package, installs it under `<public-ip-with-dashes>.sslip.io` (or `DOMAIN=…`), then asks for the keys of three
-arbiter accounts you make in the browser and starts the forum chain (`CHAIN=0`: web only). Ports 80 and 443 must be
+the package, installs it under `<public-ip-with-dashes>.sslip.io` (or `DOMAIN=…`), then asks for the keys of the
+arbiter accounts (one is enough) you make in the browser and starts the forum chain (`CHAIN=0`: web only). Ports 80 and 443 must be
 reachable from the internet. Update: `cd ~/zbond && git pull && sudo forum/deploy/web-testnet/bootstrap.sh`.
 Checked on 18 Dec in a clean `ubuntu:24.04` container: tools and the package build pass from nothing; the install step
 needs systemd. Install, `chain-init.sh`, an update (`install.sh` again) and a reboot were checked in an
@@ -65,11 +65,11 @@ payout `3724aa81…a964` is mined at 4,756,139 there). Coins from fauzec.com are
 ## Forum chain (optional: sealed arbiter seat, lottery, elections)
 Without it the app works with an arbiter the two parties name. With it, the Network pages fill and a deal can leave the
 arbiter seat sealed to the validators, with the arbiter drawn by lot from a testnet block after a dispute (audit А-88).
-1. After `install.sh`, make three arbiter accounts (three browser profiles will do): in each, `https://<domain>/`,
+1. After `install.sh`, make one or more arbiter accounts (each in its own browser profile): in each, `https://<domain>/`,
    **Get started**, create the account in the secure window, then in the app My profile → **Copy my arbiter keys**, and save each into a file on the server.
 2. On the server, as root, in `zkf-web/`:
    ```bash
-   ./chain-init.sh arb1.json arb2.json arb3.json
+   ./chain-init.sh arb1.json [arb2.json …]
    ```
    It writes the genesis (random seed; the three validator keys stay in `/var/lib/zkf-web/chain`, mode 0700, user
    `zkfweb`), starts `zkf-node` on 127.0.0.1:7691 and `zkf-validators` (`zkf escrow auto` for each validator, the

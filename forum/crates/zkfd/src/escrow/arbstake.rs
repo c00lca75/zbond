@@ -23,7 +23,7 @@ use zkf_gov_core::escrow::{self as ge, EscBody, StakeCfg};
 use zkf_testnet::stake::{self, Stake};
 use zkf_testnet::wallet::MemberWallet;
 
-use super::{dir, load_wallet, s, EscAction, Engine};
+use super::{dir, load_wallet, s, Engine, EscAction};
 use crate::forum_chain::sign_envelope;
 use crate::Daemon;
 
@@ -69,7 +69,15 @@ fn display_txid(t: &[u8; 32]) -> String {
 }
 
 /// The stake of `value` locked until `refund_after` with my wallet's key, from the genesis committee.
-fn stake_of(sc: &StakeCfg, t: u64, w: &MemberWallet, txid: [u8; 32], vout: u32, value: u64, ra: u64) -> R<Stake> {
+fn stake_of(
+    sc: &StakeCfg,
+    t: u64,
+    w: &MemberWallet,
+    txid: [u8; 32],
+    vout: u32,
+    value: u64,
+    ra: u64,
+) -> R<Stake> {
     Ok(Stake {
         txid,
         vout,
@@ -106,40 +114,64 @@ impl Daemon {
     /// (А-96: the money must not hang on a forum-chain message). `(stake, slashed, from_pending)`.
     fn refundable(&self, e: &Engine, m: &Mine, w: &MemberWallet) -> R<(Stake, bool, bool)> {
         if let Some(rec) = &m.stake {
-            let st = stake_of(&m.sc, m.t, w, rec.txid, rec.vout as u32, rec.value, rec.refund_after)?;
+            let st = stake_of(
+                &m.sc,
+                m.t,
+                w,
+                rec.txid,
+                rec.vout as u32,
+                rec.value,
+                rec.refund_after,
+            )?;
             if st.arb_pk.as_slice() != rec.arb_pk.as_slice() {
                 return Err("this stake was locked with another wallet's key".into());
             }
             return Ok((st, rec.slashed.is_some(), false));
         }
-        let p = load_pending(&self.home.lock().unwrap()).ok_or("you have no stake on this chain")?;
+        let p =
+            load_pending(&self.home.lock().unwrap()).ok_or("you have no stake on this chain")?;
         let txid = zkf_chat::hex32(&p.txid)?;
-        let raw = e.chain.raw_tx(&txid).map_err(|x| format!("the stake payment is not visible on Zcash yet: {x}"))?;
+        let raw = e
+            .chain
+            .raw_tx(&txid)
+            .map_err(|x| format!("the stake payment is not visible on Zcash yet: {x}"))?;
         let tx = zkf_testnet::lwd::parse_tx(&raw).map_err(s)?;
         let probe = stake_of(&m.sc, m.t, w, txid, 0, p.value, p.refund_after)?;
         let outs = stake::outputs_to(&tx, &probe.script_pubkey().map_err(s)?);
         let [(vout, value)] = outs.as_slice() else {
             return Err("the stake payment has no single output to the stake address".into());
         };
-        Ok((Stake { vout: *vout, value: *value, ..probe }, false, true))
+        Ok((
+            Stake {
+                vout: *vout,
+                value: *value,
+                ..probe
+            },
+            false,
+            true,
+        ))
     }
 
     fn mine(&self) -> R<Mine> {
         let f = self.forum_ref()?;
         let me = self.home.lock().unwrap().me.id();
         f.with(|c| -> R<Mine> {
-            let e = c.g.escrow.as_ref().ok_or("the forum chain has no escrow committee")?;
-            let sc = e
-                .stake
-                .clone()
-                .ok_or("this forum chain takes no arbiter stakes (its genesis has no stake config)")?;
+            let e =
+                c.g.escrow
+                    .as_ref()
+                    .ok_or("the forum chain has no escrow committee")?;
+            let sc = e.stake.clone().ok_or(
+                "this forum chain takes no arbiter stakes (its genesis has no stake config)",
+            )?;
             let r = c.st.arbs.get(&me);
             Ok(Mine {
                 sc,
                 t: e.t_seal,
                 zc_tip: c.st.zc_tip,
                 arbiter: ge::arbiter_of(&c.g, &c.st, &me).is_some(),
-                reg: r.and_then(|r| r.reg.as_ref()).map(|(p, f, _)| (p.clone(), *f)),
+                reg: r
+                    .and_then(|r| r.reg.as_ref())
+                    .map(|(p, f, _)| (p.clone(), *f)),
                 stake: r.and_then(|r| r.stake.clone()),
                 free: ge::free_stake(&c.g, &c.st, &me),
             })
@@ -149,11 +181,15 @@ impl Daemon {
     /// `GET /api/escrow/stake`: my fee and stake as the forum chain shows them, and the chain's rules.
     pub(crate) fn stake_view(&self) -> R<Value> {
         let Some(f) = self.forum() else {
-            return Ok(json!({ "available": false, "why": "start zkfd with --node (the forum chain)" }));
+            return Ok(
+                json!({ "available": false, "why": "start zkfd with --node (the forum chain)" }),
+            );
         };
         let has_cfg = f.with(|c| c.g.escrow.as_ref().is_some_and(|e| e.stake.is_some()))?;
         if !has_cfg {
-            return Ok(json!({ "available": false, "why": "this forum chain takes no arbiter stakes" }));
+            return Ok(
+                json!({ "available": false, "why": "this forum chain takes no arbiter stakes" }),
+            );
         }
         let m = self.mine()?;
         let e = self.eng()?;
@@ -215,7 +251,8 @@ impl Daemon {
                         bp(m.sc.fee_max)
                     ));
                 }
-                let w = load_wallet(&self.home.lock().unwrap()).ok_or("your Zcash wallet is not made yet")?;
+                let w = load_wallet(&self.home.lock().unwrap())
+                    .ok_or("your Zcash wallet is not made yet")?;
                 Ok(format!(
                     "SET MY ARBITER FEE\n  fee      {} % of the deal, paid only when I rule on a dispute\n  paid to  my zkfd wallet {}\n  posts    ArbRegister, signed by my ID{}\n  no money moves",
                     bp(*fee),
@@ -235,16 +272,27 @@ impl Daemon {
                     return Err("a stake payment of yours is still waiting for the chain".into());
                 }
                 if *zat < m.sc.s_min {
-                    return Err(format!("the stake must be at least {} ZEC on this chain", fmt_zec(m.sc.s_min)));
+                    return Err(format!(
+                        "the stake must be at least {} ZEC on this chain",
+                        fmt_zec(m.sc.s_min)
+                    ));
                 }
                 if *blocks < m.sc.min_lock {
-                    return Err(format!("lock it for at least {} Zcash blocks", m.sc.min_lock));
+                    return Err(format!(
+                        "lock it for at least {} Zcash blocks",
+                        m.sc.min_lock
+                    ));
                 }
-                let w = load_wallet(&self.home.lock().unwrap()).ok_or("your Zcash wallet is not made yet")?;
+                let w = load_wallet(&self.home.lock().unwrap())
+                    .ok_or("your Zcash wallet is not made yet")?;
                 let (tip, branch) = e.chain.next_branch()?;
                 let ra = tip + *blocks;
-                stake::branch_holds_until(&e.chain.net(), branch, u32::try_from(ra).map_err(|_| "height")?)
-                    .map_err(|x| format!("{x}; choose a shorter lock"))?;
+                stake::branch_holds_until(
+                    &e.chain.net(),
+                    branch,
+                    u32::try_from(ra).map_err(|_| "height")?,
+                )
+                .map_err(|x| format!("{x}; choose a shorter lock"))?;
                 let st = stake_of(&m.sc, m.t, &w, [0; 32], 0, *zat, ra)?;
                 let redeem = st.redeem().map_err(s)?;
                 let addr = stake::p2sh_address(&redeem, p2sh_prefix(&e.chain.net()));
@@ -260,15 +308,21 @@ impl Daemon {
             }
             EscAction::StakeRefund => {
                 let m = self.mine()?;
-                let w = load_wallet(&self.home.lock().unwrap()).ok_or("your Zcash wallet is not made yet")?;
+                let w = load_wallet(&self.home.lock().unwrap())
+                    .ok_or("your Zcash wallet is not made yet")?;
                 let (st, slashed, _) = self.refundable(e, &m, &w)?;
                 if slashed {
-                    return Err("this stake was slashed: the penalty spent it, nothing to take back".into());
+                    return Err(
+                        "this stake was slashed: the penalty spent it, nothing to take back".into(),
+                    );
                 }
                 let ra = st.refund_after as u64;
                 let (tip, _) = e.chain.next_branch()?;
                 if tip < ra {
-                    return Err(format!("the stake unlocks after Zcash block {ra} ({} blocks from now)", ra - tip));
+                    return Err(format!(
+                        "the stake unlocks after Zcash block {ra} ({} blocks from now)",
+                        ra - tip
+                    ));
                 }
                 let pk = w.stake_public();
                 Ok(format!(
@@ -288,16 +342,28 @@ impl Daemon {
                 let f = self.forum_ref()?;
                 let h = self.home.lock().unwrap();
                 let w = load_wallet(&h).ok_or("your Zcash wallet is not made yet")?;
-                let body = EscBody::ArbRegister { payout: w.ua().map_err(s)?, fee: *fee };
+                let body = EscBody::ArbRegister {
+                    payout: w.ua().map_err(s)?,
+                    fee: *fee,
+                };
                 let cid = f.chain_id()?;
                 let env = sign_envelope(&h.me, &cid, body.typ(), body.to_value());
                 let id = f.submit(&env, &cid)?;
-                Ok(format!("ArbRegister posted: fee {} % (msg {})", bp(*fee), &hex::encode(id)[..16]))
+                Ok(format!(
+                    "ArbRegister posted: fee {} % (msg {})",
+                    bp(*fee),
+                    &hex::encode(id)[..16]
+                ))
             }
-            EscAction::StakeDeposit { zat, blocks: _, seen } => {
+            EscAction::StakeDeposit {
+                zat,
+                blocks: _,
+                seen,
+            } => {
                 let (ra, h20) = seen.ok_or("nothing was shown")?;
                 let m = self.mine()?;
-                let w = load_wallet(&self.home.lock().unwrap()).ok_or("your Zcash wallet is not made yet")?;
+                let w = load_wallet(&self.home.lock().unwrap())
+                    .ok_or("your Zcash wallet is not made yet")?;
                 // what you see is what you pay: the same script hash again, from the same rules
                 let st = stake_of(&m.sc, m.t, &w, [0; 32], 0, *zat, ra)?;
                 if stake::hash160(&st.redeem().map_err(s)?) != h20 {
@@ -307,7 +373,13 @@ impl Daemon {
                     return Err("a stake of yours is already on its way".into());
                 }
                 let txid = e.chain.stake_pay(&w, h20, *zat)?;
-                let p = Pending { txid: hex::encode(txid), value: *zat, refund_after: ra, posted: 0, note: "paid".into() };
+                let p = Pending {
+                    txid: hex::encode(txid),
+                    value: *zat,
+                    refund_after: ra,
+                    posted: 0,
+                    note: "paid".into(),
+                };
                 save_pending(&self.home.lock().unwrap(), &p)?;
                 self.stake_pump();
                 Ok(format!(
@@ -318,7 +390,8 @@ impl Daemon {
             }
             EscAction::StakeRefund => {
                 let m = self.mine()?;
-                let w = load_wallet(&self.home.lock().unwrap()).ok_or("your Zcash wallet is not made yet")?;
+                let w = load_wallet(&self.home.lock().unwrap())
+                    .ok_or("your Zcash wallet is not made yet")?;
                 let (st, slashed, pending) = self.refundable(e, &m, &w)?;
                 if slashed {
                     return Err("this stake was slashed".into());
@@ -329,7 +402,8 @@ impl Daemon {
                 }
                 let to = stake::p2pkh_script(&st.arb_pk);
                 let raw = st.refund(&to, branch, &w.stake_secret()).map_err(s)?;
-                st.eval_input(&raw, branch).map_err(|x| format!("own script check: {x}"))?;
+                st.eval_input(&raw, branch)
+                    .map_err(|x| format!("own script check: {x}"))?;
                 let t = e.chain.send_raw(&raw)?;
                 if pending {
                     let _ = std::fs::remove_file(pending_path(&self.home.lock().unwrap()));
@@ -347,8 +421,12 @@ impl Daemon {
 
     /// Posts `StakeLock` for a paid stake once my own lightwalletd shows the funding transaction; called on sync.
     pub(crate) fn stake_pump(&self) {
-        let (Some(e), Some(f)) = (self.esc.as_ref(), self.forum()) else { return };
-        let Some(mut p) = load_pending(&self.home.lock().unwrap()) else { return };
+        let (Some(e), Some(f)) = (self.esc.as_ref(), self.forum()) else {
+            return;
+        };
+        let Some(mut p) = load_pending(&self.home.lock().unwrap()) else {
+            return;
+        };
         let r = (|| -> R<Option<String>> {
             let m = self.mine()?;
             if let Some(st) = &m.stake {
@@ -371,9 +449,16 @@ impl Daemon {
             let probe = stake_of(&m.sc, m.t, &w, txid, 0, p.value, p.refund_after)?;
             let outs = stake::outputs_to(&tx, &probe.script_pubkey().map_err(s)?);
             let [(vout, value)] = outs.as_slice() else {
-                return Err(format!("{} outputs of the payment go to the stake address; need exactly one", outs.len()));
+                return Err(format!(
+                    "{} outputs of the payment go to the stake address; need exactly one",
+                    outs.len()
+                ));
             };
-            let st = Stake { vout: *vout, value: *value, ..probe };
+            let st = Stake {
+                vout: *vout,
+                value: *value,
+                ..probe
+            };
             let (tip, branch) = e.chain.next_branch()?;
             if p.refund_after < tip + m.sc.min_lock {
                 return Err(format!(
@@ -381,8 +466,17 @@ impl Daemon {
                     m.sc.min_lock, p.refund_after
                 ));
             }
-            stake::branch_holds_until(&e.chain.net(), branch, u32::try_from(p.refund_after).map_err(|_| "height")?)
-                .map_err(|x| format!("{x}; take it back after block {} and deposit again", p.refund_after))?;
+            stake::branch_holds_until(
+                &e.chain.net(),
+                branch,
+                u32::try_from(p.refund_after).map_err(|_| "height")?,
+            )
+            .map_err(|x| {
+                format!(
+                    "{x}; take it back after block {} and deposit again",
+                    p.refund_after
+                )
+            })?;
             let sk = w.stake_secret();
             let mut pens = vec![];
             for k in stake::PENALTY_PCTS {
@@ -400,7 +494,9 @@ impl Daemon {
             let cid = f.chain_id()?;
             let env = sign_envelope(&h.me, &cid, body.typ(), body.to_value());
             f.submit(&env, &cid)?;
-            Ok(Some("StakeLock posted; the validators check it on Zcash".into()))
+            Ok(Some(
+                "StakeLock posted; the validators check it on Zcash".into(),
+            ))
         })();
         match r {
             Ok(None) => {}
@@ -422,10 +518,21 @@ impl Daemon {
 /// ‱ as a percent with up to two decimals.
 fn bp(x: u64) -> String {
     let (a, b) = (x / 100, x % 100);
-    if b == 0 { a.to_string() } else { format!("{a}.{b:02}").trim_end_matches('0').to_string() }
+    if b == 0 {
+        a.to_string()
+    } else {
+        format!("{a}.{b:02}").trim_end_matches('0').to_string()
+    }
 }
 
 /// P2PKH address of my stake key, where a refund goes.
 fn p2pkh_address(pk: &[u8; 33], net: &zkf_testnet::network::ZNet) -> String {
-    stake::p2pkh_address(pk, if net.name() == "main" { stake::P2PKH_MAINNET } else { stake::P2PKH_TESTNET })
+    stake::p2pkh_address(
+        pk,
+        if net.name() == "main" {
+            stake::P2PKH_MAINNET
+        } else {
+            stake::P2PKH_TESTNET
+        },
+    )
 }

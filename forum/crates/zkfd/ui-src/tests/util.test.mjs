@@ -130,7 +130,7 @@ test('sealed setup: nobody is asked to pick an arbiter, and nobody is waited for
 test('sealed seat: seal, then the validator checks, then the payment', () => {
   assert.match(escNext(sx({ can: { seal: true } })), /^Seal the arbiter seat/);
   assert.match(escNext(sx({}, { seal_approved: true })), /approved. It goes on the forum chain once the seller seals too/);
-  assert.match(sealSteps(sx({}, { seal_approved: true }))[0].text, /goes on the forum chain with the seller’s/);
+  assert.match(sealSteps(sx({}, { seal_approved: true }))[0].text, /goes to the validators with the seller’s/);
   assert.match(escNext(sx({}, { seal_approved: true, peer_seal_on_chain: true })), /on its way to the forum chain/);
   assert.match(escNext(sx({}, { seal_approved: true, my_seal_on_chain: true })), /Waiting for the seller to seal/);
   const c = escNext(sx({}, { seal_approved: true, my_seal_on_chain: true, peer_seal_on_chain: true, acks: 1 }));
@@ -147,16 +147,16 @@ test('sealed seat: the steps list in plain words', () => {
   assert.deepEqual(s.map((x) => x.state), ['done', 'done', 'now', 'todo']);
   assert.equal(s[2].text, 'Validator checks: 1 of 3');
   assert.equal(s[3].text, 'Adding money unlocks after 2 checks');
-  assert.deepEqual(sealSteps(sx({ phase: 'FUNDED', funded: true }, { acks: 3, deposit_allowed: true })).map((x) => x.text), ['Arbiter seat sealed (3 of 3 validator checks)']);
+  assert.deepEqual(sealSteps(sx({ phase: 'FUNDED', funded: true }, { acks: 3, deposit_allowed: true })).map((x) => x.text), ['Arbiter’s key locked with the validators (3 of 3 checked it)']);
   assert.deepEqual(sealSteps(esc({ sealed: false })), []);
   assert.deepEqual(sealSteps(sx({}, { error: 'x' })), []);
   const d = sealSteps(sx({ phase: 'FUNDED' }, { acks: 3, deposit_allowed: true, dispute_open: true, beacon_z: 140 }));
-  assert.deepEqual(d.map((x) => x.text), ['Arbiter seat sealed (3 of 3 validator checks)', 'Dispute recorded on the forum chain', 'Drawing an arbiter (waits for Zcash block 140)']);
+  assert.deepEqual(d.map((x) => x.text), ['Arbiter’s key locked with the validators (3 of 3 checked it)', 'Dispute recorded on the forum chain', 'Drawing an arbiter (waits for Zcash block 140)']);
   const a = sealSteps(sx({ phase: 'FUNDED' }, { acks: 3, dispute_open: true, arbiter: 'ab'.repeat(32), releases: 0 }), '@arbiter3');
   assert.match(a[2].text, /^Arbiter drawn by lot: @arbiter3 · abababab…abab$/);
   assert.equal(a[3].text, 'The arbiter is unlocking its key: 0 of 1 validator pieces (nothing for you to do)');
   const j = sealSteps(sx({ seat: 3, phase: 'FUNDED' }, { releases: 1, seat3_share: true }));
-  assert.deepEqual(j.map((x) => x.text), ['You were drawn by lot as the arbiter', 'Sealed key collected: you can decide']);
+  assert.deepEqual(j.map((x) => x.text), ['You were drawn by lot as the arbiter', 'You have the arbiter’s key: you can decide']);
 });
 
 test('sealed dispute: recorded, drawing, then the usual steps', () => {

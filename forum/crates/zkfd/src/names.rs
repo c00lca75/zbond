@@ -60,18 +60,30 @@ impl Daemon {
         let (me, nick, dir) = {
             let h = self.home.lock().unwrap();
             let me = h.me.id();
-            (me, h.current_profiles().get(&me).map(|p| p.0.nick.clone())?, h.dir.clone())
+            (
+                me,
+                h.current_profiles().get(&me).map(|p| p.0.nick.clone())?,
+                h.dir.clone(),
+            )
         };
         let (mine, owner) = f
             .with(|c| {
-                let mine = c.st.id_name.get(&me).and_then(|k| c.st.names.get(k)).map(|r| r.name.clone());
+                let mine =
+                    c.st.id_name
+                        .get(&me)
+                        .and_then(|k| c.st.names.get(k))
+                        .map(|r| r.name.clone());
                 (mine, c.st.names.get(&name_key(&nick)).map(|r| r.owner))
             })
             .ok()?;
         Some(match (mine, owner) {
             (Some(n), _) => NameState::Mine(n),
             (None, Some(o)) if o != me => NameState::TakenBy(o),
-            _ => NameState::Pending(load(&dir).map(|c| c.note).unwrap_or_else(|| "registering on the forum chain".into())),
+            _ => NameState::Pending(
+                load(&dir)
+                    .map(|c| c.note)
+                    .unwrap_or_else(|| "registering on the forum chain".into()),
+            ),
         })
     }
 
@@ -81,7 +93,9 @@ impl Daemon {
         let (me, nick, dir) = {
             let h = self.home.lock().unwrap();
             let me = h.me.id();
-            let Some(p) = h.current_profiles().get(&me).map(|p| p.0.nick.clone()) else { return };
+            let Some(p) = h.current_profiles().get(&me).map(|p| p.0.nick.clone()) else {
+                return;
+            };
             (me, p, h.dir.clone())
         };
         let mut cl = load(&dir).unwrap_or_default();
@@ -91,9 +105,15 @@ impl Daemon {
             let (registered, mine, owner, commit_h, height, min_age, ttl) = f.with(|c| {
                 (
                     c.st.ids.contains_key(&me),
-                    c.st.id_name.get(&me).and_then(|k| c.st.names.get(k)).map(|r| r.name.clone()),
+                    c.st.id_name
+                        .get(&me)
+                        .and_then(|k| c.st.names.get(k))
+                        .map(|r| r.name.clone()),
                     c.st.names.get(&name_key(&nick)).map(|r| r.owner),
-                    commit_id.and_then(|i| c.st.ncommits.get(&i)).filter(|n| n.author == me).map(|n| n.h),
+                    commit_id
+                        .and_then(|i| c.st.ncommits.get(&i))
+                        .filter(|n| n.author == me)
+                        .map(|n| n.h),
                     c.height(),
                     c.g.params.name_min_age,
                     c.g.params.name_ttl,
@@ -102,7 +122,11 @@ impl Daemon {
             if let Some(n) = mine {
                 // done (the chain allows one name per ID: a later nick stays a relay claim, shown with its ID)
                 let _ = std::fs::remove_file(path(&dir));
-                return Ok(if n == nick { None } else { Some(format!("your name on the forum chain is @{n}")) });
+                return Ok(if n == nick {
+                    None
+                } else {
+                    Some(format!("your name on the forum chain is @{n}"))
+                });
             }
             if owner.is_some_and(|o| o != me) {
                 return Ok(Some(format!("@{nick} is registered on the forum chain to someone else: others see you as @{nick}~{}", &hex::encode(me)[..6])));
@@ -122,12 +146,25 @@ impl Daemon {
                 let mut salt = [0u8; 32];
                 getrandom::getrandom(&mut salt).map_err(|e| e.to_string())?;
                 let c = h_parts("ZKF_NameCommit", &[&cid, &name_key(&nick), &me, &salt]);
-                let env = sign_envelope(&h.me, &cid, T_NAME_COMMIT, Value::umap(vec![(0, Value::bytes(&c))]));
+                let env = sign_envelope(
+                    &h.me,
+                    &cid,
+                    T_NAME_COMMIT,
+                    Value::umap(vec![(0, Value::bytes(&c))]),
+                );
                 let id = f.submit(&env, &cid)?;
-                *cl = Claim { name: nick.clone(), salt: hex::encode(salt), commit: hex::encode(id), commit_posted: now(), ..cl.clone() };
+                *cl = Claim {
+                    name: nick.clone(),
+                    salt: hex::encode(salt),
+                    commit: hex::encode(id),
+                    commit_posted: now(),
+                    ..cl.clone()
+                };
                 return Ok(Some(format!("reserving @{nick} on the forum chain")));
             }
-            let Some(ch) = commit_h else { return Ok(Some(format!("reserving @{nick} on the forum chain"))) };
+            let Some(ch) = commit_h else {
+                return Ok(Some(format!("reserving @{nick} on the forum chain")));
+            };
             if height + 1 < ch + min_age {
                 return Ok(Some(format!("reserving @{nick} on the forum chain")));
             }

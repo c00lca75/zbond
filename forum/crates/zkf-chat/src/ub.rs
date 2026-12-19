@@ -76,9 +76,13 @@ pub fn zero_bits(x: &[u8; 32]) -> u32 {
 
 /// Leading zero bits of a blob name (`<blake3 hex>.bin`); 0 for anything else.
 pub fn name_bits(name: &str) -> u32 {
-    let Some(h) = name.strip_suffix(".bin") else { return 0 };
+    let Some(h) = name.strip_suffix(".bin") else {
+        return 0;
+    };
     let Ok(v) = hex::decode(h) else { return 0 };
-    let Ok(a) = <[u8; 32]>::try_from(v.as_slice()) else { return 0 };
+    let Ok(a) = <[u8; 32]>::try_from(v.as_slice()) else {
+        return 0;
+    };
     zero_bits(&a)
 }
 

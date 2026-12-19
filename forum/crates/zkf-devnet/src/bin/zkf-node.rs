@@ -85,7 +85,9 @@ fn main() {
                 censor_types: match a.opt("censor-types") {
                     Some(t) if std::env::var("ZKF_TEST_CENSOR").as_deref() == Ok("1") => t
                         .split(',')
-                        .filter_map(|x| u64::from_str_radix(x.trim().trim_start_matches("0x"), 16).ok())
+                        .filter_map(|x| {
+                            u64::from_str_radix(x.trim().trim_start_matches("0x"), 16).ok()
+                        })
                         .collect(),
                     Some(_) => {
                         eprintln!("--censor-types is a test of censorship detection: set ZKF_TEST_CENSOR=1");

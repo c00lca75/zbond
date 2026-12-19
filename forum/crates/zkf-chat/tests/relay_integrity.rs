@@ -171,7 +171,10 @@ fn request_without_work_is_not_shown() {
     let hs = blobs(&relay, ub::Kind::Handshake);
     assert_eq!(hs.len(), 1);
     let name = hs[0].file_name().unwrap().to_str().unwrap().to_string();
-    assert!(ub::name_bits(&name) >= zkf_chat::HS_WORK_BITS, "the request is mined: {name}");
+    assert!(
+        ub::name_bits(&name) >= zkf_chat::HS_WORK_BITS,
+        "the request is mined: {name}"
+    );
     let good = std::fs::read(&hs[0]).unwrap();
     let (kind, inner) = ub::unwrap(&good).map(|(k, i)| (k, i.to_vec())).unwrap();
     // the same request without work
@@ -185,7 +188,10 @@ fn request_without_work_is_not_shown() {
     let lazy_name = format!("{}.bin", blake3::hash(&lazy).to_hex());
     std::fs::write(relay.join(ub::DIR).join(&lazy_name), &lazy).unwrap();
     let fresh = || Home::load(&root.join("s"), &relay).unwrap();
-    assert!(fresh().invitations().is_empty(), "a request without work is shown");
+    assert!(
+        fresh().invitations().is_empty(),
+        "a request without work is shown"
+    );
     // with the work: shown
     std::fs::write(relay.join(ub::DIR).join(&name), &good).unwrap();
     assert_eq!(fresh().invitations().len(), 1);
@@ -212,7 +218,10 @@ fn shown_request_survives_a_relay_wipe() {
         std::fs::remove_file(p).unwrap();
     }
     assert!(s.invitations().is_empty());
-    assert_eq!(s.known_invitation(&dh), Some((dh.clone(), hex::encode(b_id))));
+    assert_eq!(
+        s.known_invitation(&dh),
+        Some((dh.clone(), hex::encode(b_id)))
+    );
     assert_eq!(s.known_invitation(&"ab".repeat(32)), None);
     s.decline_invitation(&dh, None).unwrap();
     assert_eq!(s.known_invitation(&dh), None);

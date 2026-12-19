@@ -503,12 +503,16 @@ pub fn node(port: u16, r: &Req) -> Resp {
 /// А-73.10: the client learns only that the node is down; the reason (local address, OS error) stays in the log.
 fn node_down(e: &dyn std::fmt::Display) -> Resp {
     eprintln!("zkf-webgate: node: {e}");
-    node_error(503, "the forum node is not running yet: it starts once the three arbiter keys are in (local-up.sh / bootstrap.sh)")
+    node_error(503, "the forum node is not running yet: it starts once the arbiter keys are in (local-up.sh / bootstrap.sh)")
 }
 
 /// A node-route error as JSON `{"error": ...}`, the shape zkfd reads from the node itself.
 pub fn node_error(code: u16, msg: &str) -> Resp {
-    Resp::new(code, "application/json", serde_json::json!({ "error": msg }).to_string().into_bytes())
+    Resp::new(
+        code,
+        "application/json",
+        serde_json::json!({ "error": msg }).to_string().into_bytes(),
+    )
 }
 
 fn node_call(
@@ -625,7 +629,11 @@ mod tests {
     #[test]
     fn a_node_that_is_not_up_yet_answers_json() {
         // a free port: nothing listens there, as before the forum chain starts
-        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let port = std::net::TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
         let r = Req {
             method: "GET".into(),
             path: format!("/node{}", NODE_ROUTES[0]),

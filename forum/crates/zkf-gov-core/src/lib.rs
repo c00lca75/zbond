@@ -6,8 +6,8 @@
 
 pub mod ballot;
 pub mod cbor;
-pub mod codes;
 pub mod censor;
+pub mod codes;
 pub mod escrow;
 pub mod group;
 pub mod hash;

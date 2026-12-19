@@ -91,7 +91,7 @@ if [ "${CHAIN:-1}" != 0 ]; then
       printf 'arbiter keys (or a file with them; Enter = demo): '; read_long line
       [ -z "$line" ] && { echo "   demo arbiters run by this script"; break; }
       if printf '%s' "$line" | python3 -I -c 'import json,re,sys; k=json.load(sys.stdin); assert all(isinstance(k.get(x),str) and re.fullmatch("[0-9a-f]+",k[x]) for x in ("ed_pk","mldsa_pk","ek","x_pk")); print(json.dumps([{x: k[x] for x in ("ed_pk","mldsa_pk","ek","x_pk")}]))' > "$C/extra-arbiters.json" 2>/dev/null; then
-        # the chain needs ≥ 3 arbiters in genesis: yours joins the three demo ones
+        # a local chain: yours joins the three demo arbiters run by this script (a server chain: chain-init.sh, yours only)
         extra=(ZKF_EXTRA_ARBITERS="$C/extra-arbiters.json"); break
       fi
       echo "  not the keys JSON from 'Copy my arbiter keys'; try again"

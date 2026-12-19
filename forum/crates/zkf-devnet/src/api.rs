@@ -502,8 +502,10 @@ pub fn handle(node: &Mutex<Node>, req: &Request) -> (u16, J) {
             match n.submit(env) {
                 Ok(id) => {
                     // А-99: signed proof that this validator took it (`37` §5.2)
-                    let receipt = n.receipt(&id).map(|(h, c)| json!({"height": h, "seat": c.seat,
-                        "ed_sig": hex::encode(&c.ed_sig), "mldsa_sig": hex::encode(&c.mldsa_sig)}));
+                    let receipt = n.receipt(&id).map(|(h, c)| {
+                        json!({"height": h, "seat": c.seat,
+                        "ed_sig": hex::encode(&c.ed_sig), "mldsa_sig": hex::encode(&c.mldsa_sig)})
+                    });
                     (200, json!({"msg_id": hex32(&id), "receipt": receipt}))
                 }
                 Err(e) => err(400, e),
