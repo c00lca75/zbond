@@ -285,10 +285,9 @@ fn every_personalization_fits_16_bytes() {
                 continue;
             }
             let n = name(&d);
-            let crate_text: String = crate_sources(&root.join("crates").join(&krate))
-                .iter()
-                .map(|q| read_text(q))
-                .collect();
+            let mut own = Vec::new();
+            rust_sources(&root.join("crates").join(&krate).join("src"), &mut own);
+            let crate_text: String = own.iter().map(|q| read_text(q)).collect();
             for helper in HELPERS {
                 if crate_text.contains(&format!("{helper}{n}")) {
                     bad_consts.push(format!(

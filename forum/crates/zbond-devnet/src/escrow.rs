@@ -878,7 +878,10 @@ pub fn run(api: &dyn Api, demo: &Path, g: &Genesis, a: &Args) -> Result<String, 
             let j: J =
                 serde_json::from_str(&std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?)
                     .map_err(|e| e.to_string())?;
-            if !matches!(j["format"].as_str(), Some("zbond-escrow-seal-v1") | Some("zkf-escrow-seal-v1")) {
+            if !matches!(
+                j["format"].as_str(),
+                Some("zbond-escrow-seal-v1") | Some("zkf-escrow-seal-v1")
+            ) {
                 return Err(format!("{f}: not a zbond-escrow-seal-v1 file"));
             }
             let raw =

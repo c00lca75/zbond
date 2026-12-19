@@ -33,7 +33,14 @@
 /// reading, always write the new tag. The tag is a local file marker, never hashed into the chain.
 pub fn format_ok(want: &str, got: Option<&str>) -> bool {
     match got {
-        Some(g) => g == want || Some(g) == want.strip_prefix("zbond-").map(|rest| format!("zkf-{rest}")).as_deref(),
+        Some(g) => {
+            g == want
+                || Some(g)
+                    == want
+                        .strip_prefix("zbond-")
+                        .map(|rest| format!("zkf-{rest}"))
+                        .as_deref()
+        }
         None => false,
     }
 }
@@ -158,12 +165,24 @@ mod format_tests {
 
     #[test]
     fn accepts_the_pre_rebrand_tag() {
-        assert!(format_ok("zbond-testnet-treasury-v1", Some("zbond-testnet-treasury-v1")));
-        assert!(format_ok("zbond-testnet-treasury-v1", Some("zkf-testnet-treasury-v1")));
-        assert!(format_ok("zbond-escrow-seal-v1", Some("zkf-escrow-seal-v1")));
+        assert!(format_ok(
+            "zbond-testnet-treasury-v1",
+            Some("zbond-testnet-treasury-v1")
+        ));
+        assert!(format_ok(
+            "zbond-testnet-treasury-v1",
+            Some("zkf-testnet-treasury-v1")
+        ));
+        assert!(format_ok(
+            "zbond-escrow-seal-v1",
+            Some("zkf-escrow-seal-v1")
+        ));
         assert!(format_ok("zbond-seat-keys-v1", Some("zkf-seat-keys-v1")));
         assert!(!format_ok("zbond-testnet-treasury-v1", None));
-        assert!(!format_ok("zbond-testnet-treasury-v1", Some("zkf-escrow-share-v1")));
+        assert!(!format_ok(
+            "zbond-testnet-treasury-v1",
+            Some("zkf-escrow-share-v1")
+        ));
         assert!(!format_ok("zbond-testnet-treasury-v1", Some("treasury")));
     }
 }

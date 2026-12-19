@@ -544,7 +544,9 @@ fn load_dealer(dir: &Path, role: Role) -> Result<(J, DkgInputs, Dealer), Error> 
     let p = secret_path(dir, role);
     treasury::check_private(&p)?;
     let j = read_json(&p)?;
-    if !crate::format_ok(DKG_SECRET_FORMAT, j["format"].as_str()) || j["role"].as_str() != Some(role.name()) {
+    if !crate::format_ok(DKG_SECRET_FORMAT, j["format"].as_str())
+        || j["role"].as_str() != Some(role.name())
+    {
         return Err(Error::Keys(format!(
             "{}: not a {DKG_SECRET_FORMAT} file of {}",
             p.display(),
