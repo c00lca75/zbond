@@ -23,8 +23,9 @@ pub const T_TALLY_SHARE: u64 = 0x0037;
 pub const T_VALIDATOR_CONFIRM: u64 = 0x0113;
 pub const T_SPEND_EXECUTED: u64 = 0x0038;
 
-pub const KNOWN_TYPES: [u64; 11] = [
+pub const KNOWN_TYPES: [u64; 12] = [
     crate::censor::T_CENSOR_PROOF,
+    crate::log::T_LOG_BATCH,
     T_ID_REGISTER,
     T_NAME_COMMIT,
     T_NAME_REVEAL,
@@ -265,6 +266,7 @@ enum Body {
         c: [u8; 32],
     },
     CensorProof(crate::censor::Proof),
+    LogBatch(crate::log::Batch),
     NameReveal {
         name: String,
         salt: [u8; 32],
@@ -339,6 +341,7 @@ fn parse_body(typ: u64, v: &Value) -> Result<Body, u16> {
                 mldsa_sig: bstr(f[&4])?,
             })
         }
+        crate::log::T_LOG_BATCH => Body::LogBatch(crate::log::Batch::parse(v)?),
         T_NAME_COMMIT => {
             let f = umap_fields(v, &[0], &[])?;
             Body::NameCommit { c: b32(f[&0])? }
@@ -592,7 +595,10 @@ pub fn apply_msg(state: &mut State, g: &Genesis, env_cbor: &[u8]) -> Result<MsgI
         return Err(E_REPLAY);
     }
     // 3. type
-    if !KNOWN_TYPES.contains(&env.typ) && !crate::escrow::ESCROW_TYPES.contains(&env.typ) {
+    if !KNOWN_TYPES.contains(&env.typ)
+        && !crate::escrow::ESCROW_TYPES.contains(&env.typ)
+        && !crate::log::LOG_TYPES.contains(&env.typ)
+    {
         return Err(E_UNKNOWN_TYPE);
     }
     // 4. body schema
@@ -638,6 +644,7 @@ fn apply_body(s: &mut State, g: &Genesis, author: &Id, id: &MsgId, body: Body) -
         Body::CensorProof(pr) => {
             crate::censor::apply(s, g, pr)?;
         }
+        Body::LogBatch(b) => crate::log::apply(s, author, &b)?,
         Body::NameCommit { c } => {
             s.ncommits.insert(
                 *id,

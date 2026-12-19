@@ -81,6 +81,7 @@ pub fn type_name(t: u64) -> &'static str {
     match t {
         stf::T_ID_REGISTER => "IdRegister",
         zkf_gov_core::censor::T_CENSOR_PROOF => "CensorshipProof",
+        zkf_gov_core::log::T_LOG_BATCH => "LogBatch",
         stf::T_NAME_COMMIT => "NameCommit",
         stf::T_NAME_REVEAL => "NameReveal",
         stf::T_PROPOSAL => "Proposal",

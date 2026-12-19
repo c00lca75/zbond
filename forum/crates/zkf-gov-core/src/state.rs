@@ -641,6 +641,9 @@ pub struct State {
     pub zkrep: crate::escrow::ZkRep,
     /// Field 18 (А-100): proven censorship per validator seat; encoded only when non-empty.
     pub censor: crate::censor::CensorFaults,
+    /// Field 19 (А-112): head of each append-only log announced on chain (`LogBatch`), by its owner; encoded only
+    /// when non-empty.
+    pub logs: crate::log::LogHeads,
     // ---- not part of state_root ----
     /// `block_hash` of the last finished block (`chain_id` at genesis).
     pub prev_hash: [u8; 32],
@@ -676,6 +679,7 @@ impl State {
             seat_keys: BTreeMap::new(),
             zkrep: Default::default(),
             censor: Default::default(),
+            logs: BTreeMap::new(),
             prev_hash: g.chain_id(),
             open: None,
         }
@@ -815,6 +819,9 @@ impl State {
         }
         if !self.censor.is_empty() {
             fields.push((18, crate::censor::faults_value(&self.censor)));
+        }
+        if !self.logs.is_empty() {
+            fields.push((19, crate::log::heads_value(&self.logs)));
         }
         Value::umap(fields)
     }

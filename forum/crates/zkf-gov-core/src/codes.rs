@@ -85,3 +85,5 @@ pub const E_CENSOR_EARLY: u16 = 0x060D;
 pub const E_CENSOR_RECEIPT: u16 = 0x060E;
 pub const E_CENSOR_INCLUDED: u16 = 0x060F;
 pub const E_CENSOR_INNER: u16 = 0x0610;
+// `LogBatch`: the head of a gateway's append-only log on chain (А-112, `56` §3а step 3).
+pub const E_LOG_SEQ: u16 = 0x0611;

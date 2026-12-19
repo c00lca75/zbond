@@ -11,6 +11,7 @@ pub mod codes;
 pub mod escrow;
 pub mod group;
 pub mod hash;
+pub mod log;
 pub mod memo;
 pub mod rep;
 pub mod sig;
@@ -49,6 +50,7 @@ pub(crate) mod test_support {
             seat_keys: Default::default(),
             zkrep: Default::default(),
             censor: Default::default(),
+            logs: Default::default(),
             prev_hash: [0; 32],
             open: None,
         }
