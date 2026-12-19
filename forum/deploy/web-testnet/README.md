@@ -5,7 +5,7 @@ deal chat, FROST escrow and Halo 2 proofs all run in the visitor's browser.
 
 ```
 browser ── HTTPS ── Caddy (TLS, gzip) ── zkf-webgate 127.0.0.1:8790 ─┬─ static: web/dist (UI, engine.js, zkfd_web.wasm)
-                                                                     ├─ /relay/*  shared relay directory (ciphertext only)
+                                                                     ├─ /relay/*  blob folder b/ of the shared relay (ciphertext only; nothing else of the relay is reachable)
                                                                      ├─ /lwd/*    gRPC-web → public testnet lightwalletd (TLS)
                                                                      └─ /node/*   forum chain node (read routes + submit), when chain-init.sh ran
 Caddy /main/lwd/* ── zkf-webgate-main 127.0.0.1:8791 ── gRPC-web → mainnet lightwalletd (accounts switched to mainnet)
@@ -152,6 +152,9 @@ should use it, or the public gateway sees the user's IP on every sync.
   re-publish what they need) so that a copy of the powered-off disk shows nothing.
 - Upgrading from a package before А-77: the old relay folders (`hs/`, `env/`, `dir/`, `certs/`, `disclosures/`) are no
   longer read. Empty `/var/lib/zkf-web/relay` and let people re-open the app (their address certificate is re-published).
+- The relay over HTTP is the blob folder `b/` and nothing else (А-111). A file or folder elsewhere in
+  `/var/lib/zkf-web/relay` (put there by hand, or left by a report against a gateway before 19 Dec 2026) is neither
+  served nor removable through the gateway: delete it on the server. It counts towards the quota until then.
 - A native `zkfd` reads a folder, not the journal: it joins through a home gateway with `--upstream` (above).
 
 ## What is checked
@@ -169,8 +172,10 @@ itself was not run there:
   `localhost` for a local test.
 - **Forum chain is optional and a demo.** Without `chain-init.sh` the Network pages are empty; the deal chat and the
   FROST escrow with a named arbiter do not need it. With it, the three validators live on this one server (А-88).
-- **Anyone can write to the relay.** Only availability is at risk: the content is end-to-end encrypted and signed. The
-  quota caps the disk. The per-IP limits (`--write-per-min` files, `--write-mb-per-min` bytes,
+- **Anyone can write to the relay.** Only availability is at risk: the content is end-to-end encrypted and signed. Only
+  the blob folder `b/` is reachable through the gateway: a name outside it is `404`, whether or not such a file is in the
+  relay directory (А-111; before 19 Dec 2026 any name went to the directory as it was, and a rename replaced or removed
+  what sat there). The quota caps the disk. The per-IP limits (`--write-per-min` files, `--write-mb-per-min` bytes,
   `--submit-per-min`; an IPv6 client counts by its /64) slow one address down; against many addresses add a limit in
   front (Caddy rate-limit plugin, a firewall) if it is abused.
 - **The release hash in the banner is not yet tied to a chain record (W-4).** The hash of every file is in

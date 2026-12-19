@@ -41,7 +41,9 @@ two web builds at the same time on one machine.
 
 | Command | What it checks | Expected |
 |---|---|---|
-| `./check.sh` | formatting, clippy `-D warnings`, all Rust tests (all features), gateway limit and proxy scripts, UI unit tests, Python reference models of the test vectors | `PASS` lines, exit 0 (`QUICK=1` skips clippy) |
+| `./check.sh` | formatting, clippy `-D warnings`, all Rust tests (all features), gateway limit, relay namespace and proxy scripts, UI unit tests, Python reference models of the test vectors | `PASS` lines, exit 0 (`QUICK=1` skips clippy) |
+| `cargo test -p zkf-webgate` | the gateway: sealed blobs, the journal, mirroring, the relay namespace | `test result: ok` |
+| `web/tests/relay-namespace.sh` | the relay over HTTP is the blob folder `b/` only: the proof of concept of a 19 Dec 2026 report (files at the relay root, folders, a rename over a file) is `404`, and `b/` answers as before | `NAMESPACE OK` |
 | `cargo test -p zkfd -p zkf-deal-chat -p zkf-gov-core` | the app, the chat protocol, the chain rules | `test result: ok` |
 | `cargo test -p zkf-devnet --features testnet` | chain, sealed escrow, lottery, stakes, censorship proofs | `test result: ok` |
 | `DISPUTE=1 web/tests/walk.sh DIR` | three browsers (buyer, seller, arbiter) on a local regtest: chat, safe, dispute, lottery, refund | `WALK OK` |

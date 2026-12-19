@@ -138,8 +138,10 @@ Until independent validators exist, the sealed seat protects you from a dishones
   and signed. It **can** drop or delay traffic, see your IP and the times you write, and claim a deposit that is not on
   chain. Against the last one, a seller can require a second, independent gateway to confirm it. Against IP tracking,
   use Tor (`zkfd --tor`) or a gateway behind an onion address.
-- **Flooding.** Anyone may write to the relay. There are per-address limits (120 files and 32 MB per minute, 60
-  submits per minute), but many addresses together can fill the relay quota.
+- **Flooding.** Anyone may write to the relay. What they can write is a blob in the relay's blob folder `b/`, kept for
+  good only under its own hash (clients drop junk that verifies), apart from staging files that are not listed. Nothing
+  outside `b/` is served, made, replaced or removed through the gateway (А-111). There are per-address limits (120 files
+  and 32 MB per minute, 60 submits per minute), but many addresses together can fill the relay quota.
 
 ## 4. Mainnet
 

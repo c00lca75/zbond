@@ -24,7 +24,7 @@ step "cargo fmt --check" cargo fmt --all --check
 step "cargo test (workspace, all features)" cargo test -q --workspace --all-features
 # the live scripts need zkfd WITH the zcash feature; a workspace test build can leave target/debug/zkfd without it
 step "build zkfd --features zcash (for the live scripts)" cargo build -q -p zkfd --features zcash
-step "gateway limits and proxy (relay-quota.sh, submit-rate.sh, proxy.sh)" bash -c "cargo build -q -p zkf-webgate -p zkf-chat && bash web/tests/relay-quota.sh && bash web/tests/submit-rate.sh && bash web/tests/proxy.sh"
+step "gateway limits, relay namespace and proxy (relay-quota.sh, relay-namespace.sh, submit-rate.sh, proxy.sh)" bash -c "cargo build -q -p zkf-webgate -p zkf-chat && bash web/tests/relay-quota.sh && bash web/tests/relay-namespace.sh && bash web/tests/submit-rate.sh && bash web/tests/proxy.sh"
 step "UI unit tests (node --test ui-src/tests)" node --test crates/zkfd/ui-src/tests/util.test.mjs
 for f in check_created_window check_dc_escrow check_dc_typed check_escrow_sealed check_escrow_stake check_escrow_epochs check_arb_elect; do
   step "vectors: $f.py" bash -c "cd '$root/docs/spec/tools' && python3 $f.py"

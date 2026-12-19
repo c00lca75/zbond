@@ -4,8 +4,9 @@
 //! independent gateways can serve the same users; a user may run their own.
 //!
 //! Routes (all answers carry CORS for any origin, no credentials — the page may come from any IPFS gateway):
-//! - `/relay/{stat,read,list,write,mkdir,rename,unlink}?p=…` — the shared relay directory (what `--relay DIR` is to a
-//!   native zkfd). Paths: components of `[A-Za-z0-9._-]`, no `.`/`..`, depth ≤ 8; files ≤ [`MAX_FILE`].
+//! - `/relay/{stat,read,list,write,mkdir,rename,unlink}?p=…` — the blob folder `b/` of the shared relay (what
+//!   `--relay DIR` is to a native zkfd), and nothing else: a path outside `b/` is 404 whatever lies in the folder
+//!   (А-111). Paths: components of `[A-Za-z0-9._-]`, no `.`/`..`, depth ≤ 8; files ≤ [`MAX_FILE`].
 //! - `/node/<route>?…` — GET: the read routes zkfd's node proxy forwards (`zkfd::node::ROUTES`) and the routes zkfd's own
 //!   chain replay reads (`/genesis`, `/blocks`, `/msg`); POST only `/node/submit` (a signed envelope; the node checks it).
 //! - `/lwd/cash.z.wallet.sdk.rpc.CompactTxStreamer/<Method>` — gRPC-web → gRPC, the six methods zkfd uses.
@@ -233,9 +234,10 @@ fn io_status(e: &std::io::Error) -> u16 {
     }
 }
 
-/// A file only its own bytes can fill (А-59): a content-addressed blob (`hs/`, `env/`, `dir/`, `disclosures/`)
-/// or an address certificate (`certs/<id>.cert`). `None` for staging files (`*.tmp`, how `write_atomic` writes)
-/// and for anything else. Such a file is written once, only with bytes that verify, and never removed or replaced:
+/// A file only its own bytes can fill (А-59): a blob of [`mirror::BLOB_DIRS`] (`b/` since UB-1: handshakes,
+/// envelopes, profiles, address certificates and disclosures alike). `None` for staging files (`*.tmp`, how
+/// `write_atomic` writes) and for anything else. Such a file is written once, only with bytes that verify, and never
+/// removed or replaced:
 /// a writer (any browser, or Mallory) can add junk that clients drop, but cannot erase or swap what is there.
 /// А-73: the top of the sealed directory (`b`, UB-1) or anything below one but the `d/n` form itself.
 /// Such a path is never made a directory, moved or a target of a move: a sealed directory cannot be swapped whole
@@ -317,6 +319,26 @@ fn relay_op(root: &Path, op: &str, r: &Req) -> Result<Resp, u16> {
     // `--pack`: the blob folder lives in the journal (doc 56 §3б)
     if let Some(res) = pack::PACK.get().and_then(|p| p.op(root, op, r)) {
         return res;
+    }
+    // А-111: over HTTP the relay is the blob folder and nothing else. Every plain name outside it used to go to the
+    // folder on disk as it was, with no account: a report of 19.12 put a file at the root, made folders, renamed one
+    // file over another (which replaced the second and removed the first) and moved a whole folder, so whatever a
+    // client might have kept next to `b/` was anyone's to swap. zkfd reads and writes `b/` only; what else the folder
+    // holds is the operator's: not served, not changed, not removed. (No name at all is not the root either.)
+    let names: &[&str] = if op == "rename" {
+        &["from", "to"]
+    } else {
+        &["p"]
+    };
+    for k in names {
+        let raw = r.param(k).unwrap_or_default();
+        if raw.trim_matches('/').is_empty() {
+            return Err(404);
+        }
+        relay_path(root, &raw)?;
+        if !in_sealed_tree(&raw) {
+            return Err(404);
+        }
     }
     let path = |k: &str| relay_path(root, &r.param(k).ok_or(400u16)?);
     let want = |m: &str| if r.method == m { Ok(()) } else { Err(405u16) };
@@ -694,6 +716,8 @@ mod tests {
         }
     }
 
+    /// The calls of `web/runtime/wasi.js` on the blob folder: a client makes the folder, stages a file, renames it,
+    /// lists, stats and removes (А-111: nothing but `b/` is the relay's, see `outside_the_blob_folder_nothing_is_served`).
     #[test]
     fn relay_roundtrip() {
         let d = std::env::temp_dir().join(format!("zkf-webgate-{}", std::process::id()));
@@ -706,29 +730,44 @@ mod tests {
             headers: vec![],
             body: body.to_vec(),
         };
-        assert_eq!(relay(&d, "mkdir", &req("POST", "p=x", b"")).status, 200);
-        assert_eq!(relay(&d, "mkdir", &req("POST", "p=x", b"")).status, 409);
+        assert_eq!(relay(&d, "mkdir", &req("POST", "p=b", b"")).status, 200);
+        assert_eq!(relay(&d, "mkdir", &req("POST", "p=b", b"")).status, 409);
         assert_eq!(
-            relay(&d, "write", &req("PUT", "p=x%2Fa", b"hi")).status,
+            relay(&d, "write", &req("PUT", "p=b%2Fa.tmp", b"hi")).status,
             200
         );
         assert_eq!(
-            relay(&d, "write", &req("PUT", "p=nodir%2Fa", b"hi")).status,
+            relay(&d, "write", &req("PUT", "p=b%2Fnodir%2Fa", b"hi")).status,
             404
         );
-        assert_eq!(relay(&d, "read", &req("GET", "p=x/a", b"")).body, b"hi");
-        assert_eq!(relay(&d, "read", &req("POST", "p=x/a", b"")).status, 405);
+        assert_eq!(relay(&d, "read", &req("GET", "p=b/a.tmp", b"")).body, b"hi");
         assert_eq!(
-            relay(&d, "rename", &req("POST", "from=x/a&to=x/b", b"")).status,
+            relay(&d, "read", &req("POST", "p=b/a.tmp", b"")).status,
+            405
+        );
+        assert_eq!(
+            relay(&d, "rename", &req("POST", "from=b/a.tmp&to=b/b.tmp", b"")).status,
             200
         );
-        let l = relay(&d, "list", &req("GET", "p=x", b""));
+        // a staging file is nobody else's business: not listed
+        assert_eq!(relay(&d, "list", &req("GET", "p=b", b"")).body, b"[]");
+        let good = &zkf_chat::ub::wrap(zkf_chat::ub::Kind::Envelope, b"an envelope")[..];
+        let n = format!("{}.bin", blake3::hash(good).to_hex());
+        assert_eq!(
+            relay(&d, "write", &req("PUT", &format!("p=b/{n}"), good)).status,
+            200
+        );
+        let l = relay(&d, "list", &req("GET", "p=b", b""));
         assert_eq!(
             String::from_utf8(l.body).unwrap(),
-            r#"[{"name":"b","type":"file"}]"#
+            format!(r#"[{{"name":"{n}","type":"file"}}]"#)
         );
-        assert_eq!(relay(&d, "stat", &req("GET", "p=x/a", b"")).status, 404);
-        assert_eq!(relay(&d, "unlink", &req("POST", "p=x/b", b"")).status, 200);
+        assert_eq!(relay(&d, "stat", &req("GET", "p=b/a.tmp", b"")).status, 404);
+        assert_eq!(relay(&d, "stat", &req("GET", "p=b/b.tmp", b"")).status, 200);
+        assert_eq!(
+            relay(&d, "unlink", &req("POST", "p=b/b.tmp", b"")).status,
+            200
+        );
         assert_eq!(
             relay(&d, "read", &req("GET", "p=../etc/passwd", b"")).status,
             400
@@ -771,7 +810,6 @@ mod tests {
     fn relay_keeps_no_write_times() {
         let d = std::env::temp_dir().join(format!("zkf-webgate-a75-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(d.join("x")).unwrap();
         std::fs::create_dir_all(d.join("b")).unwrap();
         let req = |m: &str, q: &str, b: &[u8]| Req {
             method: m.into(),
@@ -780,25 +818,42 @@ mod tests {
             headers: vec![],
             body: b.to_vec(),
         };
-        let good = &zkf_chat::ub::wrap(zkf_chat::ub::Kind::Envelope, b"an envelope")[..];
-        let n = format!("{}.bin", blake3::hash(good).to_hex());
-        assert_eq!(relay(&d, "write", &req("PUT", "p=x/b", b"1")).status, 200);
-        assert_eq!(relay(&d, "write", &req("PUT", "p=x/a", b"2")).status, 200);
+        let one = zkf_chat::ub::wrap(zkf_chat::ub::Kind::Envelope, b"an envelope");
+        let two = zkf_chat::ub::wrap(zkf_chat::ub::Kind::Handshake, b"a handshake");
+        let name = |b: &[u8]| format!("{}.bin", blake3::hash(b).to_hex());
+        // two blobs, the one whose name comes last written first: the listing follows the names, not the writes
+        let (lo, hi) = if name(&one) < name(&two) {
+            (one, two)
+        } else {
+            (two, one)
+        };
         assert_eq!(
-            relay(&d, "write", &req("PUT", &format!("p=b/{n}"), good)).status,
+            relay(&d, "write", &req("PUT", "p=b/a.tmp", b"1")).status,
             200
         );
-        for f in [d.join("x/a"), d.join("x/b"), d.join("b").join(&n)] {
+        assert_eq!(
+            relay(&d, "write", &req("PUT", &format!("p=b/{}", name(&hi)), &hi)).status,
+            200
+        );
+        assert_eq!(
+            relay(&d, "write", &req("PUT", &format!("p=b/{}", name(&lo)), &lo)).status,
+            200
+        );
+        for f in [
+            d.join("b/a.tmp"),
+            d.join("b").join(name(&hi)),
+            d.join("b").join(name(&lo)),
+        ] {
             let m = std::fs::metadata(&f).unwrap().modified().unwrap();
             assert_eq!(m, std::time::UNIX_EPOCH, "{f:?} keeps its write time");
         }
         let st: serde_json::Value =
-            serde_json::from_slice(&relay(&d, "stat", &req("GET", "p=x/a", b"")).body).unwrap();
+            serde_json::from_slice(&relay(&d, "stat", &req("GET", "p=b/a.tmp", b"")).body).unwrap();
         assert_eq!(st["mtime"], 0);
         let ls: serde_json::Value =
-            serde_json::from_slice(&relay(&d, "list", &req("GET", "p=x", b"")).body).unwrap();
-        assert_eq!(ls[0]["name"], "a");
-        assert_eq!(ls[1]["name"], "b");
+            serde_json::from_slice(&relay(&d, "list", &req("GET", "p=b", b"")).body).unwrap();
+        assert_eq!(ls[0]["name"], name(&lo));
+        assert_eq!(ls[1]["name"], name(&hi));
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -818,26 +873,20 @@ mod tests {
             body: vec![],
         };
         let st = |op: &str, q: &str| relay(&d, op, &req("POST", q)).status;
-        assert_eq!(st("rename", "from=b&to=gone"), 403, "the whole blob dir");
-        assert_eq!(st("mkdir", "p=x"), 200);
-        assert!(
-            [403, 409].contains(&st("rename", "from=x&to=b")),
-            "a dir becomes a sealed dir"
-        );
+        assert_eq!(st("rename", "from=b&to=b/gone"), 403, "the whole blob dir");
         assert_eq!(
             st("mkdir", "p=b"),
             409,
             "the sealed dir itself: already there"
         );
-        assert_eq!(
-            st("rename", "from=x&to=b/sub"),
-            403,
-            "a dir into a sealed dir"
-        );
+        // a directory from outside (`from=x&to=b`, `from=x&to=b/sub`): there is no outside any more, so such a
+        // request is 404 like every other name beyond `b/` (А-111, `outside_the_blob_folder_nothing_is_served`)
+        assert_eq!(st("rename", "from=x&to=b"), 404);
+        assert_eq!(st("rename", "from=x&to=b/sub"), 404);
         let squat = format!("p=b/{}.bin", "b".repeat(64));
         assert_eq!(st("mkdir", &squat), 403, "a dir under a sealed name");
         assert_eq!(st("mkdir", "p=b/sub"), 403);
-        assert_eq!(st("mkdir", "p=x/sub"), 200, "other dirs as before");
+        assert_eq!(st("mkdir", "p=x/sub"), 404, "no other folder is made");
         assert!(d.join("b").join("aa.bin").exists());
         let _ = std::fs::remove_dir_all(&d);
         // two lengths, or a length that is not plain digits
@@ -870,6 +919,104 @@ mod tests {
         assert_eq!(static_file(&s, &get("/.env")).status, 404);
         assert_eq!(static_file(&s, &get("/.git/config")).status, 404);
         let _ = std::fs::remove_dir_all(&s);
+    }
+
+    /// А-111: over HTTP the relay is the blob folder and nothing else. Until 19.12 every plain name outside `b/`
+    /// went to the folder on disk as it was, with no account: a report put a file at the relay root, made folders,
+    /// renamed one file over another (which replaced the second and removed the first) and moved a whole folder,
+    /// so whatever a client might have kept next to `b/` was anyone's to swap. Now nothing outside `b/` is read,
+    /// listed, made, moved or removed, including what earlier reports left behind; `b/` works as before.
+    #[test]
+    fn outside_the_blob_folder_nothing_is_served() {
+        let d = std::env::temp_dir().join(format!("zkf-webgate-a111-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        // the report's proof of concept, as it left the folder
+        std::fs::create_dir_all(d.join("b")).unwrap();
+        std::fs::create_dir_all(d.join("i1107_test").join("sub1")).unwrap();
+        std::fs::write(d.join("I1107_ROOT_TEST.txt"), b"root-level-test").unwrap();
+        std::fs::write(d.join("i1107_test").join("a.bin"), b"AAAA-original").unwrap();
+        std::fs::write(d.join("i1107_test").join("b.bin"), b"BBBB-original").unwrap();
+        let req = |m: &str, q: &str| Req {
+            method: m.into(),
+            path: String::new(),
+            query: q.into(),
+            headers: vec![],
+            body: b"changed".to_vec(),
+        };
+        let st = |op: &str, m: &str, q: &str| relay(&d, op, &req(m, q)).status;
+        for (op, m, q) in [
+            // 1) a file anywhere but `b/`
+            ("write", "PUT", "p=I1107_ROOT_TEST.txt"),
+            ("write", "PUT", "p=i1107_test/b.bin"),
+            ("write", "PUT", "p=i1107_test2/a.bin"),
+            ("mkdir", "POST", "p=i1107_test2"),
+            ("mkdir", "POST", "p=i1107_test/sub2"),
+            ("mkdir", "POST", "p=B"),
+            // 2) a rename over a name: the replace, and with it the remove
+            (
+                "rename",
+                "POST",
+                "from=i1107_test/a.bin&to=i1107_test/b.bin",
+            ),
+            ("rename", "POST", "from=i1107_test&to=i1107_test2"),
+            (
+                "rename",
+                "POST",
+                "from=I1107_ROOT_TEST.txt&to=i1107_test/b.bin",
+            ),
+            ("unlink", "POST", "p=I1107_ROOT_TEST.txt"),
+            ("unlink", "POST", "p=i1107_test/a.bin"),
+            // across the edge, both ways
+            ("rename", "POST", "from=i1107_test/a.bin&to=b/x.tmp"),
+            ("rename", "POST", "from=b/x.tmp&to=i1107_test/a.bin"),
+            ("rename", "POST", "from=b&to=i1107_test2"),
+            // 3) what is there is not served either
+            ("read", "GET", "p=I1107_ROOT_TEST.txt"),
+            ("read", "GET", "p=i1107_test/b.bin"),
+            ("stat", "GET", "p=I1107_ROOT_TEST.txt"),
+            ("stat", "GET", "p=i1107_test"),
+            ("list", "GET", "p=/"),
+            ("list", "GET", "p="),
+            ("list", "GET", "p=i1107_test"),
+            // names that only look like the blob folder
+            ("write", "PUT", "p=B/x.tmp"),
+            ("write", "PUT", "p=bb/x.tmp"),
+            ("write", "PUT", "p=b./x.tmp"),
+            ("stat", "GET", "p=B"),
+        ] {
+            assert_eq!(st(op, m, q), 404, "{op} {q}");
+        }
+        // the folder is as the report left it
+        assert_eq!(
+            std::fs::read(d.join("I1107_ROOT_TEST.txt")).unwrap(),
+            b"root-level-test"
+        );
+        assert_eq!(
+            std::fs::read(d.join("i1107_test").join("a.bin")).unwrap(),
+            b"AAAA-original"
+        );
+        assert_eq!(
+            std::fs::read(d.join("i1107_test").join("b.bin")).unwrap(),
+            b"BBBB-original"
+        );
+        assert_eq!(
+            std::fs::read_dir(&d).unwrap().count(),
+            3,
+            "only `b` and what the report left"
+        );
+        assert_eq!(std::fs::read_dir(d.join("i1107_test")).unwrap().count(), 3);
+        // the blob folder as before
+        assert_eq!(st("write", "PUT", "p=b/a.tmp"), 200);
+        assert_eq!(st("rename", "POST", "from=b/a.tmp&to=b/b.tmp"), 200);
+        assert_eq!(st("stat", "GET", "p=b/b.tmp"), 200);
+        assert_eq!(st("list", "GET", "p=b"), 200);
+        assert_eq!(
+            st("read", "GET", "p=b"),
+            400,
+            "a folder is not read, as before"
+        );
+        assert_eq!(st("unlink", "POST", "p=b/b.tmp"), 200);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

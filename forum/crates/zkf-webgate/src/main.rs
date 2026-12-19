@@ -43,7 +43,8 @@ struct Gate {
     lwd: Option<(tokio::runtime::Runtime, tonic::transport::Channel)>,
     /// `--network` as given (`regtest` / `test`), published in `/gate.json` so the page preselects it.
     network: String,
-    /// Relay writes are unauthenticated (А-36.8): on a public gateway the total size is capped (А-37.2).
+    /// Relay writes are unauthenticated (А-36.8) and go to the blob folder `b/` only (А-111): on a public gateway the
+    /// total size is capped (А-37.2).
     quota: u64,
     used: AtomicU64,
     write_lock: Mutex<()>,
