@@ -55,7 +55,8 @@ function say(line) {
 
 function db() {
   return new Promise((ok, no) => {
-    const r = indexedDB.open('zbond-web', 1);
+    // Keep the pre-rename database name: an account created before the ZBOND rename must remain reachable.
+    const r = indexedDB.open('zkf-web', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('kv');
     r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
   });
