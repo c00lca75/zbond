@@ -1,6 +1,7 @@
 // App state and the refresh loop (FE-1 v0.2 + §8b). Plain reactive data from zkfd's JSON; no keys, no crypto.
 // Privileged actions are only *requested* here; they become real after `y <id>` in the zkfd window.
 // The pairing token is NOT here: it stays in api.js's module variable.
+import { notify } from './notify.js';
 import { reactive, computed, ref } from 'vue';
 import { api, pair, paired, setHooks } from './api.js';
 import { hiddenLink, escLabel, personName } from './util.js';
@@ -343,6 +344,12 @@ export async function refresh() {
       const inDeal = d && d.title ? ' · ' + d.title : '';
       if (ev) notice(ev[0] + (e.code ? ' (' + e.code + ')' : '') + (e.k && !/^anchor_/.test(e.type) ? ' #' + e.k : '') + inDeal, ev[1]);
       if (e.type === 'message' && e.kind === 1 && e.deal !== st.current) notice('New message about the price' + (inDeal || ' in a deal'));
+      // a message from the other person (not a system line): a notification when this page is not in front, or
+      // another chat is open
+      if (e.type === 'message' && e.kind !== 4 && (document.hidden || e.deal !== st.current)) {
+        const who = d && d.peer_nick ? '@' + d.peer_nick : 'Someone';
+        notify('New message from ' + who, d && d.title ? 'In the deal “' + d.title + '”. Open ZBOND to read it.' : 'Open ZBOND to read it.', 'msg-' + e.deal, '#/deals');
+      }
       if (e.type === 'message' && e.kind === 5) notice('A counterparty presented their deal history');
       if (e.type === 'censorship_proven') notice('Your proof went through: ' + e.what + ' is in the forum chain now, and validator #' + e.seat + ' has ' + e.faults + ' proven censorship fault' + (e.faults === 1 ? '' : 's') + ' on record.', false, 15000);
       if (e.type === 'censored') notice('The forum chain is holding back ' + e.what + ': validator #' + e.seat + ' took it at block ' + e.taken_at + ', still not in a block at ' + e.now + '. Proof kept.', true, 15000);
@@ -365,7 +372,10 @@ export async function refresh() {
       const iv = await api('GET', '/api/invitations');
       if (JSON.stringify(iv) !== JSON.stringify(st.invites)) {
         // a new request (a deal offer, or "be my arbiter") is news on every page, not only on Home
-        for (const x of iv || []) if (!knownInvites.has(x.deal)) notice(personName(x.nick, x.buyer) + ' sent you a private request: open Home to see it', false, 9000);
+        for (const x of iv || []) if (!knownInvites.has(x.deal)) {
+          notice(personName(x.nick, x.buyer) + ' sent you a private request: open Home to see it', false, 9000);
+          notify(personName(x.nick, x.buyer) + ' sent you a private request', 'Open ZBOND to see it.', 'inv-' + x.deal, '#/home');
+        }
         st.invites = iv;
       }
       for (const x of iv || []) knownInvites.add(x.deal);

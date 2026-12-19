@@ -37,7 +37,7 @@ rm -rf "$out"; mkdir -p "$out"
 (cd "$forum/crates/zkfd/ui-src" && { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci --no-audit --no-fund; } && ZKF_TARGET=web npx vite build --logLevel warn)
 cp "$tgt/wasm32-wasip1/release/zkfd_web.wasm" "$out/"
 cp "$here/runtime/engine.js" "$here/runtime/wasi.js" "$here/runtime/passkey.js" "$out/"
-cp "$here/pages/trusted.html" "$here/pages/trusted.js" "$here/pages/trusted.css" "$here/pages/logo-mark.png" "$here/pages/icon-64.png" "$here/pages/icon-192.png" "$out/"
+cp "$here/pages/notify-sw.js" "$here/pages/trusted.html" "$here/pages/trusted.js" "$here/pages/trusted.css" "$here/pages/logo-mark.png" "$here/pages/icon-64.png" "$here/pages/icon-192.png" "$out/"
 
 # the build id the app page, the secure window and the engine share (worker name; an older engine stops itself)
 # time = the commit's (reproducible: web/verify-release.sh rebuilds a release), hash = what this build ships

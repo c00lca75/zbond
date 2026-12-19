@@ -4637,6 +4637,10 @@ async function pair() {
 		return "Pairing failed: " + e.message + ". Type pair in the zkfd window for a fresh link.";
 	}
 }
+/** Native: zkfd's page shows notifications itself (`new Notification`). */
+async function notifier() {
+	return null;
+}
 function openTrusted() {}
 function trustedPort() {
 	return null;
@@ -4652,6 +4656,55 @@ async function faucetInfo() {
 }
 async function faucet() {
 	throw new Error("no faucet here");
+}
+// src/notify.js
+var KEY = "zkf.notify";
+var reg = null;
+function notifySupported() {
+	return typeof Notification === "function";
+}
+function notifyOn() {
+	return notifySupported() && Notification.permission === "granted" && localStorage.getItem(KEY) === "1";
+}
+/** Turn on (asks the browser for permission: call it from a tap) or off. Returns the state. */
+async function setNotify(on) {
+	if (!on) {
+		localStorage.setItem(KEY, "0");
+		return false;
+	}
+	if (!notifySupported()) return false;
+	if ((Notification.permission === "granted" ? "granted" : await Notification.requestPermission()) !== "granted") {
+		localStorage.setItem(KEY, "0");
+		return false;
+	}
+	localStorage.setItem(KEY, "1");
+	reg = reg || await notifier();
+	return true;
+}
+/** Show one notification. `tag` groups them: a new one of the same deal replaces the old one. */
+async function notify(title, body, tag, hash) {
+	if (!notifyOn()) return;
+	const o = {
+		body,
+		tag,
+		renotify: true,
+		icon: "./icon-192.png",
+		badge: "./icon-64.png",
+		data: { hash: hash || "" }
+	};
+	try {
+		reg = reg || await notifier();
+		if (reg) {
+			await reg.showNotification(title, o);
+			return;
+		}
+		const n = new Notification(title, o);
+		n.onclick = () => {
+			window.focus();
+			if (hash) location.hash = hash;
+			n.close();
+		};
+	} catch (e) {}
 }
 // src/util.js
 var HEX64 = /^[0-9a-f]{64}$/;
@@ -5580,6 +5633,7 @@ async function refresh() {
 			const inDeal = d && d.title ? " · " + d.title : "";
 			if (ev) notice(ev[0] + (e.code ? " (" + e.code + ")" : "") + (e.k && !/^anchor_/.test(e.type) ? " #" + e.k : "") + inDeal, ev[1]);
 			if (e.type === "message" && e.kind === 1 && e.deal !== st.current) notice("New message about the price" + (inDeal || " in a deal"));
+			if (e.type === "message" && e.kind !== 4 && (document.hidden || e.deal !== st.current)) notify("New message from " + (d && d.peer_nick ? "@" + d.peer_nick : "Someone"), d && d.title ? "In the deal “" + d.title + "”. Open ZBOND to read it." : "Open ZBOND to read it.", "msg-" + e.deal, "#/deals");
 			if (e.type === "message" && e.kind === 5) notice("A counterparty presented their deal history");
 			if (e.type === "censorship_proven") notice("Your proof went through: " + e.what + " is in the forum chain now, and validator #" + e.seat + " has " + e.faults + " proven censorship fault" + (e.faults === 1 ? "" : "s") + " on record.", false, 15e3);
 			if (e.type === "censored") notice("The forum chain is holding back " + e.what + ": validator #" + e.seat + " took it at block " + e.taken_at + ", still not in a block at " + e.now + ". Proof kept.", true, 15e3);
@@ -5604,7 +5658,10 @@ async function refresh() {
 		try {
 			const iv = await api("GET", "/api/invitations");
 			if (JSON.stringify(iv) !== JSON.stringify(st.invites)) {
-				for (const x of iv || []) if (!knownInvites.has(x.deal)) notice(personName(x.nick, x.buyer) + " sent you a private request: open Home to see it", false, 9e3);
+				for (const x of iv || []) if (!knownInvites.has(x.deal)) {
+					notice(personName(x.nick, x.buyer) + " sent you a private request: open Home to see it", false, 9e3);
+					notify(personName(x.nick, x.buyer) + " sent you a private request", "Open ZBOND to see it.", "inv-" + x.deal, "#/home");
+				}
 				st.invites = iv;
 			}
 			for (const x of iv || []) knownInvites.add(x.deal);
@@ -14563,12 +14620,21 @@ var _sfc_main$9 = {
 	__name: "ProfileView",
 	setup(__props) {
 		const SW = "zkfd window";
+		const notifs = /* @__PURE__ */ ref(false);
+		async function toggleNotify() {
+			notifs.value = await setNotify(!notifs.value);
+			if (!notifs.value && notifySupported() && Notification.permission === "denied") notice("Your browser blocks notifications for this site: allow them in the site settings, then try again.", true);
+			else notice(notifs.value ? "Notifications on: you get one when someone writes to you." : "Notifications off.");
+		}
 		const showAddr = /* @__PURE__ */ ref(false);
 		async function loadWallet() {
 			try {
 				st.wallet = await api("GET", "/api/wallet");
 			} catch (e) {}
 		}
+		onMounted(() => {
+			notifs.value = notifyOn();
+		});
 		onMounted(loadWallet);
 		setInterval(() => {
 			if (document.getElementById("profile-wallet")) loadWallet();
@@ -14736,8 +14802,26 @@ var _sfc_main$9 = {
 					]),
 					_: 1
 				}),
-				unref(false) ? (openBlock(), createElementBlock("section", {
+				unref(notifySupported)() ? (openBlock(), createElementBlock("section", {
 					key: 0,
+					id: "profile-notify",
+					class: "card"
+				}, [createBaseVNode("div", { class: "card-head" }, [
+					createVNode(_sfc_main$65, { name: "chat" }),
+					createBaseVNode("h3", null, "Notifications"),
+					createVNode(_sfc_main$27, {
+						text: notifs.value ? "On" : "Off",
+						cls: notifs.value ? "badge-solid" : "badge-quiet"
+					}, null, 8, ["text", "cls"])
+				]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "Get a notification on this device when someone writes to you or sends you a deal request. It says only who wrote, not what. It works while ZBOND is open, also in a background tab; with it closed, nothing arrives (there is no push server that would learn when you get messages)."), createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$29, {
+					id: "profile-notify-toggle",
+					cls: "btn btn-sm",
+					label: notifs.value ? "Turn off" : "Turn on notifications",
+					icon: "chat",
+					onClick: toggleNotify
+				}, null, 8, ["label"])])])])) : createCommentVNode("", true),
+				unref(false) ? (openBlock(), createElementBlock("section", {
+					key: 1,
 					id: "profile-net",
 					class: "card"
 				}, [createBaseVNode("div", { class: "card-head" }, [
@@ -14765,7 +14849,7 @@ var _sfc_main$9 = {
 					createBaseVNode("p", { class: "hint" }, "You confirm the switch in the secure window, then sign in again with your password.")
 				])])) : createCommentVNode("", true),
 				unref(st).wallet && unref(st).wallet.exists ? (openBlock(), createElementBlock("section", {
-					key: 1,
+					key: 2,
 					id: "profile-wallet",
 					class: "card"
 				}, [createBaseVNode("div", { class: "card-head" }, [
@@ -14906,7 +14990,7 @@ var _sfc_main$9 = {
 					createBaseVNode("div", { class: "card-body" }, [createBaseVNode("div", { class: "callout" }, [createVNode(_sfc_main$65, { name: "eye-off" }), createBaseVNode("div", null, [createBaseVNode("strong", null, "What presenting reveals"), createBaseVNode("p", null, "The deal IDs, the IDs of the people you dealt with, and how many messages each deal had. Never what you wrote. You show it from a deal’s page and approve it in the " + toDisplayString(unref(SW)) + ".", 1)])]), createBaseVNode("p", { class: "card-note" }, "Each proof is signed by both people in the deal, and whoever receives it checks both signatures. It does not prove amounts, or that the other people are really different people.")])
 				]),
 				unref(st).prof.keys ? (openBlock(), createElementBlock("section", {
-					key: 2,
+					key: 3,
 					id: "profile-arbiter",
 					class: "card"
 				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$65, { name: "shield" }), createBaseVNode("h3", null, "Be an arbiter")]), createBaseVNode("div", { class: "card-body" }, [
@@ -14924,7 +15008,7 @@ var _sfc_main$9 = {
 					}, toDisplayString(arbKeys()), 1)
 				])])) : createCommentVNode("", true),
 				stk.value && stk.value.available ? (openBlock(), createElementBlock("section", {
-					key: 3,
+					key: 4,
 					id: "profile-stake",
 					class: "card"
 				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$65, { name: "coin" }), createBaseVNode("h3", null, "My arbiter fee and stake")]), createBaseVNode("div", { class: "card-body" }, [!stk.value.arbiter ? (openBlock(), createElementBlock("p", {
@@ -15027,7 +15111,7 @@ var _sfc_main$9 = {
 					})])
 				]))])]),
 				blocked.value.length ? (openBlock(), createElementBlock("section", {
-					key: 4,
+					key: 5,
 					id: "profile-blocked",
 					class: "card"
 				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$65, { name: "eye-off" }), createBaseVNode("h3", null, "Blocked people")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "You don’t see requests from them. They are not told."), createBaseVNode("ul", {

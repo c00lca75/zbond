@@ -52,6 +52,8 @@ export async function pair() {
 
 /** Native zkfd: approvals are typed in the zkfd terminal; there is no secure browser window to open. */
 export const WEB = false;
+/** Native: zkfd's page shows notifications itself (`new Notification`). */
+export async function notifier() { return null; }
 export function openTrusted() {}
 export function trustedPort() { return null; }
 export function openNetSwitch() {}

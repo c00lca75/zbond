@@ -4,7 +4,15 @@ import { ref, onMounted } from 'vue';
 import { api, WEB, openNetSwitch } from '../api.js';
 import { reactive } from 'vue';
 const SW = WEB ? 'secure window' : 'zkfd window';
+// notifications about new messages (this device only)
+const notifs = ref(false);
+async function toggleNotify() {
+  notifs.value = await setNotify(!notifs.value);
+  if (!notifs.value && notifySupported() && Notification.permission === 'denied') notice('Your browser blocks notifications for this site: allow them in the site settings, then try again.', true);
+  else notice(notifs.value ? 'Notifications on: you get one when someone writes to you.' : 'Notifications off.');
+}
 import { st, request, copy, notice } from '../store.js';
+import { notifySupported, notifyOn, setNotify } from '../notify.js';
 import { fmtDate, short, personName } from '../util.js';
 import Icon from '../components/Icon.vue';
 import Avatar from '../components/Avatar.vue';
@@ -16,6 +24,7 @@ import QrCode from '../components/QrCode.vue';
 // My Zcash wallet (from the account seed): balance and the address to top it up
 const showAddr = ref(false);
 async function loadWallet() { try { st.wallet = await api('GET', '/api/wallet'); } catch (e) { /* escrow off */ } }
+onMounted(() => { notifs.value = notifyOn(); });
 onMounted(loadWallet);
 setInterval(() => { if (document.getElementById('profile-wallet')) loadWallet(); }, 15000);
 
@@ -101,6 +110,13 @@ const others = (n) => n + ' other identit' + (n === 1 ? 'y' : 'ies');
             </div>
             <p class="card-note">Your name, ID, public keys and the date, signed with your key on this device and put in the public directory so people can find you. You approve publishing in the {{ SW }}.</p>
           </Card>
+          <section v-if="notifySupported()" id="profile-notify" class="card">
+            <div class="card-head"><Icon name="chat" /><h3>Notifications</h3><Badge :text="notifs ? 'On' : 'Off'" :cls="notifs ? 'badge-solid' : 'badge-quiet'" /></div>
+            <div class="card-body">
+              <p class="hint">Get a notification on this device when someone writes to you or sends you a deal request. It says only who wrote, not what. It works while ZBOND is open, also in a background tab; with it closed, nothing arrives (there is no push server that would learn when you get messages).</p>
+              <div class="inline-form"><Btn id="profile-notify-toggle" cls="btn btn-sm" :label="notifs ? 'Turn off' : 'Turn on notifications'" icon="chat" @click="toggleNotify" /></div>
+            </div>
+          </section>
           <section v-if="WEB" id="profile-net" class="card">
             <div class="card-head"><Icon name="grid" /><h3>Zcash network</h3><Badge :text="st.wallet && st.wallet.network === 'main' ? 'Mainnet · real ZEC' : 'Testnet'" :cls="st.wallet && st.wallet.network === 'main' ? 'badge-warn' : 'badge-quiet'" /></div>
             <div class="card-body">

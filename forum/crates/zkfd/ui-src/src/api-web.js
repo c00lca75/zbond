@@ -6,7 +6,7 @@
 
 // Trusted Types (require-trusted-types-for 'script'): one policy, which admits exactly the engine script.
 const ttPolicy = globalThis.trustedTypes
-  ? trustedTypes.createPolicy('zkfd-worker', { createScriptURL: (u) => { if (u !== './engine.js') throw new Error('engine URL only'); return u; } })
+  ? trustedTypes.createPolicy('zkfd-worker', { createScriptURL: (u) => { if (u !== './engine.js' && u !== './notify-sw.js') throw new Error('engine URL only'); return u; } })
   : { createScriptURL: (u) => u };
 const ENGINE = ttPolicy.createScriptURL('./engine.js');
 
@@ -172,4 +172,11 @@ export async function faucet(ua) {
   const t = await r.text();
   if (!r.ok) throw new Error(t || ('HTTP ' + r.status));
   return JSON.parse(t);
+}
+
+/** The notifications-only service worker (web/pages/notify-sw.js, scope ./notify/: it controls no page). Phones show
+ *  a notification only through one. */
+export async function notifier() {
+  if (!('serviceWorker' in navigator)) return null;
+  try { return await navigator.serviceWorker.register(ttPolicy.createScriptURL('./notify-sw.js'), { scope: './notify/' }); } catch (e) { return null; }
 }
