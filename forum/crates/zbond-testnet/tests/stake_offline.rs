@@ -22,9 +22,7 @@ fn sk(label: &str) -> SecretKey {
 }
 
 fn committee_sks() -> Vec<SecretKey> {
-    (0..4)
-        .map(|i| sk(&format!("zkf-stake-seat-{i}")))
-        .collect()
+    (0..4).map(|i| sk(&format!("zkf-stake-seat-{i}"))).collect()
 }
 
 fn base() -> Stake {
