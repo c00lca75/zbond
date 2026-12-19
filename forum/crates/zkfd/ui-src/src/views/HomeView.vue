@@ -1,6 +1,11 @@
 <!-- Home: the whole simple path on one page — your name, your money, deals offered to you, start a deal, your deals.
      Every action is only requested here and approved in the secure window (FE-1 §5). -->
 <script setup>
+import { notifySupported, setNotify } from '../notify.js';
+// А-111: offer notifications once, on Home; the browser asks for permission only after a tap
+const askNotify = ref(notifySupported() && Notification.permission === 'default' && localStorage.getItem('zkf.notify.asked') !== '1');
+async function notifyYes() { askNotify.value = false; localStorage.setItem('zkf.notify.asked', '1'); await setNotify(true); }
+function notifyNo() { askNotify.value = false; localStorage.setItem('zkf.notify.asked', '1'); }
 import { ref, computed, watch, nextTick } from 'vue';
 import { st, request, copy, notice, select, go, escrowOn, refresh } from '../store.js';
 import { api, faucetInfo, faucet } from '../api.js';
@@ -132,6 +137,16 @@ function open(d) { select(d.deal); go('deals'); }
               </button>
             </li>
           </ul>
+        </div>
+      </section>
+      <section v-if="askNotify && st.prof" id="home-notify" class="card home-card">
+        <div class="card-head"><Icon name="chat" /><h3>Get notified about new messages?</h3></div>
+        <div class="card-body">
+          <p class="hint">A notification on this device when someone writes to you or sends a deal request. It says who wrote, never what. You can change it in Profile.</p>
+          <div class="home-actions">
+            <Btn id="home-notify-yes" cls="btn btn-primary" label="Turn on" icon="check" @click="notifyYes" />
+            <Btn id="home-notify-no" cls="btn" label="Not now" @click="notifyNo" />
+          </div>
         </div>
       </section>
       <!-- 1. name -->

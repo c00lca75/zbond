@@ -10307,12 +10307,22 @@ var _sfc_main$22 = {
 			return s;
 		});
 		const cur = computed(() => steps.value.findIndex((x) => !x.done));
+		const onPrice = computed(() => cur.value >= 0 && steps.value[cur.value].key === "price");
+		const curHint = computed(() => {
+			if (!onPrice.value) return p.hint;
+			const x = d.value, t = x.terms || {};
+			const who = personName(x.peer_nick, x.peer);
+			if (t.me_accepted) return "Waiting for " + who + " to accept your price in the chat below.";
+			if (t.current) return "Accept the price in the chat below, or offer another one.";
+			return "Offer a price in the chat below.";
+		});
+		const act = computed(() => onPrice.value ? null : p.act);
 		const shown = computed(() => open.value ? steps.value : steps.value.filter((_, i) => i === cur.value || cur.value < 0 && i === steps.value.length - 1));
 		watch(() => d.value && d.value.deal, () => {
 			open.value = false;
 		});
 		function primary() {
-			const a = p.act;
+			const a = act.value;
 			if (!a) return;
 			if (a.sheet) {
 				emit("sheet");
@@ -10359,17 +10369,17 @@ var _sfc_main$22 = {
 					class: "dp-dot"
 				}))]), createBaseVNode("div", { class: "dp-body" }, [
 					createBaseVNode("strong", { class: "dp-t" }, toDisplayString(x.title), 1),
-					createBaseVNode("span", { class: "dp-x" }, toDisplayString(steps.value.indexOf(x) === cur.value && p.hint ? p.hint : x.text), 1),
+					createBaseVNode("span", { class: "dp-x" }, toDisplayString(steps.value.indexOf(x) === cur.value && curHint.value ? curHint.value : x.text), 1),
 					steps.value.indexOf(x) === cur.value || cur.value < 0 && i === shown.value.length - 1 ? (openBlock(), createElementBlock("div", {
 						key: 0,
 						class: "dp-acts"
 					}, [
-						p.act ? (openBlock(), createBlock(_sfc_main$30, {
+						act.value ? (openBlock(), createBlock(_sfc_main$30, {
 							key: 0,
 							id: "dp-act",
 							cls: "btn btn-primary",
-							label: p.act.label,
-							icon: p.act.icon || "",
+							label: act.value.label,
+							icon: act.value.icon || "",
 							onClick: primary
 						}, null, 8, ["label", "icon"])) : createCommentVNode("", true),
 						canDispute.value ? (openBlock(), createBlock(_sfc_main$30, {
@@ -11668,7 +11678,7 @@ var _sfc_main$18 = {
 						err: banner.value === "offline"
 					}),
 					hidden: !banner.value
-				}, [banner.value === "offline" ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createVNode(_sfc_main$66, { name: "warn" }), createBaseVNode("span", null, "Cannot reach zkfd on 127.0.0.1. Retrying…")], 64)) : banner.value === "anchor" ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [
+				}, [banner.value === "offline" ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createVNode(_sfc_main$66, { name: "warn" }), createBaseVNode("span", null, toDisplayString(unref(false) ? "The app on this page stopped answering. Retrying… If this stays, reload the page." : "Cannot reach zkfd on 127.0.0.1. Retrying…"), 1)], 64)) : banner.value === "anchor" ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [
 					createVNode(_sfc_main$66, { name: "anchor" }),
 					createBaseVNode("span", null, toDisplayString(peerWho.value) + " asks you to co-sign a proof of this chat (it shows only how many messages there were, never what was written). Nothing is signed on its own: review it in the " + toDisplayString(unref(false) ? "secure window" : "zkfd window") + ".", 1),
 					createVNode(_sfc_main$30, {
@@ -14324,6 +14334,16 @@ var _sfc_main$12 = {
 var _sfc_main$11 = {
 	__name: "HomeView",
 	setup(__props) {
+		const askNotify = /* @__PURE__ */ ref(notifySupported() && Notification.permission === "default" && localStorage.getItem("zkf.notify.asked") !== "1");
+		async function notifyYes() {
+			askNotify.value = false;
+			localStorage.setItem("zkf.notify.asked", "1");
+			await setNotify(true);
+		}
+		function notifyNo() {
+			askNotify.value = false;
+			localStorage.setItem("zkf.notify.asked", "1");
+		}
 		const name = /* @__PURE__ */ ref("");
 		const me = computed(() => st.prof && st.prof.profile ? st.prof.profile.nick : null);
 		async function saveName() {
@@ -14520,8 +14540,24 @@ var _sfc_main$11 = {
 						}) }, toDisplayString(unref(dealStatus)(d).text), 3)
 					], 8, ["onClick"])]);
 				}), 128))])])])) : createCommentVNode("", true),
-				unref(st).prof && !me.value ? (openBlock(), createElementBlock("section", {
+				askNotify.value && unref(st).prof ? (openBlock(), createElementBlock("section", {
 					key: 1,
+					id: "home-notify",
+					class: "card home-card"
+				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "chat" }), createBaseVNode("h3", null, "Get notified about new messages?")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "A notification on this device when someone writes to you or sends a deal request. It says who wrote, never what. You can change it in Profile."), createBaseVNode("div", { class: "home-actions" }, [createVNode(_sfc_main$30, {
+					id: "home-notify-yes",
+					cls: "btn btn-primary",
+					label: "Turn on",
+					icon: "check",
+					onClick: notifyYes
+				}), createVNode(_sfc_main$30, {
+					id: "home-notify-no",
+					cls: "btn",
+					label: "Not now",
+					onClick: notifyNo
+				})])])])) : createCommentVNode("", true),
+				unref(st).prof && !me.value ? (openBlock(), createElementBlock("section", {
+					key: 2,
 					id: "home-name",
 					class: "card home-card attn"
 				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "user" }), createBaseVNode("h3", null, "What should people call you?")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "Others will find you by this name."), createBaseVNode("div", { class: "inline-form" }, [createBaseVNode("div", { class: "input-affix pre" }, [createBaseVNode("span", { class: "affix" }, "@"), withDirectives(createBaseVNode("input", {
@@ -14540,7 +14576,7 @@ var _sfc_main$11 = {
 					onClick: saveName
 				})])])])) : createCommentVNode("", true),
 				unref(escrowOn) ? (openBlock(), createElementBlock("section", {
-					key: 2,
+					key: 3,
 					id: "home-money",
 					class: "card home-card"
 				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "bank" }), createBaseVNode("h3", null, "My money")]), createBaseVNode("div", { class: "card-body" }, [!w.value ? (openBlock(), createElementBlock("div", {
@@ -14616,7 +14652,7 @@ var _sfc_main$11 = {
 					])) : createCommentVNode("", true)
 				], 64))])])) : createCommentVNode("", true),
 				me.value ? (openBlock(), createElementBlock("section", {
-					key: 3,
+					key: 4,
 					id: "home-sell",
 					class: "card home-card"
 				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "coin" }), createBaseVNode("h3", null, "Selling something?")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, [
@@ -14630,7 +14666,7 @@ var _sfc_main$11 = {
 					onClick: _cache[5] || (_cache[5] = ($event) => unref(copy)("@" + me.value, "Name"))
 				})])])) : createCommentVNode("", true),
 				!deals.value.length || buying.value ? (openBlock(), createElementBlock("section", {
-					key: 4,
+					key: 5,
 					id: "home-start",
 					class: "card home-card"
 				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "plus" }), createBaseVNode("h3", null, "Buy something")]), createBaseVNode("div", { class: "card-body" }, [
@@ -14673,7 +14709,7 @@ var _sfc_main$11 = {
 					})
 				])])) : createCommentVNode("", true),
 				deals.value.length && !buying.value ? (openBlock(), createElementBlock("p", {
-					key: 5,
+					key: 6,
 					class: "home-more"
 				}, [createVNode(_sfc_main$30, {
 					id: "home-buy",

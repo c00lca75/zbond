@@ -48,12 +48,23 @@ const steps = computed(() => {
   return s;
 });
 const cur = computed(() => steps.value.findIndex((x) => !x.done));
+// on the price step the next thing is the price itself, in the chat below, whatever the safe would allow
+const onPrice = computed(() => cur.value >= 0 && steps.value[cur.value].key === 'price');
+const curHint = computed(() => {
+  if (!onPrice.value) return p.hint;
+  const x = d.value, t = x.terms || {};
+  const who = personName(x.peer_nick, x.peer);
+  if (t.me_accepted) return 'Waiting for ' + who + ' to accept your price in the chat below.';
+  if (t.current) return 'Accept the price in the chat below, or offer another one.';
+  return 'Offer a price in the chat below.';
+});
+const act = computed(() => (onPrice.value ? null : p.act));
 const shown = computed(() => (open.value ? steps.value : steps.value.filter((_, i) => i === cur.value || (cur.value < 0 && i === steps.value.length - 1))));
 // a new deal opens folded; the list unfolds by a tap
 watch(() => d.value && d.value.deal, () => { open.value = false; });
 
 function primary() {
-  const a = p.act;
+  const a = act.value;
   if (!a) return;
   if (a.sheet) { emit('sheet'); return; }
   request('/api/escrow/' + a.path, Object.assign({ deal: st.esc.deal }, a.extra || {}));
@@ -74,9 +85,9 @@ const canDispute = computed(() => !!(e.value && e.value.can && e.value.can.dispu
         <span class="dp-mark" aria-hidden="true"><Icon v-if="x.done" name="check" /><span v-else class="dp-dot"></span></span>
         <div class="dp-body">
           <strong class="dp-t">{{ x.title }}</strong>
-          <span class="dp-x">{{ steps.indexOf(x) === cur && p.hint ? p.hint : x.text }}</span>
+          <span class="dp-x">{{ steps.indexOf(x) === cur && curHint ? curHint : x.text }}</span>
           <div v-if="steps.indexOf(x) === cur || (cur < 0 && i === shown.length - 1)" class="dp-acts">
-            <Btn v-if="p.act" id="dp-act" cls="btn btn-primary" :label="p.act.label" :icon="p.act.icon || ''" @click="primary" />
+            <Btn v-if="act" id="dp-act" cls="btn btn-primary" :label="act.label" :icon="act.icon || ''" @click="primary" />
             <Btn v-if="canDispute" id="dp-dispute" cls="btn btn-sm" label="Something wrong? Open a dispute" icon="warn" @click="startDispute" />
             <Btn v-if="appeal && (appeal.can_appeal || appeal.appeal)" id="dp-appeal" cls="btn btn-sm" :label="appeal.appeal ? 'Appeal: see the vote' : 'Disagree with the ruling? Appeal'" icon="scale" @click="emit('sheet')" />
             <Btn v-if="escrowOn && e" id="deal-safe-open" cls="btn btn-sm btn-ghost" label="All safe options" icon="shield" @click="emit('sheet')" />

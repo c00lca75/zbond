@@ -44,7 +44,7 @@ const banner = computed(() => {
 const empty = computed(() => {
   const d = curDeal.value;
   if (!d) {
-    if (!st.dealsLoaded) return { glyph: 'hourglass', title: 'Loading deals…', text: 'Talking to zkfd on 127.0.0.1.', wait: true };
+    if (!st.dealsLoaded) return { glyph: 'hourglass', title: 'Loading deals…', text: WEB ? 'Your app is reading your chats on this device. The first time after sign-in this can take a minute.' : 'Talking to zkfd on 127.0.0.1.', wait: true };
     if (!st.deals.length) return { glyph: 'deals', title: 'No deals yet', text: 'Add a deal with its ID and your counterparty’s ID, or find them in Search. zkfd asks you to approve it in its own window.', btn: 'new' };
     return { glyph: 'chat', title: 'Select a deal', text: 'Pick a conversation on the left.' };
   }
@@ -156,7 +156,7 @@ const escHint = computed(() => {
 <template>
   <section class="chat-col" aria-label="Conversation">
     <div id="banner" :class="{ banner: true, err: banner === 'offline' }" :hidden="!banner">
-      <template v-if="banner === 'offline'"><Icon name="warn" /><span>Cannot reach zkfd on 127.0.0.1. Retrying…</span></template>
+      <template v-if="banner === 'offline'"><Icon name="warn" /><span>{{ WEB ? 'The app on this page stopped answering. Retrying… If this stays, reload the page.' : 'Cannot reach zkfd on 127.0.0.1. Retrying…' }}</span></template>
       <template v-else-if="banner === 'anchor'"><Icon name="anchor" /><span>{{ peerWho }} asks you to co-sign a proof of this chat (it shows only how many messages there were, never what was written). Nothing is signed on its own: review it in the {{ WEB ? 'secure window' : 'zkfd window' }}.</span>
         <Btn id="anchor-cosign" cls="btn btn-sm btn-primary" label="Review and co-sign" @click="request('/api/anchor', { deal: curDeal.deal })" /></template>
     </div>
