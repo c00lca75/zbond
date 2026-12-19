@@ -1,6 +1,6 @@
 // UI walkthrough of the web version on a live regtest, done only by clicking and typing in the real pages (no API
 // calls for the buyer and the seller): two browsers (alice buys, bob sells), each with its own secure window and
-// passkey; the arbiter (@judge) is a native zkfd driven over its API. A numbered screenshot is saved at every step,
+// passkey; the arbiter (@judge) is a native zbondd driven over its API. A numbered screenshot is saved at every step,
 // for the usability review and as the base of the demo video.
 //
 // node walk.js <gate URL> <arbiter port> <arbiter stderr log> <out dir>
@@ -25,7 +25,7 @@ const FAUCET = (Number(process.env.FAUCET_ZAT || 150000000) / 1e8).toString();  
 const VIDEO = process.env.VIDEO || '';
 const MOBILE = process.env.MOBILE === '1';   // phone screen: chat and the safe panel are two tabs
 const DISPUTE = process.env.DISPUTE === '1';
-const NATIVE_JUDGE = process.env.NATIVE_JUDGE === '1';  // the arbiter on the desktop zkfd (console approvals)  // the laptop never comes: dispute, the judge rules a refund
+const NATIVE_JUDGE = process.env.NATIVE_JUDGE === '1';  // the arbiter on the desktop zbondd (console approvals)  // the laptop never comes: dispute, the judge rules a refund
 const SEALED = process.env.SEALED !== '0';  // sealed arbiter seat (А-60.1): a forum chain, the judge drawn by lot
 const SLOW = Number(process.env.SLOW || (VIDEO ? 500 : 0));
 const TL = [];                                  // timeline: { t, show: key } | { t, scene: name }
@@ -100,9 +100,9 @@ function phoneTabs(page, click) {
 // The visible cursor (video only): an arrow that follows the real mouse events. DOM + CSSOM only (no markup strings).
 const CURSOR = `(() => {
   const put = () => {
-    if (document.getElementById('zkf-cursor') || !document.documentElement) return;
+    if (document.getElementById('zbond-cursor') || !document.documentElement) return;
     const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg'); svg.id = 'zkf-cursor';
+    const svg = document.createElementNS(ns, 'svg'); svg.id = 'zbond-cursor';
     svg.setAttribute('width', '22'); svg.setAttribute('height', '28'); svg.setAttribute('viewBox', '0 0 22 28');
     const p = document.createElementNS(ns, 'path');
     p.setAttribute('d', 'M2 2 L2 22 L7.5 17 L11 26 L14.5 24.5 L11 16 L19 16 Z');
@@ -271,7 +271,7 @@ class Person {
     if (expect) { const t = await this.tw.textContent('.confirm'); must(expect.test(t), name + ': the secure window says ' + expect + ': ' + t); }
     await shot(this.tw, this.who + '-secure-' + name);
     if (VIDEO) await this.tw.waitForTimeout(1500);   // time to read what is being approved
-    // the request's number, from zkfd's own console log: its answer (done / FAILED) is checked below
+    // the request's number, from zbondd's own console log: its answer (done / FAILED) is checked below
     const ids = [...((await this.tw.textContent('#log')) || '').matchAll(/CONFIRM #(\d+) ──/g)].map((m) => m[1]);
     const id = ids[ids.length - 1];
     await this.tw.click('.confirm button.big');
@@ -313,7 +313,7 @@ const SECRET = 'Zq' + require('crypto').randomBytes(6).toString('hex');   // bob
 function mal(what, held, detail) { MAL.push((held ? 'refused  ' : 'HARM     ') + what + (detail ? ' — ' + detail : '')); say('mallory', what, held ? 'refused' : 'HARM'); }
 
 /** SEALED: both seal the arbiter seat (one window each); the validators check the seals by themselves (chain-up.sh:
- *  `zkf escrow auto`); the buyer's payment unlocks after t_seal + 1 checks in her own replay. */
+ *  `zbond escrow auto`); the buyer's payment unlocks after t_seal + 1 checks in her own replay. */
 async function sealSeat() {
   scene('seal');
   for (const P of [A, B]) {
@@ -350,13 +350,13 @@ async function waitDrawn(deal) {
   const line = (await A.app.textContent('#esc-seal-box [data-step="arbiter"]')).trim();
   for (const X of ARBS) {
     const id = (await X.call('GET', '/api/info')).body.id;
-    if (line.includes(id.slice(0, 8) + '…' + id.slice(-4))) { say('drawn by lot: ' + X.name + ' (desktop zkfd) — ' + line); return X; }
+    if (line.includes(id.slice(0, 8) + '…' + id.slice(-4))) { say('drawn by lot: ' + X.name + ' (desktop zbondd) — ' + line); return X; }
   }
   say('drawn by lot: the judge — ' + line);
   return J;
 }
 
-/** A desktop arbiter (arbiter3/4) rules a refund over its API, as regtest/zkfd-sealed-e2e.js does. */
+/** A desktop arbiter (arbiter3/4) rules a refund over its API, as regtest/zbondd-sealed-e2e.js does. */
 async function ruleNative(X, deal) {
   let ej = null;
   for (let i = 0; i < 300; i++) {
@@ -379,7 +379,7 @@ async function ruleNative(X, deal) {
   const vp = (who) => ({ viewport: MOBILE ? { width: 390, height: 844 } : { width: 1280, height: 800 }, ...(MOBILE ? { isMobile: true, hasTouch: true } : {}), ...(VIDEO ? { recordVideo: { dir: path.join(VIDEO, who), size: MOBILE ? { width: 390, height: 844 } : { width: 1280, height: 800 } } } : {}) });
   // the safe's raw state (hidden from people) is read only for the run log: no step depends on it
   const ctxOf = async (w) => { const c = await browser.newContext(vp(w)); await c.addInitScript(() => {
-    globalThis.__zkfWalk = true;
+    globalThis.__zbondWalk = true;
     // XSS watch: a payload that runs sets __xss; the CSP refusing one is logged too (both fail the walk)
     globalThis.__csp = [];
     document.addEventListener('securitypolicyviolation', (e) => globalThis.__csp.push(e.violatedDirective + ' ' + (e.blockedURI || '') + ' ' + (e.sample || '')));
@@ -392,7 +392,7 @@ async function ruleNative(X, deal) {
   const jctx = await ctxOf('judge');
   if (VIDEO) await jctx.addInitScript(CURSOR);
   if (NATIVE_JUDGE) {
-    // the arbiter on the desktop zkfd: approvals typed in its console (mixed web + native deal)
+    // the arbiter on the desktop zbondd: approvals typed in its console (mixed web + native deal)
     J = new Native('judge', APORT, ALOG);
     await J.pair();
     // the judge's own client keeps syncing, as its app page would
@@ -421,7 +421,7 @@ async function ruleNative(X, deal) {
 
   if (SEALED) {
     // the judge's public keys go into the forum chain's arbiter registry (genesis of this test chain); then the chain
-    // starts with its validators (web/tests/chain-up.sh), reached by every zkfd through the gateway's /node
+    // starts with its validators (web/tests/chain-up.sh), reached by every zbondd through the gateway's /node
     let keys;
     if (NATIVE_JUDGE) keys = J.keys;
     else {
@@ -436,7 +436,7 @@ async function ruleNative(X, deal) {
     const files = [];
     const put = (name, k) => { const f = path.join(process.env.CHAIN_DIR, name + '.keys.json'); fs.writeFileSync(f, JSON.stringify(k)); files.push(f); };
     put('judge', keys);
-    // the two other arbiters in the draw: desktop zkfd (walk.sh), each with a public name
+    // the two other arbiters in the draw: desktop zbondd (walk.sh), each with a public name
     ARBS = [];
     for (const k of [3, 4]) {
       const X = new Native('arbiter' + k, 8800 + k, path.join(process.env.ARB_DIR, 'arb' + k + '.log'));
@@ -843,7 +843,7 @@ async function ruleNative(X, deal) {
     await shot(J.app, 'judge-ruled');
     }
     await A.app.bringToFront();
-    // А-58.3: alice gets the refund: her zkfd co-signs by itself after its own checks (no button, no window)
+    // А-58.3: alice gets the refund: her zbondd co-signs by itself after its own checks (no button, no window)
     await A.app.waitForSelector('#esc-ruling', { timeout: SEALED ? 300000 : 180000 });   // the decision is in the deal chat's history too
     await shot(A.app, 'alice-ruling');
     for (let i = 0; i < 10; i++) { mine(1); await sleep(1500); if (await A.app.locator('#esc-done').count()) break; }
@@ -864,7 +864,7 @@ async function ruleNative(X, deal) {
   scene('release');
   await A.app.click('#next-act');
   await A.approve('release');
-  await B.app.bringToFront();   // А-58.3: bob gets the money: his zkfd co-signs by itself
+  await B.app.bringToFront();   // А-58.3: bob gets the money: his zbondd co-signs by itself
   for (let i = 0; i < 10; i++) { mine(1); await sleep(1500); if (await B.app.locator('#esc-done').count()) break; }
   await B.app.waitForSelector('#esc-done', { timeout: 120000 });
   scene('done');
@@ -919,12 +919,12 @@ async function ruleNative(X, deal) {
   must(cmds.length >= 1, 'a receipt per payout');
   for (const c of cmds) {
     const argv = c.trim().split(/\s+/);
-    must(argv[0] === 'zkf-testnet', 'receipt command: ' + c);
-    const out = execFileSync(process.env.ZKF_TESTNET_BIN, ['--lightwalletd', process.env.LWD].concat(argv.slice(1)), { encoding: 'utf8' });
+    must(argv[0] === 'zbond-testnet', 'receipt command: ' + c);
+    const out = execFileSync(process.env.ZBOND_TESTNET_BIN, ['--lightwalletd', process.env.LWD].concat(argv.slice(1)), { encoding: 'utf8' });
     must(/^RECEIPT OK/.test(out), 'receipt opens: ' + out);
     console.log('receipt ok: ' + out.split('\n')[1].trim());
     const tx = /--txid\s+([0-9a-f]{64})/.exec(c);
-    if (tx) console.log('payout txid: ' + tx[1]);   // public: a fully shielded transaction, checkable with `zkf-testnet tx`
+    if (tx) console.log('payout txid: ' + tx[1]);   // public: a fully shielded transaction, checkable with `zbond-testnet tx`
   }
   // the safe's notes (Technical details) name the deposit transaction: kept in the run log
   const notes = await A.app.$$eval('#escrow .esc-notes td.mono', (els) => els.map((x) => x.title)).catch(() => []);
@@ -1075,7 +1075,7 @@ async function ruleNative(X, deal) {
 })().catch(async (e) => {
   console.error('FAIL', e.stack || e);
   for (const P of [A, B]) if (P && P.app) await P.app.screenshot({ path: path.join(OUT, 'FAIL-' + P.who + '.png') }).catch(() => {});
-  // what zkfd said: the secure window's console log and the safe's event log (Technical details)
+  // what zbondd said: the secure window's console log and the safe's event log (Technical details)
   for (const P of [A, B, J]) {
     if (!P) continue;
     const log = P.tw ? await P.tw.textContent('#log').catch(() => '') : '';

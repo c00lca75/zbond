@@ -2337,7 +2337,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zkf-escrow-adaptor"
+name = "zbond-escrow-adaptor"
 version = "0.1.0"
 dependencies = [
  "blake2b_simd",
@@ -2348,11 +2348,11 @@ dependencies = [
  "rand_core 0.6.4",
  "reddsa 0.5.2",
  "zeroize",
- "zkf-escrow-grid",
+ "zbond-escrow-grid",
 ]
 
 [[package]]
-name = "zkf-escrow-grid"
+name = "zbond-escrow-grid"
 version = "0.1.0"
 dependencies = [
  "proptest",
@@ -2361,7 +2361,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zkf-escrow-vectors"
+name = "zbond-escrow-vectors"
 version = "0.1.0"
 dependencies = [
  "blake2b_simd",
@@ -2372,12 +2372,12 @@ dependencies = [
  "rand_core 0.6.4",
  "reddsa 0.5.2",
  "serde_json",
- "zkf-escrow-adaptor",
- "zkf-escrow-grid",
+ "zbond-escrow-adaptor",
+ "zbond-escrow-grid",
 ]
 
 [[package]]
-name = "zkf-zcash-tx"
+name = "zbond-zcash-tx"
 version = "0.1.0"
 dependencies = [
  "orchard",
@@ -2391,7 +2391,7 @@ dependencies = [
  "zcash_note_encryption",
  "zcash_primitives",
  "zcash_protocol",
- "zkf-escrow-grid",
+ "zbond-escrow-grid",
 ]
 
 [[package]]

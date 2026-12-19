@@ -1,0 +1,50 @@
+[package]
+name = "zbond-devnet"
+version = "0.1.0"
+edition = "2021"
+description = "ZBOND governance slice devnet (hackathon demo): leader/observer node, CLI `zbond`, `zbond-verify`; Zcash behind TreasuryView (mock by default)"
+license = "MIT"
+
+[[bin]]
+name = "zbond-node"
+path = "src/bin/zbond-node.rs"
+required-features = ["cli"]
+
+[[bin]]
+name = "zbond"
+path = "src/bin/zbond.rs"
+required-features = ["cli"]
+
+[[bin]]
+name = "zbond-verify"
+path = "src/bin/zbond-verify.rs"
+required-features = ["cli"]
+
+[features]
+# `cli`: nodes, CLI, keys, stake signer (secp256k1 C library). Without it only the chain replay (block, chain, util)
+# builds, also for wasm32-wasip1: zbondd replays the forum chain itself (А-60.1).
+default = ["cli"]
+cli = ["dep:secp256k1"]
+# Real PCZT path of the signer (TreasurySigner::check_pczt → zbond_gov_zcash::policy::policy_check).
+escrow = ["cli", "zbond-gov-zcash/escrow", "dep:pczt", "dep:orchard"]
+# Real Zcash (testnet / local regtest) behind TreasuryView: `zbond-node --zcash lightwalletd=URL --treasury-keys DIR`.
+testnet = ["dep:zbond-testnet", "escrow"]
+
+[dependencies]
+zbond-zkrep = { path = "../zbond-zkrep" }
+zbond-gov-core = { path = "../zbond-gov-core", features = ["pq-sig"] }
+zbond-gov-zcash = { path = "../zbond-gov-zcash" }
+# D-84 sealed arbiter seat: validator side (open/check/release pieces), KEM keys.
+zbond-escrow-seal = { path = "../zbond-escrow-seal" }
+zbond-deal-chat = { path = "../zbond-deal-chat" }
+rand_core = { version = "0.6", features = ["getrandom"] }
+ed25519-dalek = "2"
+# D-87 arbiter stake on Zcash: committee / arbiter secp256k1 keys of the demo genesis (Zcash scripts, D-72 В-3).
+secp256k1 = { version = "0.33", optional = true }
+ml-dsa = "0.1"
+getrandom = "0.2"
+hex = "0.4"
+serde_json = "1"
+pczt = { version = "0.10.0", optional = true, features = ["signer"] }
+orchard = { version = "=0.17.0-pre.0", optional = true }
+zbond-testnet = { path = "../zbond-testnet", optional = true }

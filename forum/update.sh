@@ -9,9 +9,9 @@ forum="$(cd "$(dirname "$0")" && pwd)"; cd "$forum"
 
 echo "== stopping the running local-up (if any)"
 pkill -f "deploy/local-up\.sh" 2>/dev/null || true
-pkill -f "$forum/deploy/web-testnet/zkf-validators.sh" 2>/dev/null || true
-pkill -f "$forum/target/release/zkf" 2>/dev/null || true   # zkf-webgate, zkf-node, zkf validators of this checkout
-for _ in $(seq 20); do pgrep -f "$forum/target/release/zkf" >/dev/null || break; sleep 0.5; done
+pkill -f "$forum/deploy/web-testnet/zbond-validators.sh" 2>/dev/null || true
+pkill -f "$forum/target/release/zbond" 2>/dev/null || true   # zbond-webgate, zbond-node, zbond validators of this checkout
+for _ in $(seq 20); do pgrep -f "$forum/target/release/zbond" >/dev/null || break; sleep 0.5; done
 
 echo "== pulling $(git rev-parse --abbrev-ref HEAD)"
 if ! git diff --quiet || ! git diff --cached --quiet; then
@@ -25,8 +25,8 @@ git pull --ff-only
 if [ "${NO_START:-0}" = 1 ]; then
   echo "== build"
   web/build.sh >/dev/null
-  cargo build -q --release --locked -p zkf-webgate -p zkf-testnet
-  cargo build -q --release --locked -p zkf-devnet --features testnet
+  cargo build -q --release --locked -p zbond-webgate -p zbond-testnet
+  cargo build -q --release --locked -p zbond-devnet --features testnet
   echo "== built; start with deploy/local-up.sh"; exit 0
 fi
 exec "$forum/deploy/local-up.sh" "$@"   # builds everything again, then runs

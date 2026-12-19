@@ -2,9 +2,9 @@
 # Stop lightwalletd and zebrad started by up.sh. Chain data stays in DATA_DIR.
 # Usage: down.sh [DATA_DIR] [--wipe]   (--wipe also deletes DATA_DIR)
 set -euo pipefail
-[ $# -ge 1 ] && [ "$1" != --wipe ] && { export ZKF_REGTEST_DATA="$1"; shift; }
+[ $# -ge 1 ] && [ "$1" != --wipe ] && { export ZBOND_REGTEST_DATA="$1"; shift; }
 . "$(dirname "$0")/env.sh"
-D="$ZKF_REGTEST_DATA"
+D="$ZBOND_REGTEST_DATA"
 for svc in lightwalletd zebrad; do
   p="$D/$svc.pid"
   if pid_alive "$p"; then

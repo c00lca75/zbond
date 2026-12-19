@@ -1,4 +1,4 @@
-// WASI preview 1 for zkfd-web (D-88, docs/architecture/55-web-only-client.md §2): exactly the calls the engine
+// WASI preview 1 for zbondd-web (D-88, docs/architecture/55-web-only-client.md §2): exactly the calls the engine
 // imports (NEEDED, checked at load), over mounts that look like directories to Rust's std::fs:
 //   MemFS    — an in-memory tree (`/home`), persisted encrypted by engine.js;
 //   RemoteFS — the shared relay over HTTP (`/relay`), close-to-open: a file is fetched on open, written back on
@@ -95,10 +95,10 @@ export class MemFS {
   }
 }
 
-/** The relay over HTTP (zkf-webgate `/relay/*`). Synchronous XHR: allowed in workers, keeps Rust synchronous. */
+/** The relay over HTTP (zbond-webgate `/relay/*`). Synchronous XHR: allowed in workers, keeps Rust synchronous. */
 export class RemoteFS {
   constructor(base) { this.base = base.replace(/\/$/, ''); this.c = new Map(); }
-  // Every call is a synchronous round trip and zkfd polls the same folder many times a second: a listing or stat is
+  // Every call is a synchronous round trip and zbondd polls the same folder many times a second: a listing or stat is
   // reused for a moment, a blob (named by its hash, never rewritten) for the session. Any write here clears it.
   memo(k, ttl, f) {
     const h = this.c.get(k); const now = Date.now();
@@ -267,9 +267,9 @@ export class Wasi {
         const a = w.at(fa, pa, na), b = w.at(fb, pb, nb); if (a.fs !== b.fs) fail(E.XDEV); a.fs.rename(a.rel, b.rel);
       }),
       path_unlink_file: guard((dirfd, p, n) => { const { fs, rel } = w.at(dirfd, p, n); fs.unlink(rel); }),
-      // std::fs::remove_dir_all (zkfd's sealed DKG drops its temporary dir in the home): empty dirs only
+      // std::fs::remove_dir_all (zbondd's sealed DKG drops its temporary dir in the home): empty dirs only
       path_remove_directory: guard((dirfd, p, n) => { const { fs, rel } = w.at(dirfd, p, n); fs.rmdir(rel); }),
-      proc_exit: (code) => { throw new Error('zkfd exited with code ' + code); },
+      proc_exit: (code) => { throw new Error('ZBOND exited with code ' + code); },
       // one thread in the Worker: there is nothing to yield to (std's spin-wait backoff on wasm32-wasip1)
       sched_yield: () => E.SUCCESS,
     };

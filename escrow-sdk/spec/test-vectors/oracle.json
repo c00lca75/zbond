@@ -2,18 +2,18 @@
   "file": "oracle.json",
   "format_version": 1,
   "status": "EP-1 prototype P-1 test vectors. NOT for real money. Unaudited.",
-  "description": "Per-deal outcome oracle (zkf-escrow-adaptor::oracle). x, k ← LEOS2IP_512(64 rng bytes) mod q each (randomness = x_wide ‖ k_wide); P = [x]G, R_o = [k]G; c_i = H*_{\"ZKF_EP1_OracleCh\"}(I2LEOSP_8(15) ‖ \"ZKF EP-1 oracle\" ‖ deal_id ‖ I2LEOSP_32(version) ‖ I2LEOSP_32(grid_v) ‖ I2LEOSP_32(i) ‖ enc(R_o) ‖ enc(P)); T_i = R_o + [c_i]P; s_i = k + c_i·x, check [s_i]G = T_i. Equivocation: x = (s_a − s_b)/(c_a − c_b), k = s_a − c_a·x. Composite (committee c AND validators v): μ_i = H*_{\"ZKF_EP1_OracleMu\"}(deal_id ‖ I2LEOSP_32(version) ‖ I2LEOSP_32(grid_v) ‖ I2LEOSP_32(i) ‖ enc(R_c) ‖ enc(R_v) ‖ enc(P_c) ‖ enc(P_v)); T_i = T_c(i) + [μ_i]T_v(i); t_i = s_c(i) + μ_i·s_v(i). Outcome index order: DS §14.9 (rulings 55·L + 5·xi + di, then release, default), max_level = 0.",
+  "description": "Per-deal outcome oracle (zbond-escrow-adaptor::oracle). x, k ← LEOS2IP_512(64 rng bytes) mod q each (randomness = x_wide ‖ k_wide); P = [x]G, R_o = [k]G; c_i = H*_{\"ZKF_EP1_OracleCh\"}(I2LEOSP_8(15) ‖ \"ZBOND EP-1 oracle\" ‖ deal_id ‖ I2LEOSP_32(version) ‖ I2LEOSP_32(grid_v) ‖ I2LEOSP_32(i) ‖ enc(R_o) ‖ enc(P)); T_i = R_o + [c_i]P; s_i = k + c_i·x, check [s_i]G = T_i. Equivocation: x = (s_a − s_b)/(c_a − c_b), k = s_a − c_a·x. Composite (committee c AND validators v): μ_i = H*_{\"ZKF_EP1_OracleMu\"}(deal_id ‖ I2LEOSP_32(version) ‖ I2LEOSP_32(grid_v) ‖ I2LEOSP_32(i) ‖ enc(R_c) ‖ enc(R_v) ‖ enc(P_c) ‖ enc(P_v)); T_i = T_c(i) + [μ_i]T_v(i); t_i = s_c(i) + μ_i·s_v(i). Outcome index order: DS §14.9 (rulings 55·L + 5·xi + di, then release, default), max_level = 0.",
   "seed": "5a4b462d4550312d54562f6f7261636c65000000000000000000000000000000",
-  "seed_ascii": "ZKF-EP1-TV/oracle",
+  "seed_ascii": "ZBOND-EP1-TV/oracle",
   "rng": "rand_chacha 0.3 ChaCha20Rng::from_seed(seed); bytes consumed by crate functions are recorded as `randomness`",
-  "generator": "escrow-sdk/crates/zkf-escrow-vectors (cargo run -p zkf-escrow-vectors --bin gen-vectors)",
+  "generator": "escrow-sdk/crates/zbond-escrow-vectors (cargo run -p zbond-escrow-vectors --bin gen-vectors)",
   "deal": {
     "deal_id": "1ed2b6b06e86b4037083bc7172493f407f69df03bdc2a0b4bd77d4b06275e722",
     "version": 3,
     "grid_v": 2,
     "max_level": 0,
     "n_outcomes": 57,
-    "domain": "ZKF EP-1 oracle"
+    "domain": "ZBOND EP-1 oracle"
   },
   "announcement": {
     "secret": {

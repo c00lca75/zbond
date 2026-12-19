@@ -2,7 +2,7 @@
 """Генератор spec/test-vectors/v6-sighash.json — sighash v6 (Ironwood) для CET эскроу.
 
 Вектор строится ДО кода (правило HANDOFF §4): значения считаются Python-транскрипцией
-ZIP-229/ZIP-244 (v6_sighash.py). Будущая Rust-реализация в `zkf-escrow-cet` обязана
+ZIP-229/ZIP-244 (v6_sighash.py). Будущая Rust-реализация в `zbond-escrow-cet` обязана
 совпасть побайтно. Все «случайные» байты — детерминированный поток BLAKE2b с ключом
 `"ZKF test vector key"` (ПР-36, DS §14.13: только тесты, в сети запрещён).
 
@@ -100,9 +100,9 @@ def generate() -> dict:
     return {
         "file": "v6-sighash.json",
         "format_version": 1,
-        "seed": ("ZKF-EP1-TV/v6-sighash".ljust(32, "\0")).encode("utf-8")[:32].hex(),
+        "seed": ("ZBOND-EP1-TV/v6-sighash".ljust(32, "\0")).encode("utf-8")[:32].hex(),
         "rng": 'детерминированный поток BLAKE2b(b"ZKF test vector key", label[i]) (ПР-36), не ChaCha',
-        "status": "vector до кода (п.3 HANDOFF, D-79); Rust-реализация в zkf-escrow-cet обязана совпасть побайтно",
+        "status": "vector до кода (п.3 HANDOFF, D-79); Rust-реализация в zbond-escrow-cet обязана совпасть побайтно",
         "spec": [
             "ZIP-229 (v6, Final): digest-дерево, anchor → authorizing data",
             "ZIP-244",
@@ -183,7 +183,7 @@ def generate() -> dict:
             "anchor в векторе — placeholder: при предподписи он ещё не выбран (ZIP-229 выносит anchor в авторизующие данные); "
             "в авторизующих данных он появляется при финализации, не меняя txid и подписи",
             "empty-компоненты (transparent/sapling/orchard) — хэш пустого входа под персонализацией узла",
-            "вторая реализация — Rust в zkf-escrow-cet; Python-функции v6_sighash.py — транскрипция текста ZIP",
+            "вторая реализация — Rust в zbond-escrow-cet; Python-функции v6_sighash.py — транскрипция текста ZIP",
         ],
     }
 

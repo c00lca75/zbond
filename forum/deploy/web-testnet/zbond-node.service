@@ -1,0 +1,20 @@
+[Unit]
+Description=ZBOND forum chain node (testnet demo, 3 validators on this server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=zbondweb
+Group=zbondweb
+ExecStart=/opt/zbond-web/bin/zbond-node --data /var/lib/zbond-web/chain/node --genesis /var/lib/zbond-web/chain/demo/genesis.cbor --keys /var/lib/zbond-web/chain/demo --port 7691 --block-ms 3000 --empty-ms 60000 @ZC@
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/zbond-web/chain
+ReadWritePaths=-@ZCDIR@
+
+[Install]
+WantedBy=multi-user.target

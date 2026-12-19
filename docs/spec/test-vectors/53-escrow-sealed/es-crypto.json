@@ -1,6 +1,6 @@
 {
   "G": "63c975b884721a8d0ca1707be30c7f0c5f445f3e7c188d3b06d6f128b32355b7",
-  "G_note": "RedPallas SpendAuth base GroupHash^P(\"z.cash:Orchard\", \"G\"); the Rust test sealed_generator_is_reddsa (zkf-testnet) checks it equals reddsa's FROST generator",
+  "G_note": "RedPallas SpendAuth base GroupHash^P(\"z.cash:Orchard\", \"G\"); the Rust test sealed_generator_is_reddsa (zbond-testnet) checks it equals reddsa's FROST generator",
   "arbiter_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "ctr": 0,
   "ctx": {

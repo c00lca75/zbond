@@ -4,7 +4,7 @@
 #   1. downloads SITE/release.json and every file it lists;
 #   2. checks that each downloaded file has the hash that release.json claims;
 #   3. compares the site's release hash with web/dist/release.json, built locally from the same commit (web/build.sh).
-# Usage: web/verify-release.sh https://zkf.example.org [path/to/local/release.json]
+# Usage: web/verify-release.sh https://zbond.example.org [path/to/local/release.json]
 # Exit 0 only if every file matches and the release hashes are equal.
 set -euo pipefail
 site="${1:?usage: verify-release.sh SITE_URL [LOCAL_RELEASE_JSON]}"

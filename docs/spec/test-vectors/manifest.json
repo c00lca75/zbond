@@ -92,43 +92,43 @@
       "file": "50-governance/stf-04-escrow.json",
       "blake2b-256": "fd782aa7cb3e4a5760d7f8485f20118c00c386be9a9483570bd6b8a70c2b881b",
       "group": "hackathon slice STF-50G",
-      "rule": "50-governance.md §15 (D-84); генератор forum/crates/zkf-gov-core/tests/escrow_stf.rs (ZKF_WRITE_VECTORS=1), независимая проверка docs/spec/tools/check_escrow_sealed.py"
+      "rule": "50-governance.md §15 (D-84); генератор forum/crates/zbond-gov-core/tests/escrow_stf.rs (ZKF_WRITE_VECTORS=1), независимая проверка docs/spec/tools/check_escrow_sealed.py"
     },
     {
       "file": "53-escrow-sealed/es-crypto.json",
       "blake2b-256": "e1b2fab55594d403a712342f4e3f019a7acaeafe21774f2e7e3a44a4a3dcab10",
       "group": "sealed escrow ES-1",
-      "rule": "escrow/ES-1.md (D-84); генератор forum/crates/zkf-escrow-seal/tests/vectors.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_sealed.py"
+      "rule": "escrow/ES-1.md (D-84); генератор forum/crates/zbond-escrow-seal/tests/vectors.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_sealed.py"
     },
     {
       "file": "53-escrow-sealed/es-collateral.json",
       "blake2b-256": "590b661bcfe8fd9b5276f06ae0ff626a508ebe207031053aaf4c73f04e61b078",
       "group": "sealed escrow ES-1",
-      "rule": "escrow/ES-1.md §12 (D-85); генератор forum/crates/zkf-testnet/tests/collateral_vectors.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_sealed.py"
+      "rule": "escrow/ES-1.md §12 (D-85); генератор forum/crates/zbond-testnet/tests/collateral_vectors.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_sealed.py"
     },
     {
       "file": "50-governance/stf-05-escrow-stake.json",
       "blake2b-256": "8cb1e2790a6f92a958be500c0b5bcb61d81c27295560ecc4736d6259e536ad42",
       "group": "hackathon slice STF-50G",
-      "rule": "50-governance.md §15.7–15.11 (D-86, D-87); генератор forum/crates/zkf-gov-core/tests/escrow_stake_stf.rs (ZKF_WRITE_VECTORS=1), независимая проверка docs/spec/tools/check_escrow_stake.py"
+      "rule": "50-governance.md §15.7–15.11 (D-86, D-87); генератор forum/crates/zbond-gov-core/tests/escrow_stake_stf.rs (ZKF_WRITE_VECTORS=1), независимая проверка docs/spec/tools/check_escrow_stake.py"
     },
     {
       "file": "50-governance/stf-06-escrow-case-timeout.json",
       "blake2b-256": "19b08711118aaadb6edd7033780e3f8fc21bb97e0b6b99204eab7b9f35cf1998",
       "group": "hackathon slice STF-50G",
-      "rule": "50-governance.md §15.13 (t_case, А-34.9/А-34.25/А-31.12); генератор forum/crates/zkf-gov-core/tests/escrow_stake_stf.rs (ZKF_WRITE_VECTORS=1), независимая проверка docs/spec/tools/check_escrow_stake.py"
+      "rule": "50-governance.md §15.13 (t_case, А-34.9/А-34.25/А-31.12); генератор forum/crates/zbond-gov-core/tests/escrow_stake_stf.rs (ZKF_WRITE_VECTORS=1), независимая проверка docs/spec/tools/check_escrow_stake.py"
     },
     {
       "file": "53-escrow-sealed/es-arb-fee.json",
       "blake2b-256": "6643ab9fb02bfe63889d1b67ba861da3ff2d17c1f293e87daee8940b21bf2cca",
       "group": "sealed escrow ES-1",
-      "rule": "escrow/ES-1.md §13 (D-86); генератор forum/crates/zkf-testnet/tests/arb_fee_vectors.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_stake.py"
+      "rule": "escrow/ES-1.md §13 (D-86); генератор forum/crates/zbond-testnet/tests/arb_fee_vectors.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_stake.py"
     },
     {
       "file": "53-escrow-sealed/es-stake.json",
       "blake2b-256": "07d1ef5b41e6a6fc8992a411d17a46b18c8df0f01b4fa63e6e7272e87e3be8ca",
       "group": "sealed escrow ES-1",
-      "rule": "escrow/ES-1.md §14 (D-87); генератор forum/crates/zkf-testnet/tests/stake_offline.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_stake.py"
+      "rule": "escrow/ES-1.md §14 (D-87); генератор forum/crates/zbond-testnet/tests/stake_offline.rs (ZKF_WRITE_VECTORS=1), проверка docs/spec/tools/check_escrow_stake.py"
     }
   ]
 }

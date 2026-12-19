@@ -11,14 +11,14 @@
 # broadcast; mined; `escrow verify` (escrow OVK recovery) and the recipient's own wallet scan.
 #
 # Usage: escrow-e2e.sh [WORK_DIR]       (a fresh directory; key files land there — never commit them)
-# Env:   ZKF_REGTEST_BIN, ZKF_REGTEST_DATA (as for up.sh; the regtest must be running — this script does not start
+# Env:   ZBOND_REGTEST_BIN, ZBOND_REGTEST_DATA (as for up.sh; the regtest must be running — this script does not start
 #        or stop it); BIN_DIR (default <forum>/target/debug; built if missing or BUILD=1); AMOUNT (100000000 zat).
 # Mining only through mine.sh (getblocktemplate), never `generate`.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 FORUM="$(cd "$HERE/.." && pwd)"
 . "$HERE/env.sh"
-D="${1:-$ZKF_REGTEST_DATA/escrow-e2e-$(date +%Y%m%d-%H%M%S)}"
+D="${1:-$ZBOND_REGTEST_DATA/escrow-e2e-$(date +%Y%m%d-%H%M%S)}"
 BIN_DIR="${BIN_DIR:-$FORUM/target/debug}"
 AMOUNT="${AMOUNT:-100000000}"
 FEE=10000
@@ -29,11 +29,11 @@ D="$(cd "$D" && pwd)"
 umask 077
 
 step() { echo; echo "== $*"; }
-if [ ! -x "$BIN_DIR/zkf-testnet" ] || [ "${BUILD:-0}" = 1 ]; then
+if [ ! -x "$BIN_DIR/zbond-testnet" ] || [ "${BUILD:-0}" = 1 ]; then
   step "build"
-  (cd "$FORUM" && cargo build -q -p zkf-testnet)
+  (cd "$FORUM" && cargo build -q -p zbond-testnet)
 fi
-ZT() { "$BIN_DIR/zkf-testnet" --network regtest --lightwalletd "$LWD" "$@"; }
+ZT() { "$BIN_DIR/zbond-testnet" --network regtest --lightwalletd "$LWD" "$@"; }
 tip() { rpc_result getblockcount; }
 # mine N blocks (getblocktemplate) and wait until lightwalletd has them
 mine() {
@@ -54,7 +54,7 @@ mine_tx() {
   echo "$h"
 }
 bal() { ZT wallet balance --wallet "$D/wallets/$1.wallet.json" | sed -n 's/^balance \([0-9]*\) zat.*/\1/p'; }
-ua() { "$BIN_DIR/zkf-testnet" wallet address --wallet "$D/wallets/$1.wallet.json"; }
+ua() { "$BIN_DIR/zbond-testnet" wallet address --wallet "$D/wallets/$1.wallet.json"; }
 rnd32() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
 expect_fail() { # expect_fail LABEL cmd... : the command must fail (a party refuses)
   local label="$1"; shift
@@ -72,7 +72,7 @@ ARB_ID="$(ZT escrow arbiter-key --out "$D/arbiter.escrow-id.json" | sed -n 's/^a
 echo "arbiter_id=$ARB_ID"
 
 step "2. fund the buyer from the zingo wallet (3 deals + fees)"
-"$HERE/pay.sh" "$(ua buyer)" "$((3 * AMOUNT + 1000000))" "$(printf 'zkf escrow buyer' | od -An -tx1 | tr -d ' \n')"
+"$HERE/pay.sh" "$(ua buyer)" "$((3 * AMOUNT + 1000000))" "$(printf 'zbond escrow buyer' | od -An -tx1 | tr -d ' \n')"
 mine 1
 echo "buyer $(bal buyer) zat, seller $(bal seller) zat"
 

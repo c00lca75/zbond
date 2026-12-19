@@ -1,0 +1,27 @@
+[package]
+name = "zbond-escrow-vectors"
+version = "0.1.0"
+description = "EP-1: детерминированный генератор и проверка тест-векторов (адапторные подписи RedPallas, FROST 2 из 2, оракул, сетка, log2_q16)"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "gen-vectors"
+path = "src/bin/gen-vectors.rs"
+
+[dependencies]
+zbond-escrow-adaptor = { path = "../zbond-escrow-adaptor" }
+zbond-escrow-grid = { path = "../zbond-escrow-grid" }
+pasta_curves = { version = "0.5", features = ["alloc"] }
+group = "0.13"
+ff = "0.13"
+blake2b_simd = "1"
+rand_core = "0.6"
+rand_chacha = "0.3"
+reddsa = { version = "0.5.1", features = ["frost"] }
+serde_json = { version = "1", features = ["preserve_order"] }

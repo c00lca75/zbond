@@ -16,7 +16,7 @@ Each deal has its own FROST 2-of-3 key. Any **two** of its three seats can spend
 | 3, the arbiter seat | **nobody as a whole until a dispute.** Its share is cut into pieces. Each validator holds one piece, encrypted to its own key. Any `t_seal` pieces rebuild the share |
 
 The forum chain has `n` validators. A block counts only with signatures from `need(n) = ⌈2n/3⌉` of them
-(`zkf-devnet/src/block.rs`: 2 of 3, 3 of 4, 43 of 64). The seat-3 threshold `t_seal` is likewise a majority of the
+(`zbond-devnet/src/block.rs`: 2 of 3, 3 of 4, 43 of 64). The seat-3 threshold `t_seal` is likewise a majority of the
 committee: 2 of 3 today.
 
 ### What follows from that
@@ -41,10 +41,10 @@ whole is the arbiter of last resort.
 
 - that operator together with any one deal party can take the money in that deal;
 - that operator can censor and delay any message on the forum chain;
-- the node process (`zkf-node`) holds every validator's block key and signs every certificate itself
-  (`zkf-devnet/src/node.rs`). There is no consensus protocol between machines yet. The validators' own escrow checks
+- the node process (`zbond-node`) holds every validator's block key and signs every certificate itself
+  (`zbond-devnet/src/node.rs`). There is no consensus protocol between machines yet. The validators' own escrow checks
   (acknowledging seals, voting the lottery block, releasing pieces) do run as separate processes, each from its own
-  replay of the chain (`deploy/web-testnet/zkf-validators.sh`);
+  replay of the chain (`deploy/web-testnet/zbond-validators.sh`);
 - the demo validator keys come from a seed kept on the server.
 
 In other words, **on the demo network the validator committee is one trusted party.** Use testnet coins, or on mainnet
@@ -53,13 +53,13 @@ only amounts you would trust that operator with.
 ### What already limits a dishonest majority (built and tested)
 
 - **Validators never hold a buyer or seller share.** Without a party, the committee cannot spend.
-- **Every client checks every spend.** Before it gives a signature share, each `zkfd` rebuilds the payout from its
+- **Every client checks every spend.** Before it gives a signature share, each ZBOND engine rebuilds the payout from its
   own state and its own lightwalletd scan: amounts, recipients, fee, the ruling's outcome, the consensus branch and the
   Halo 2 proof. A validator cannot get your signature on a transaction you did not agree to.
 - **Clients replay the chain themselves.** Each client checks certificates, signatures and the state transition. A
   node cannot forge acknowledgements, a lottery result or an assignment unless a signing majority signs it.
 - **Anchors in Zcash.** Every 200 forum blocks the block hash and state root go into a Zcash memo from the anchor
-  wallet (testnet). `zkf-verify` re-checks every memo against its own replay, so a history rewritten later shows up
+  wallet (testnet). `zbond-verify` re-checks every memo against its own replay, so a history rewritten later shows up
   as a mismatch.
 - **Margin on opening.** The chain opens a safe after `t_seal` acknowledgements, but the buyer's client deposits only
   after `t_seal + 1` (with 3 validators: all 3). One false acknowledgement therefore cannot leave the arbiter without
@@ -72,7 +72,7 @@ only amounts you would trust that operator with.
   the bytes.
 - **Censorship leaves a record.** A validator that accepts a message signs a receipt. If the message is not in a block
   within 20 blocks, the client posts a `CensorshipProof`, which forces the message in and records the fault against
-  that seat (`zkf-devnet/tests/censor.rs`).
+  that seat (`zbond-devnet/tests/censor.rs`).
 
 ### What would fix it, and is not built
 
@@ -114,14 +114,14 @@ Until independent validators exist, the sealed seat protects you from a dishones
 - **One arbiter today.** zbond.cc started with a single arbiter: the operator's own account, which also runs the
   validators. So the lottery has one name in it and the arbiter of any dispute is known in advance, and a dispute in
   a deal where the operator is a party has nobody to draw and waits. More arbiters join by the secret-ballot election
-  in the app. The rule allows a genesis with one arbiter (`MIN_ARBITERS = 1`, `zkf-gov-core/src/escrow.rs`).
+  in the app. The rule allows a genesis with one arbiter (`MIN_ARBITERS = 1`, `zbond-gov-core/src/escrow.rs`).
 - **A stalled forum chain freezes a dispute.** The two parties can always pay out together without the chain. A
   dispute needs the chain for the draw and the release of pieces. Zcash has no time lock for shielded spends, so there
   is no automatic refund.
 - **Named-arbiter mode.** Without a forum chain (`SEALED=0` in the tests) the arbiter both parties name holds its seat
   share from the start, as in a usual 2-of-3 escrow. That arbiter plus one party can then move the money at any time.
 - **Pre-release Zcash libraries.** The stack is librustzcash on NU8 pre-releases (`forum/Cargo.toml` `[patch]`,
-  `forum/vendor/zkf-zcash-tx`). FROST spends in the Ironwood pool and ZIP 312 have not been audited.
+  `forum/vendor/zbond-zcash-tx`). FROST spends in the Ironwood pool and ZIP 312 have not been audited.
 
 ## 3. The web app
 
@@ -134,10 +134,10 @@ Until independent validators exist, the sealed seat protects you from a dishones
   over the dialog, so compare the check words.
 - **Whoever serves the page serves its code.** A hostile server could serve a different build. The app shows its build
   hash, and `forum/web/verify-release.sh <site>` checks a deployed site file by file against a commit.
-- **The gateway** (`zkf-webgate`) cannot read chats, forge messages or move money: blobs are named by their BLAKE3 hash
+- **The gateway** (`zbond-webgate`) cannot read chats, forge messages or move money: blobs are named by their BLAKE3 hash
   and signed. It **can** drop or delay traffic, see your IP and the times you write, and claim a deposit that is not on
   chain. Against the last one, a seller can require a second, independent gateway to confirm it. Against IP tracking,
-  use Tor (`zkfd --tor`) or a gateway behind an onion address.
+  use Tor (`zbondd --tor`) or a gateway behind an onion address.
 - **Flooding.** Anyone may write to the relay. What they can write is a blob in the relay's blob folder `b/`, kept for
   good only under its own hash (clients drop junk that verifies), apart from staging files that are not listed. Nothing
   outside `b/` is served, made, replaced or removed through the gateway (А-111). There are per-address limits (120 files
@@ -151,7 +151,7 @@ Until independent validators exist, the sealed seat protects you from a dishones
 - **Deals and stakes are refused on mainnet today.** The forum chain on zbond.cc watches the testnet: its validators
   could never sign a mainnet payout. The app says so instead of taking a deposit it could not release.
 - **When a mainnet forum chain exists**, a mainnet deal is capped at 0.1 ZEC (amount plus the seller's guarantee). Both
-  parties check the cap in the deal invite (`zkf-deal-chat`, `MAINNET_DEAL_CAP_ZAT`).
+  parties check the cap in the deal invite (`zbond-deal-chat`, `MAINNET_DEAL_CAP_ZAT`).
 - **We have not run a deal with real ZEC.**
 
 ## 5. Cryptography in use
@@ -164,7 +164,7 @@ Until independent validators exist, the sealed seat protects you from a dishones
 | Hashing | BLAKE3, BLAKE2b (Zcash), each domain-separated |
 | Escrow key | FROST over RedPallas (Zcash Orchard/Ironwood), two-dealer DKG |
 | Seat-3 sealing | pieces encrypted to each validator's key, rotated each epoch |
-| Ballots | exponential ElGamal plus zero-knowledge proofs; reputation proofs with a STARK (`zkf-zkrep`) |
+| Ballots | exponential ElGamal plus zero-knowledge proofs; reputation proofs with a STARK (`zbond-zkrep`) |
 | Keys at rest (browser) | Argon2id → AES-256-GCM under the password; a passkey (WebAuthn) approves each action |
 
 What Zcash itself imposes (RedPallas, note encryption, ECDSA in P2SH stakes) is not post-quantum. No user plaintext is

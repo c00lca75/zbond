@@ -1,6 +1,6 @@
-// The trusted window of the web version (D-88, docs/architecture/55-web-only-client.md §2): the zkfd console. It shows
-// what zkfd prints (stderr) and sends console lines (`y <id>`, `n <id>`, `pair`), as the terminal of the native zkfd.
-// Text only (textContent); no framework; the app page has no access to what is typed here except through zkfd itself.
+// The trusted window of the web version (D-88, docs/architecture/55-web-only-client.md §2): the ZBOND console. It shows
+// what ZBOND prints (stderr) and sends console lines (`y <id>`, `n <id>`, `pair`), as the terminal of the native ZBOND.
+// Text only (textContent); no framework; the app page has no access to what is typed here except through ZBOND itself.
 
 import * as pk from './passkey.js';
 
@@ -11,7 +11,7 @@ const EMBED = window.parent !== window;
 // D-101: opened as a popup; the gateway's COOP header already cut the opener off, this covers other servers
 if (window.opener) try { window.opener = null; } catch (_) {}
 if (EMBED) document.documentElement.classList.add('embed');
-function need(v, setup) { if (EMBED) window.parent.postMessage({ t: 'zkf-trusted', need: !!v, setup: !!setup }, location.origin); }
+function need(v, setup) { if (EMBED) window.parent.postMessage({ t: 'zbond-trusted', need: !!v, setup: !!setup }, location.origin); }
 // A page served over plain http from another address is not a secure context: the browser hides WebCrypto and passkeys,
 // and "Create account" would fail with a bare TypeError. Say what to do instead, and stop here.
 if (!window.isSecureContext || !globalThis.crypto || !crypto.subtle) {
@@ -35,27 +35,27 @@ if (!EMBED && location.hash !== '#w' && location.hash !== '#restore' && !PHONE) 
 let hasPasskey = false;   // the unlocked account has a passkey: approvals, seed and pairing are signed with it
 // Trusted Types (require-trusted-types-for 'script'): one policy, which admits exactly the engine script.
 const ttPolicy = globalThis.trustedTypes
-  ? trustedTypes.createPolicy('zkfd-worker', { createScriptURL: (u) => { if (u !== './engine.js') throw new Error('engine URL only'); return u; } })
+  ? trustedTypes.createPolicy('zbondd-worker', { createScriptURL: (u) => { if (u !== './engine.js') throw new Error('engine URL only'); return u; } })
   : { createScriptURL: (u) => u };
 const ENGINE = ttPolicy.createScriptURL('./engine.js');
 // No SharedWorker (Android Chrome): the app page runs the engine in a dedicated Worker and hands this frame its own
 // MessagePort to it (the page is trusted in that mode anyway: role 'both'). Messages wait until the port arrives.
 let port;
-if (typeof SharedWorker === 'function') port = new SharedWorker(ENGINE, { type: 'module', name: 'zkfd@__ZKF_BUILD__' }).port;   // same name as the app page's
+if (typeof SharedWorker === 'function') port = new SharedWorker(ENGINE, { type: 'module', name: 'zbondd@__ZBOND_BUILD__' }).port;   // same name as the app page's
 else {
   const queue = []; let real = null;
   port = { postMessage: (m) => (real ? real.postMessage(m) : queue.push(m)), start() {}, onmessage: null };
   window.addEventListener('message', (e) => {
-    if (real || e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.t !== 'zkf-port' || !e.ports[0]) return;
+    if (real || e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.t !== 'zbond-port' || !e.ports[0]) return;
     real = e.ports[0]; real.onmessage = (x) => port.onmessage && port.onmessage(x); real.start();
     for (const m of queue.splice(0)) real.postMessage(m);
   });
-  if (EMBED) window.parent.postMessage({ t: 'zkf-trusted', wantPort: true }, location.origin);
+  if (EMBED) window.parent.postMessage({ t: 'zbond-trusted', wantPort: true }, location.origin);
 }
 let seq = 0;
 const waiting = new Map();
 const open = new Map();   // pending confirmations seen in the log: id → {fp, zat, lines}
-// The first line of zkfd's CONFIRM block, in plain words (the full block stays under "Details").
+// The first line of ZBOND's CONFIRM block, in plain words (the full block stays under "Details").
 const TITLES = [
   [/^START A DEAL/, 'Start a deal'], [/^ACCEPT A DEAL INVITATION/, 'Open a private chat'],
   [/^ACCEPT DEAL TERMS/, 'Accept the price'], [/^PROPOSE DEAL TERMS/, 'Propose a price'],
@@ -121,15 +121,15 @@ function addLine(line) {
   if (c) { open.set(c[1], { fp: c[2], zat: 0, lines: [] }); inConfirm = c[1]; drawConfirms(); }
   else if (inConfirm) {
     if (open.has(inConfirm) && !/^└──/.test(line)) { open.get(inConfirm).lines.push(line); drawConfirms(); }
-    const a = /^\s+amount\s+[\d.]+ ZEC \((\d+) zat/.exec(line);   // the amount line of zkfd's money confirmations
+    const a = /^\s+amount\s+[\d.]+ ZEC \((\d+) zat/.exec(line);   // the amount line of ZBOND's money confirmations
     if (a && open.has(inConfirm)) { open.get(inConfirm).zat = Number(a[1]); drawConfirms(); }
     if (/^└──/.test(line)) inConfirm = null;
   }
-  const done = /^#(\d+): (?:done|FAILED|declined|expired|already|no such)/.exec(line);   // zkfd's confirm() answers
+  const done = /^#(\d+): (?:done|FAILED|declined|expired|already|no such)/.exec(line);   // ZBOND's confirm() answers
   if (done && open.has(done[1])) { open.delete(done[1]); drawConfirms(); }
 }
 
-/** One plain sentence: what happens if I approve, and whether money moves. Built from zkfd's own block. */
+/** One plain sentence: what happens if I approve, and whether money moves. Built from ZBOND's own block. */
 function summary(first, rest) {
   const f = {};
   for (const l of rest) { const m = /^\s+([a-z][a-z ]*?)\s{2,}(.+)$/i.exec(l); if (m && !(m[1] in f)) f[m[1].trim()] = m[2].trim(); }
@@ -138,7 +138,7 @@ function summary(first, rest) {
   const nick = (rest.map((l) => /^\s+nick\s+(@\S+)/.exec(l)).find(Boolean) || [])[1] || 'this';
   // the payout lines of a signing block: "payout  0.9999 ZEC (99990000 zat) → the buyer"
   const pays = rest.map((l) => /^\s+payout\s+([\d.]+ ZEC) \(\d+ zat\) → the (buyer|seller)/.exec(l)).filter(Boolean).map((m) => ({ amt: m[1], to: m[2] }));
-  // names from the block's own "buyer  @alice" lines (zkfd's verified directory names), else the role
+  // names from the block's own "buyer  @alice" lines (ZBOND's verified directory names), else the role
   const nm = (role) => (/^@\w+(~[0-9a-f]+)?$/.test(f[role] || '') ? `${f[role]} (${role})` : `the ${role}`);
   const paysText = pays.map((p) => `${p.amt} to ${nm(p.to)}`).join(' and ');
   const feeZat = (/fee (\d+) zat/.exec(rest.find((l) => /^\s+total\s/.test(l)) || '') || [])[1];
@@ -196,7 +196,7 @@ function summary(first, rest) {
     return `Let ${to}, the arbiter of your safe, read your whole deal chat (every message, signed by both of you), so the decision rests on what was really said. Once shown, you can’t take it back. No money moves now; ${to} decides who gets the money in the safe.`;
   }
   if (/TRANSCRIPT ANCHOR/.test(first)) {
-    // the counts come from the CONFIRM block zkfd prints for exactly what is signed
+    // the counts come from the CONFIRM block ZBOND prints for exactly what is signed
     const m = /buyer msgs (\d+), seller msgs (\d+)/.exec(rest.join('\n'));
     const cnt = m ? ` (${m[1]} messages from the buyer, ${m[2]} from the seller)` : '';
     const tail = 'Together your two signatures prove this deal and its chat happened. It shows how many messages there were, never what was written. No money moves.';
@@ -216,12 +216,12 @@ function summary(first, rest) {
 
 // The wait while the account opens: each step with a live timer, then how long it took.
 const STEPS = {
-  load: ['Loading the engine', 'zkfd compiled to WebAssembly'],
+  load: ['Loading the engine', 'ZBOND compiled to WebAssembly'],
   kdf: ['Deriving your key from the password', 'Argon2id, memory-hard: slow on purpose, so guessing is slow too'],
   decrypt: ['Decrypting your account', 'AES-256-GCM over your keys, chats and wallet'],
   keys: ['Making your keys', 'ML-KEM-1024 + X25519, ML-DSA-87 + Ed25519 and a Zcash wallet'],
   save: ['Encrypting and saving', 'AES-256-GCM, kept in this browser only'],
-  start: ['Starting zkfd', 'your own node: chats, the safe, the forum chain'],
+  start: ['Starting ZBOND', 'your own node: chats, the safe, the forum chain'],
 };
 let progT0 = 0, progTimer = 0;
 const progRows = new Map();
@@ -262,7 +262,7 @@ function drawConfirms() {
     if (zat > WEB_WALLET_SOFT_CAP_ZAT) {
       d.classList.add('big');
       d.append(el('p', 'warn', `${zat / 1e8} ZEC is above the web soft cap of ${WEB_WALLET_SOFT_CAP_ZAT / 1e8} ZEC. `
-        + 'For large amounts use the native zkfd: in the browser a script on this site could approve in your place.'));
+        + 'For large amounts use the native ZBOND: in the browser a script on this site could approve in your place.'));
     }
     const y = el('button', 'big', 'Approve'); y.type = 'button';
     const n = el('button', 'ghost', 'Decline'); n.type = 'button';
@@ -279,8 +279,8 @@ async function run(line) {
   try {
     if (purpose) await pk.withPasskey(send, hasPasskey, purpose, { t: 'console', line });
     else await send({ t: 'console', line });
-    // sent: zkfd answers "#id: done/declined/…" and addLine drops the card then. On an error (passkey prompt
-    // cancelled, worker error) the card stays, since zkfd is still waiting for a decision on #id.
+    // sent: ZBOND answers "#id: done/declined/…" and addLine drops the card then. On an error (passkey prompt
+    // cancelled, worker error) the card stays, since ZBOND is still waiting for a decision on #id.
     const m = /^[yn] (\d+)$/.exec(line.trim()); if (m) { open.delete(m[1]); drawConfirms(); }
   } catch (e) { addLine('error: ' + e.message + ' (the request is still waiting: press Approve or Decline again)'); }
 }
@@ -322,7 +322,7 @@ function showSetup(st) {
     if (create && !$('pk').checked && !(await ask('Without a passkey, a script running on this site could approve payments and read the recovery key.'))) return;
     if (create && $('pw').value.length < 10) { $('err').textContent = 'Use at least 10 characters.'; return; }
     if (create && $('pw').value !== $('pw2').value) { $('err').textContent = 'The two passwords are different.'; return; }
-    // a gateway without a forum node: start zkfd without --node (Network pages say so, instead of «Connecting»)
+    // a gateway without a forum node: start ZBOND without --node (Network pages say so, instead of «Connecting»)
     const cfg2 = { gate, network: $('net').value, ...(check ? { check } : {}), ...(hint.node === false ? { node: false } : {}) };
     $('busy').hidden = false; $('go').disabled = true; progStart(create);
     try {
@@ -355,12 +355,9 @@ function ask(text) {
   });
 }
 
-let seedTimer = 0;
 function shownSeed(r) {
   seedHex = r.hex; $('seedhex').textContent = r.hex.match(/.{1,4}/g).join(' '); $('seedask').hidden = true;
   $('backupcard').hidden = false; syncIdle();
-  clearTimeout(seedTimer);
-  seedTimer = setTimeout(() => { $('seedhex').textContent = ''; seedHex = ''; $('backupcard').hidden = true; syncIdle(); }, 120000);
 }
 
 function showConsole(fresh, pw) {
@@ -378,12 +375,17 @@ function showConsole(fresh, pw) {
       $('seedhex').textContent = ''; $('seedask').hidden = false; $('backupcard').hidden = false; syncIdle(); $('seedpw').focus();
     } catch (e) { addLine('error: ' + e.message); }
   };
-  $('hide').onclick = () => { $('seedhex').textContent = ''; seedHex = ''; $('seedask').hidden = true; $('backupcard').hidden = true; syncIdle(); };
+  // The key stays until the person says it is saved: losing it loses the account and its money, so hiding it is
+  // confirmed, and there is no timer that can hide it while it is being written down.
+  $('hide').onclick = async () => {
+    if (seedHex && !(await ask('Is the recovery key saved somewhere safe? Without it this account and the money in it cannot be recovered: not on another device, and not after this browser’s data is cleared.'))) return;
+    $('seedhex').textContent = ''; seedHex = ''; $('seedask').hidden = true; $('backupcard').hidden = true; syncIdle();
+  };
   $('seedcopy').onclick = async () => { try { await navigator.clipboard.writeText(seedHex); $('seedcopy').textContent = 'Copied'; } catch (e) { addLine('error: ' + e.message); } };
   $('seeddl').onclick = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['ZKF recovery key (keep it secret):\n' + seedHex + '\n'], { type: 'text/plain' }));
-    a.download = 'zkf-recovery-key.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    a.href = URL.createObjectURL(new Blob(['ZBOND recovery key (keep it secret):\n' + seedHex + '\n'], { type: 'text/plain' }));
+    a.download = 'zbond-recovery-key.txt'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
   drawConfirms();
   // How often to ask: every step, or only payments, rulings and disclosures (set here, never by the app page)
@@ -442,11 +444,11 @@ function restoreForm() {
   $('setup-lead').textContent = 'Paste the 64-character recovery key of your account, then choose a password for this device.';
 }
 window.addEventListener('message', (e) => {
-  if (e.origin === location.origin && e.source === window.parent && e.data && e.data.t === 'zkf-net') {
+  if (e.origin === location.origin && e.source === window.parent && e.data && e.data.t === 'zbond-net') {
     if (!$('console').hidden) { $('netcard').open = true; $('netcard').scrollIntoView({ block: 'center' }); need(true); }
     return;
   }
-  if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.t !== 'zkf-restore') return;
+  if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.t !== 'zbond-restore') return;
   if (!$('setup').hidden && $('go').textContent === 'Create account') restoreForm(); else askForget();
 });
 (async () => {

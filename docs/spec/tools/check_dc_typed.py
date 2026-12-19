@@ -2,7 +2,7 @@
 """Independent check of DC-1 v0.2 vectors (§9 Terms / AcceptTerms, §11 profile digest) with the Python standard library.
 
 Rebuilds the canonical CBOR from the fields and recomputes the BLAKE2b hashes; signatures (ML-DSA-87) and the BLAKE3-based
-card_id are checked by the Rust test `zkf-deal-chat/tests/typed_vectors.rs`.
+card_id are checked by the Rust test `zbond-deal-chat/tests/typed_vectors.rs`.
 Usage: python3 check_dc_typed.py [path to dc-typed.json]
 """
 import json

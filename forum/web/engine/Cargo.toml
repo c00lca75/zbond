@@ -1,8 +1,8 @@
 [package]
-name = "zkfd-web"
+name = "zbondd-web"
 version = "0.1.0"
 edition = "2021"
-description = "Web version of zkfd (D-88): the same zkfd daemon compiled to wasm32-wasip1, run in a browser Worker"
+description = "Web version of zbondd (D-88): the same zbondd daemon compiled to wasm32-wasip1, run in a browser Worker"
 license = "MIT"
 
 [lib]
@@ -10,8 +10,8 @@ crate-type = ["cdylib"]
 path = "src/lib.rs"
 
 [dependencies]
-zkfd = { path = "../../crates/zkfd", features = ["zcash"] }
-zkf-chat = { path = "../../crates/zkf-chat" }
+zbondd = { path = "../../crates/zbondd", features = ["zcash"] }
+zbond-chat = { path = "../../crates/zbond-chat" }
 serde_json = "1"
 hex = "0.4"
 # Key of the encrypted home in the browser (`55` §2.2): Argon2id(password, salt) → AES-256-GCM key (WebCrypto).

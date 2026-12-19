@@ -3,16 +3,16 @@
 # Idempotent: running services are reused, chain data and the wallet are kept.
 #
 # Usage: up.sh [DATA_DIR] [MIN_HEIGHT]
-#   DATA_DIR    default $ZKF_REGTEST_DATA or ${TMPDIR:-/tmp}/zkf-regtest
+#   DATA_DIR    default $ZBOND_REGTEST_DATA or ${TMPDIR:-/tmp}/zbond-regtest
 #   MIN_HEIGHT  mine up to this height (default 110 = coinbase maturity 100 + margin)
-# Env: ZKF_REGTEST_BIN (dir with zebrad, lightwalletd, zingo-cli), ports: see env.sh.
-#      ZKF_REGTEST_WALLET=0 skips the wallet; coinbase then goes to
-#      ZKF_REGTEST_MINER_ADDRESS (default: Zebra's built-in regtest UA).
+# Env: ZBOND_REGTEST_BIN (dir with zebrad, lightwalletd, zingo-cli), ports: see env.sh.
+#      ZBOND_REGTEST_WALLET=0 skips the wallet; coinbase then goes to
+#      ZBOND_REGTEST_MINER_ADDRESS (default: Zebra's built-in regtest UA).
 set -euo pipefail
-[ $# -ge 1 ] && export ZKF_REGTEST_DATA="$1"
+[ $# -ge 1 ] && export ZBOND_REGTEST_DATA="$1"
 . "$(dirname "$0")/env.sh"
 MIN_HEIGHT="${2:-110}"
-D="$ZKF_REGTEST_DATA"
+D="$ZBOND_REGTEST_DATA"
 mkdir -p "$D"/{zebra-state,lwd,wallet,logs}
 
 ZEBRAD="$(bin zebrad)"
@@ -26,7 +26,7 @@ wait_for() { # wait_for <seconds> <description> <command...>
 }
 
 miner_address() {
-  if [ -n "${ZKF_REGTEST_MINER_ADDRESS:-}" ]; then echo "$ZKF_REGTEST_MINER_ADDRESS"
+  if [ -n "${ZBOND_REGTEST_MINER_ADDRESS:-}" ]; then echo "$ZBOND_REGTEST_MINER_ADDRESS"
   elif [ -s "$D/wallet_ua" ]; then cat "$D/wallet_ua"
   else echo "$ZEBRA_DEFAULT_UA"; fi
 }
@@ -68,7 +68,7 @@ LWD_FLAGS=(
   --grpc-bind-addr "127.0.0.1:$LWD_GRPC_PORT"
   --http-bind-addr "127.0.0.1:$LWD_HTTP_PORT"
   --rpchost 127.0.0.1 --rpcport "$ZEBRA_RPC_PORT"
-  --rpcuser zkf --rpcpassword zkf
+  --rpcuser zbond --rpcpassword zbond
   --data-dir "$D/lwd"
   --log-file "$D/logs/lightwalletd.log"
   --log-level 4
@@ -88,11 +88,11 @@ else
 fi
 
 # --- wallet ----------------------------------------------------------------
-if [ "${ZKF_REGTEST_WALLET:-1}" = 1 ] && bin zingo-cli >/dev/null 2>&1; then
+if [ "${ZBOND_REGTEST_WALLET:-1}" = 1 ] && bin zingo-cli >/dev/null 2>&1; then
   if [ ! -f "$D/wallet/zingo-wallet.dat" ]; then
     # Created online with --waitsync: zingo stores "shutdown sync on completion"
     # in the wallet, and later --waitsync calls only return if it is set.
-    ZINGO_SEED="$ZKF_REGTEST_SEED" zingo --birthday 1 --waitsync addresses \
+    ZINGO_SEED="$ZBOND_REGTEST_SEED" zingo --birthday 1 --waitsync addresses \
       > "$D/logs/wallet-create.log" 2>&1 || { cat "$D/logs/wallet-create.log" >&2; exit 1; }
     zingo --nosync settings min_confirmations 1 >> "$D/logs/wallet-create.log" 2>&1
   fi

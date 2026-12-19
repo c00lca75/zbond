@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # А-76: a home gateway reaches its upstream through a SOCKS5 proxy (Tor), by name: the public gateway never sees
 # the user's IP and the name is never looked up locally. A stub proxy maps every name to 127.0.0.1.
-#   web/tests/proxy.sh [path/to/zkf-webgate] [path/to/zkf-chat]   (run from forum/; prints PROXY OK)
+#   web/tests/proxy.sh [path/to/zbond-webgate] [path/to/zbond-chat]   (run from forum/; prints PROXY OK)
 set -euo pipefail
-GATE="${1:-target/debug/zkf-webgate}"; CHAT="${2:-target/debug/zkf-chat}"; D="$(mktemp -d)"; mkdir -p "$D/a" "$D/b"
+GATE="${1:-target/debug/zbond-webgate}"; CHAT="${2:-target/debug/zbond-chat}"; D="$(mktemp -d)"; mkdir -p "$D/a" "$D/b"
 here="$(cd "$(dirname "$0")" && pwd)"
 P=$((20000 + RANDOM % 20000)); A=$((P + 1)); B=$((P + 2))
 python3 -I "$here/socks5-stub.py" $P "$D/socks.log" & SP=$!
