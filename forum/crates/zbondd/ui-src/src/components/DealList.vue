@@ -1,6 +1,6 @@
 <!-- Deal list (left pane of Chats). -->
 <script setup>
-import { st, select, unreadOf } from '../store.js';
+import { st, select, unreadOf, go, refresh } from '../store.js';
 import { computed } from 'vue';
 import { personName, fmtWhen, escLabel, hiddenLink, outcomeDone, roleOf, caseTitle, peerLabel } from '../util.js';
 import Icon from './Icon.vue';
@@ -61,6 +61,12 @@ function unread(d) { return unreadOf(d); }
 <template>
   <ul id="deals" class="deal-list" aria-label="Deal list">
     <template v-if="!st.dealsLoaded"><li v-for="i in 4" :key="i" class="skeleton sk-row"></li></template>
+    <li v-else-if="st.dealsError" class="list-empty" role="alert">
+      <Icon name="warn" />
+      <p>Could not load your deals.</p>
+      <span class="hint">{{ st.dealsError }}</span>
+      <Btn cls="btn btn-sm" label="Retry" @click="refresh" />
+    </li>
     <li v-else-if="!shown.length" class="list-empty">
       <Icon name="deals" />
       <p>No deals yet.</p>

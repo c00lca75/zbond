@@ -30,7 +30,7 @@ const ident = (n, one, many) => n + ' ' + (n === 1 ? one : many);
       </div>
       <div id="search-out" class="search-out" aria-live="polite">
         <template v-if="s.loading && !s.data"><div v-for="i in 3" :key="i" class="skeleton sk-card"></div></template>
-        <div v-else-if="s.data && s.data.error" class="alert"><Icon name="warn" /><span>{{ s.data.error }}</span></div>
+        <div v-else-if="s.data && s.data.error" class="alert" role="alert"><Icon name="warn" /><span>{{ s.data.error }}</span><Btn cls="btn btn-sm" label="Retry" @click="runSearch(s.q)" /></div>
         <template v-else-if="s.data">
           <div class="res-meta">
             <span class="tnum">{{ ident(s.data.results.length, 'verified result', 'verified results') }}</span><span class="sep"></span>
@@ -38,8 +38,10 @@ const ident = (n, one, many) => n + ' ' + (n === 1 ? one : many);
             <span class="tnum">{{ s.data.total_records }} records checked</span>
           </div>
           <div v-if="!s.data.results.length && !s.data.invalid.length" class="search-empty">
-            <Icon name="search" /><strong>No one found</strong>
+            <Icon name="search" />
+            <strong>{{ s.data.query ? 'Nothing found for “' + s.data.query + '”' : 'No one found' }}</strong>
             <span>{{ s.data.query && /^[0-9a-f]{1,7}$/.test(s.data.query) ? 'ID search needs at least 8 hex characters.' : 'Usernames are lowercase letters, digits and _. Ask your counterparty for their ID.' }}</span>
+            <Btn cls="btn btn-sm" label="Search again" @click="runSearch(s.q)" />
           </div>
           <article v-for="x in s.data.results" :key="x.id" :class="{ res: true, conflict: x.conflict.length }">
             <Avatar :text="x.nick" :cls="x.me ? 'av-inv' : ''" />

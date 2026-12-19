@@ -25,7 +25,7 @@ const groups = computed(() => {
   const raw = q.value.trim();
   const lq = raw.toLowerCase().replace(/^@/, '');
   const out = [...searchGroups(raw)];
-  if (gs.dir && gs.dirQ === lq) {
+  if (gs.dir && gs.dirQ === lq && !gs.dir.error) {
     const items = gs.dir.results.slice(0, 6).map((x) => ({
       run: () => { location.hash = '#/search?q=' + encodeURIComponent(x.nick); },
       glyph: { kind: 'avatar', text: x.nick }, title: '@' + x.nick + (x.conflict.length ? ' · nick conflict' : ''),
@@ -56,6 +56,7 @@ const open = computed(() => focused.value && !!q.value.trim());
 const emptyText = computed(() => {
   const raw = q.value.trim();
   const lq = raw.toLowerCase().replace(/^@/, '');
+  if (gs.dir && gs.dirQ === lq && gs.dir.error) return 'Search failed: ' + gs.dir.error;
   return gs.dirBusy || gs.dirQ !== lq ? 'Searching…' : 'No matches for “' + raw + '”. Try a nick, a hex ID prefix (6+), a proposal, a block height or hash.';
 });
 
@@ -77,7 +78,7 @@ function onInput() {
   lookupBlocks(q.value);
   clearTimeout(timer);
   const lq = q.value.trim().toLowerCase().replace(/^@/, '');
-  if (!lq || lq === gs.dirQ) return;
+  if (!lq || (lq === gs.dirQ && !(gs.dir && gs.dir.error))) return;
   const my = ++gs.seq;
   gs.dirBusy = true;
   timer = setTimeout(async () => {
@@ -88,7 +89,7 @@ function onInput() {
       gs.dirQ = lq;
     } catch (e) {
       if (my !== gs.seq) return;
-      gs.dir = { results: [] };
+      gs.dir = { error: e.message, results: [] };
       gs.dirQ = lq;
     }
     gs.dirBusy = false;

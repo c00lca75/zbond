@@ -3,9 +3,11 @@
      no inline styles, no browser storage. Templates are precompiled with static hoisting off (no HTML parsing at runtime). -->
 <script setup>
 import { onMounted, onBeforeUnmount } from 'vue';
-import { st, view, request } from './store.js';
+import { st, view, request, retrySync } from './store.js';
 import Rail from './components/Rail.vue';
 import TopBar from './components/TopBar.vue';
+import Icon from './components/Icon.vue';
+import Btn from './components/Btn.vue';
 import Onboarding from './views/Onboarding.vue';
 import NetView from './views/NetView.vue';
 import DealsView from './views/DealsView.vue';
@@ -44,6 +46,17 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', onKey); document
     <Onboarding v-if="!st.paired" />
     <main v-else id="app" class="app">
       <TopBar />
+      <!-- the first sync can take minutes and the engine's single thread blocks everything behind it: say so, never leave a skeleton alone -->
+      <div v-if="st.syncError" id="sync-note" class="withheld" role="alert">
+        <strong>Your chats did not sync.</strong>
+        <span>{{ st.syncError }}</span>
+        <span><Btn cls="btn btn-sm btn-primary" label="Retry" @click="retrySync" /></span>
+      </div>
+      <div v-else-if="st.syncing && (st.syncSec >= 2 || !st.syncDone)" id="sync-note" class="alert sync-note" role="status" aria-live="polite">
+        <Icon name="hourglass" cls="spin" />
+        <span>Syncing your chats — the first visit can take a few minutes.<span v-if="st.syncSec" class="tnum"> {{ st.syncSec }} s</span></span>
+        <Btn v-if="st.syncSec >= 60" cls="btn btn-sm" label="Retry" @click="retrySync" />
+      </div>
       <!-- А-99: the chain took my message (a validator signed a receipt) and keeps it out of its blocks -->
       <div v-if="st.withheld.length" id="withheld" class="withheld" role="alert">
         <strong>The forum chain is holding back {{ st.withheld.length === 1 ? st.withheld[0].what : st.withheld.length + ' of your records' }}.</strong>

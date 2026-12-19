@@ -89,14 +89,28 @@ async function chainDirect(query) {
   return j;
 }
 
-export async function api(method, path, body) {
+/** No answer in this long is an error the page can show: the engine is single-threaded and one slow call
+ *  (the first `/api/sync`) makes every other one wait behind it. `/api/sync` itself is given a longer budget. */
+export const TIMEOUT_MS = 45000;
+function timeoutError(ms) {
+  const s = ms >= 60000 ? Math.round(ms / 60000) + ' minutes' : Math.round(ms / 1000) + ' seconds';
+  return new Error('No answer from ZBOND after ' + s + '. Try again.');
+}
+
+export async function api(method, path, body, opts) {
   const [pth0, query0 = ''] = path.split('?');
   if (method === 'GET' && pth0 === '/api/chain' && token !== null) return chainDirect(query0);
   const p = connect();
   const [pth, query = ''] = path.split('?');
   const id = ++seq;
-  const resp = await new Promise((ok) => {
-    waiting.set(id, ok);
+  const ms = (opts && opts.timeout) || TIMEOUT_MS;
+  const resp = await new Promise((ok, fail) => {
+    const timer = setTimeout(() => {
+      // the engine never answered: forget this one so a late answer is not delivered twice
+      waiting.delete(id);
+      fail(timeoutError(ms));
+    }, ms);
+    waiting.set(id, (r) => { clearTimeout(timer); ok(r); });
     p.postMessage({ t: 'http', id, re: id, req: { method, path: pth, query, auth: token, body: body === undefined ? '' : JSON.stringify(body) } });
   });
   onReach(resp.status !== 503);

@@ -18,6 +18,7 @@ export const st = reactive({
   invites: [],            // /api/invitations — verified deal invitations (DC-1 §2.2a)
   deals: [],
   dealsLoaded: false,
+  dealsError: null,       // the deal list could not be read: say so and offer Retry instead of a skeleton
   current: null,          // selected deal id (hex)
   dstate: null,           // /api/state of the selected deal
   msgs: null,             // { deal, list } — /api/messages of the selected deal
@@ -25,7 +26,9 @@ export const st = reactive({
   viewChat: false,        // narrow screens: the chat is shown instead of the list
   pendings: [],
   pendingLoaded: false,
+  pendingError: null,
   prof: null,             // /api/profile
+  profError: null,
   search: { q: null, input: '', data: null, loading: false, seq: 0 },
   offline: false,
   seen: {},               // deal -> count of the other side's visible messages already shown (unread hint)
@@ -38,6 +41,13 @@ export const st = reactive({
   dialog: { deal: null, terms: null, present: null, arbitrate: null }, // open requests (watched by the dialog components)
   esc: null,              // /api/escrow of the selected deal (its main deal for an escrow link chat)
   wallet: null,           // /api/wallet (Zcash member wallet in the ZBOND home; read-only here)
+  walletError: null,
+  syncing: false,         // the long /api/sync is running right now
+  syncSec: 0,             // how long it has been running, for the visible progress line
+  syncStarted: 0,
+  syncDone: false,        // one sync finished: later ones are quiet unless they take a while
+  syncError: null,        // the last sync failed: show it with a Retry, never a skeleton
+  syncRetryAt: 0,         // do not hammer a stalled engine: automatic retry only after this time
 });
 
 // ------------------------------------------------------------------------------------------ routing (hash)
@@ -265,14 +275,46 @@ function clearSent(deal) {
 
 export async function loadPending() {
   const before = st.pendings.filter((x) => x.state === 'done').length;
-  st.pendings = await api('GET', '/api/pending');
+  try {
+    st.pendings = await api('GET', '/api/pending');
+    st.pendingError = null;
+    st.pendingLoaded = true;
+  } catch (e) {
+    if (!st.pendingLoaded) st.pendingError = e.message;
+  }
   syncSent();
   if (st.pendings.filter((x) => x.state === 'done').length !== before) { profDirty = true; again = true; }
-  st.pendingLoaded = true;
 }
 
 export async function loadProfile() {
-  st.prof = await api('GET', '/api/profile');
+  try {
+    st.prof = await api('GET', '/api/profile');
+    st.profError = null;
+  } catch (e) {
+    if (!st.prof) st.profError = e.message;
+  }
+}
+
+/** The Zcash member wallet; a failed read keeps `walletError` so Home can explain it and offer Retry. */
+export async function loadWallet() {
+  try {
+    st.wallet = await api('GET', '/api/wallet');
+    st.walletError = null;
+  } catch (e) {
+    if (!st.wallet) st.walletError = e.message;
+  }
+}
+
+/** Reads the deal list (kept on this device): its error is shown instead of a skeleton only before the first read. */
+async function loadDeals() {
+  try {
+    const deals = await api('GET', '/api/deals');
+    if (JSON.stringify(deals) !== JSON.stringify(st.deals)) st.deals = deals;
+    st.dealsLoaded = true;
+    st.dealsError = null;
+  } catch (e) {
+    if (!st.dealsLoaded) st.dealsError = e.message;
+  }
 }
 
 /** "Start deal" with someone from Search or the directory: the simple path on Home (one approval adds the deal, opens
@@ -299,7 +341,7 @@ export const escDeal = computed(() => {
 
 async function loadEscrow() {
   if (!escrowOn.value) { st.esc = null; st.wallet = null; return; }
-  st.wallet = await api('GET', '/api/wallet');
+  await loadWallet();
   const deal = escDeal.value;
   if (!deal) { st.esc = null; return; }
   let e;
@@ -354,14 +396,59 @@ let busy = false;
 let profDirty = false;   // an approval just finished: the name may have changed
 let again = false;
 let tick = 0;
+
+/** The first `/api/sync` after sign-in can take minutes and blocks the engine's single thread, so it gets a longer
+ *  budget than ordinary calls and a visible state: elapsed seconds while it runs, an error with Retry if it fails. */
+const SYNC_TIMEOUT = 300000;
+let syncTimer = null;
+function syncBegin() {
+  st.syncing = true;
+  st.syncStarted = Date.now();
+  st.syncSec = 0;
+  clearInterval(syncTimer);
+  syncTimer = setInterval(() => { if (st.syncing) st.syncSec = Math.round((Date.now() - st.syncStarted) / 1000); }, 1000);
+}
+function syncEnd(err) {
+  st.syncing = false;
+  clearInterval(syncTimer);
+  syncTimer = null;
+  if (err) {
+    st.syncError = err;
+    st.syncRetryAt = Date.now() + 60000;   // the engine may still be busy: do not call it again at once
+  } else {
+    st.syncDone = true;
+    st.syncError = null;
+    st.syncRetryAt = 0;
+  }
+}
+/** The person pressed Retry: clear the error and start a fresh refresh now. */
+export function retrySync() {
+  st.syncError = null;
+  st.syncRetryAt = 0;
+  st.syncSec = 0;
+  refresh();
+}
+
 export async function refresh() {
   if (!paired()) return;
   if (busy) { again = true; return; }
+  if (st.syncError && Date.now() < st.syncRetryAt) return;   // the Retry button (or the cooldown) decides
   busy = true;
   try {
-    // the deal list is on this device: show it before the sync, which can take a while right after sign-in
-    if (!st.dealsLoaded) { try { st.deals = await api('GET', '/api/deals'); st.dealsLoaded = true; } catch (e) { /* the sync below retries */ } }
-    const s = await api('POST', '/api/sync', {});
+    // Fast local reads first: the deal list, the name card and the wallet render while the long sync is still running.
+    if (!st.dealsLoaded) await loadDeals();
+    if (!st.prof) await loadProfile();
+    if (!st.wallet && escrowOn.value) await loadWallet();
+    // The chats: the first sync after sign-in can take minutes, and while it runs every other request waits behind it.
+    syncBegin();
+    let s;
+    try {
+      s = await api('POST', '/api/sync', {}, { timeout: SYNC_TIMEOUT });
+      syncEnd(null);
+    } catch (e) {
+      syncEnd(e.message);
+      throw e;
+    }
     for (const e of s.events || []) {
       const ev = EVENTS[e.type];
       // name the deal, so a notice seen on another page says which one
@@ -380,9 +467,7 @@ export async function refresh() {
       if (e.type === 'censored') notice('The forum chain is holding back ' + e.what + ': validator #' + e.seat + ' took it at block ' + e.taken_at + ', still not in a block at ' + e.now + '. Proof kept.', true, 15000);
       if (e.type === 'escrow_broadcast') notice('Sent to the Zcash network. It shows on chain within a few minutes.');
     }
-    const deals = await api('GET', '/api/deals');
-    if (JSON.stringify(deals) !== JSON.stringify(st.deals)) st.deals = deals;
-    st.dealsLoaded = true;
+    await loadDeals();
     if (st.current && !curDeal.value) st.current = null;
     if (!st.current && st.deals.length && !matchMedia('(max-width: 860px)').matches) st.current = st.deals[0].deal;
     // chats first: a new message shows as soon as the sync has it, not after the slower calls below (А-114)

@@ -28,7 +28,7 @@ async function toggleNotify() {
   if (!notifs.value && notifySupported() && Notification.permission === 'denied') notice('Your browser blocks notifications for this site: allow them in the site settings, then try again.', true);
   else notice(notifs.value ? 'Notifications on: you get one when someone writes to you.' : 'Notifications off.');
 }
-import { st, request, copy, notice } from '../store.js';
+import { st, request, copy, notice, loadProfile, loadWallet } from '../store.js';
 import { notifySupported, notifyOn, setNotify } from '../notify.js';
 import { fmtDate, short, personName } from '../util.js';
 import Icon from '../components/Icon.vue';
@@ -40,10 +40,11 @@ import QrCode from '../components/QrCode.vue';
 
 // My Zcash wallet (from the account seed): balance and the address to top it up
 const showAddr = ref(false);
-async function loadWallet() { try { st.wallet = await api('GET', '/api/wallet'); } catch (e) { /* escrow off */ } }
 onMounted(() => { notifs.value = notifyOn(); });
 onMounted(loadWallet);
 setInterval(() => { if (document.getElementById('profile-wallet')) loadWallet(); }, 15000);
+/** The name card could not be read: say so and offer another try instead of two empty skeletons. */
+async function retryProfile() { st.profError = null; await loadProfile(); }
 
 const nick = ref('');
 // send ZEC out of the in-app wallet (approved in the secure window, which shows the address and the amount again)
@@ -108,7 +109,11 @@ const others = (n) => n + ' other identit' + (n === 1 ? 'y' : 'ies');
         <p class="sub">Your name card that others find you by, and the deals you can prove to others.</p>
       </header>
       <div id="profile-out" class="profile-out">
-        <template v-if="!st.prof"><div v-for="i in 2" :key="i" class="skeleton sk-card"></div></template>
+        <template v-if="!st.prof">
+          <div v-if="st.profError" class="alert" role="alert"><Icon name="warn" /><span>Your profile did not load: {{ st.profError }}</span></div>
+          <div v-if="st.profError" class="inline-form"><Btn cls="btn btn-primary btn-sm" label="Retry" @click="retryProfile" /></div>
+          <div v-else v-for="i in 2" :key="i" class="skeleton sk-card"></div>
+        </template>
         <template v-else>
           <Card title="Directory profile" icon="user">
             <div class="prof-id">

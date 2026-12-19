@@ -11,28 +11,51 @@ export function paired() { return token !== null; }
 /** Called with a message when ZBOND answers 401 (restarted, or a newer pairing revoked this tab). */
 export function setHooks(h) { onRevoked = h.revoked; onReach = h.reach; }
 
-export async function api(method, path, body) {
+/** No answer in this long is an error the page can show: the engine is single-threaded and one slow call
+ *  (the first `/api/sync`) makes every other one wait behind it. `/api/sync` itself is given a longer budget. */
+export const TIMEOUT_MS = 45000;
+function timeoutError(ms) {
+  const s = ms >= 60000 ? Math.round(ms / 60000) + ' minutes' : Math.round(ms / 1000) + ' seconds';
+  return new Error('No answer from ZBOND after ' + s + '. Try again.');
+}
+
+export async function api(method, path, body, opts) {
+  const ms = (opts && opts.timeout) || TIMEOUT_MS;
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = setTimeout(() => { if (ctl) ctl.abort(); }, ms);
   const opt = { method, headers: {}, cache: 'no-store', credentials: 'omit', redirect: 'error' };
+  if (ctl) opt.signal = ctl.signal;
   if (token) opt.headers['Authorization'] = 'Bearer ' + token;
   if (body !== undefined) {
     opt.headers['Content-Type'] = 'application/json';
     opt.body = JSON.stringify(body);
   }
-  let r;
   try {
-    r = await fetch(path, opt);
-  } catch (e) {
-    onReach(false);
-    throw new Error('ZBOND is not reachable');
+    let r;
+    try {
+      r = await fetch(path, opt);
+    } catch (e) {
+      if (ctl && ctl.signal.aborted) throw timeoutError(ms);
+      onReach(false);
+      throw new Error('ZBOND is not reachable');
+    }
+    onReach(true);
+    let j;
+    try {
+      j = await r.json();
+    } catch (e) {
+      if (ctl && ctl.signal.aborted) throw timeoutError(ms);
+      j = { error: 'bad response' };
+    }
+    if (r.status === 401 && path !== '/api/pair') {
+      token = null;
+      onRevoked('This tab is no longer paired (ZBOND restarted, or a newer pairing revoked it). Type pair in the ZBOND window for a new link.');
+    }
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  } finally {
+    clearTimeout(timer);
   }
-  onReach(true);
-  const j = await r.json().catch(() => ({ error: 'bad response' }));
-  if (r.status === 401 && path !== '/api/pair') {
-    token = null;
-    onRevoked('This tab is no longer paired (ZBOND restarted, or a newer pairing revoked it). Type pair in the ZBOND window for a new link.');
-  }
-  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
-  return j;
 }
 
 /** Reads the one-time code from #pair=…, erases it from the address bar and history at once (FE-1 §3 p. 2), pairs.

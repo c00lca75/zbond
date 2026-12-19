@@ -7,7 +7,7 @@ const askNotify = ref(notifySupported() && Notification.permission === 'default'
 async function notifyYes() { askNotify.value = false; await setNotify(true); }
 function notifyNo() { askNotify.value = false; }
 import { ref, computed, watch, nextTick } from 'vue';
-import { st, request, copy, notice, select, go, escrowOn, refresh } from '../store.js';
+import { st, request, copy, notice, select, go, escrowOn, refresh, loadWallet } from '../store.js';
 import { api, faucetInfo, faucet } from '../api.js';
 import { personName, hiddenLink, dealStatus, caseTitle } from '../util.js';
 import Icon from '../components/Icon.vue';
@@ -50,16 +50,51 @@ const w = computed(() => st.wallet);
 
 const f = ref({ seller: '', what: '', price: '', days: 30 });
 const usdBox = ref(null);
+const sellerErr = ref('');
+const starting = ref(false);
+/** Start deal: check the seller before asking, and keep the form values if anything goes wrong.
+ *  A nick must be in the directory; a 64-hex ID is taken as given. */
 async function startDeal() {
-  const seller = f.value.seller.trim().replace(/^@/, '');
-  if (!seller) { notice('Who are you buying from? Type their name.', true); return; }
-  const body = /^[0-9a-f]{64}$/.test(seller) ? { peer: seller } : { nick: seller };
-  if (await request('/api/start', { ...body, title: f.value.what, amount: f.value.price.trim().replace(',', '.'), days: Math.min(365, Math.max(1, Math.round(Number(f.value.days) || 30))) })) {
-    f.value = { seller: '', what: '', price: '', days: 30 };
-    if (usdBox.value) usdBox.value.clear();
-    buying.value = false;
+  if (starting.value) return;
+  sellerErr.value = '';
+  const seller = f.value.seller.trim().replace(/^@/, '').toLowerCase();
+  if (!seller) { sellerErr.value = 'Who are you buying from? Type their name.'; return; }
+  const byId = /^[0-9a-f]{64}$/.test(seller);
+  if (!byId && !/^[a-z][a-z0-9_]{2,31}$/.test(seller)) {
+    sellerErr.value = 'A seller is a name like @anna (3–32 letters, digits or _), or a 64-character ID.';
+    return;
+  }
+  starting.value = true;
+  try {
+    if (!byId) {
+      let found;
+      try {
+        const r = await api('GET', '/api/search?q=' + encodeURIComponent(seller));
+        found = (r.results || []).some((x) => x.nick === seller);
+      } catch (e) {
+        sellerErr.value = 'Could not check the directory: ' + e.message;
+        return;
+      }
+      if (!found) {
+        sellerErr.value = 'No one with that name is in the directory. Check the spelling, or ask them for their ID.';
+        return;
+      }
+    }
+    const body = byId ? { peer: seller } : { nick: seller };
+    const r = await request('/api/start', { ...body, title: f.value.what, amount: f.value.price.trim().replace(',', '.'), days: Math.min(365, Math.max(1, Math.round(Number(f.value.days) || 30))) });
+    if (r) {
+      f.value = { seller: '', what: '', price: '', days: 30 };
+      if (usdBox.value) usdBox.value.clear();
+      buying.value = false;
+    } else {
+      sellerErr.value = 'The deal did not start. Check the name and your connection, then try again.';
+    }
+  } finally {
+    starting.value = false;
   }
 }
+function cancelDeal() { buying.value = false; sellerErr.value = ''; }
+async function retryWallet() { st.walletError = null; await loadWallet(); }
 // "Start deal" pressed in Search or on a member page: open the buy form here with that seller filled in
 watch(() => st.buyFrom, (b) => {
   if (!b) return;
@@ -167,8 +202,15 @@ function open(d) { select(d.deal); go('deals'); }
       <section v-if="escrowOn" id="home-money" class="card home-card">
         <div class="card-head"><Icon name="bank" /><h3>My money</h3></div>
         <div class="card-body">
-          <template v-if="!w"><div class="skeleton sk-line"></div></template>
-          <template v-else-if="!w.exists"><p class="hint">Setting up your wallet on this device…</p></template>
+          <template v-if="!w && st.walletError">
+            <div class="alert" role="alert"><Icon name="warn" /><span>Your wallet is created with your account, but it did not load: {{ st.walletError }}</span></div>
+            <Btn cls="btn btn-sm" label="Retry" @click="retryWallet" />
+          </template>
+          <template v-else-if="!w">
+            <p class="hint">Your wallet is created with your account. The address to receive test ZEC appears here as soon as it loads.</p>
+            <div class="skeleton sk-line"></div>
+          </template>
+          <template v-else-if="!w.exists"><p class="hint">Your wallet is created with your account. The address to receive test ZEC will appear here.</p></template>
           <template v-else>
             <div class="home-balance"><span id="home-bal" class="n">{{ w.balance != null ? w.balance : '…' }}</span><span class="u">ZEC</span></div>
             <p v-if="w.error" class="hint">Balance not available right now.</p>
@@ -208,7 +250,11 @@ function open(d) { select(d.deal); go('deals'); }
             <label>Delivered within<div class="input-affix"><input id="start-days" v-model="f.days" type="number" min="1" max="365" inputmode="numeric"><span class="affix">days</span></div></label>
           </div>
           <p class="hint">{{ st.info && st.info.node ? 'Next the seller accepts your price in a private chat. No arbiter is needed: if you two disagree, the forum network draws one by lot.' : 'Next the seller accepts your price in a private chat, and you pick an arbiter you both trust (they only step in if you disagree).' }}</p>
-          <Btn id="start-go" cls="btn btn-primary" label="Start deal" icon="handshake" @click="startDeal" />
+          <p v-if="sellerErr" class="alert" role="alert"><Icon name="warn" /><span>{{ sellerErr }}</span></p>
+          <div class="inline-form">
+            <Btn id="start-go" cls="btn btn-primary" :label="starting ? 'Starting…' : 'Start deal'" icon="handshake" :disabled="starting" @click="startDeal" />
+            <Btn v-if="buying || starting || sellerErr" cls="btn" label="Cancel" @click="cancelDeal" />
+          </div>
         </div>
       </section>
       <p v-if="deals.length && !buying" class="home-more"><Btn id="home-buy" cls="btn" label="Buy something new" icon="plus" @click="buying = true" /></p>

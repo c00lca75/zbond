@@ -44,7 +44,10 @@ const banner = computed(() => {
 const empty = computed(() => {
   const d = curDeal.value;
   if (!d) {
-    if (!st.dealsLoaded) return { glyph: 'hourglass', title: 'Loading deals…', text: WEB ? 'Your app is reading your chats on this device. The first time after sign-in this can take a minute.' : 'Talking to ZBOND on 127.0.0.1.', wait: true };
+    if (!st.dealsLoaded) {
+      if (st.dealsError) return { glyph: 'warn', title: 'Could not load your deals', text: st.dealsError, btn: 'retry' };
+      return { glyph: 'hourglass', title: 'Loading deals…', text: WEB ? 'Your app is reading your chats on this device. The first time after sign-in this can take a few minutes.' : 'Talking to ZBOND on 127.0.0.1.', wait: true };
+    }
     if (!st.deals.length) return { glyph: 'deals', title: 'No deals yet', text: 'Name the seller, what you buy and the price: the money waits in a safe until you get it. Or find someone in Search.', btn: 'new' };
     return { glyph: 'chat', title: 'Select a deal', text: 'Pick a conversation on the left.' };
   }
@@ -191,6 +194,7 @@ const escHint = computed(() => {
           <h3>{{ empty.title }}</h3>
           <p>{{ empty.text }}</p>
           <Btn v-if="empty.btn === 'new'" cls="btn btn-primary" label="New deal" icon="plus" @click="go('home')" />
+          <Btn v-else-if="empty.btn === 'retry'" cls="btn btn-primary" label="Retry" @click="refresh" />
           <Btn v-else-if="empty.btn === 'open'" cls="btn btn-primary" label="Open PQ session" icon="lock" @click="request('/api/open', { deal: curDeal.deal })" />
         </div>
       </div>
