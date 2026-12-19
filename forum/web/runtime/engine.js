@@ -162,6 +162,8 @@ function blocksHttp(head, answer) {
 }
 
 /** `zkf.http_call`: one synchronous XHR. Request/answer framing: crates/zkf-host/src/lib.rs. */
+/** Network requests of the API call in progress: [what, ms] (timing of slow calls only). */
+let netLog = null;
 function hostHttp(b) {
   const v = new DataView(b.buffer); const hl = v.getUint32(0);
   const head = JSON.parse(dec.decode(b.subarray(4, 4 + hl))); const body = b.subarray(4 + hl);
@@ -183,6 +185,7 @@ function hostHttp(b) {
       if (h && Date.now() - h.t < ttl) return h.out;
     }
   }
+  const tn = performance.now();
   try {
     const x = new XMLHttpRequest();
     x.open(head.method, head.url, false);
@@ -194,6 +197,7 @@ function hostHttp(b) {
     });
     if (x.status === 0) return answer(0, [], enc.encode('no answer (network, CORS or timeout)'));
     const got = new Uint8Array(x.response || new ArrayBuffer(0));
+    if (netLog) { let k = head.url; try { const u = new URL(head.url); k = u.pathname.replace(/[0-9a-f]{16,}/g, '…'); } catch (_) { /* */ } netLog.push([head.method + ' ' + k, performance.now() - tn]); }
     if (cached && x.status === 200) cached.keep(got);
     const out = answer(x.status, headers, got);
     // keep only answers worth reusing: not a block list that has blocks in it (those go to the block cache)
@@ -470,9 +474,18 @@ async function onMessage(p, m) {
         if (!isApp(p)) throw new Error('not an app port');
         if (!started) return reply({ t: 'http', id: m.id, resp: { status: 423, content_type: 'application/json', body: '{"error":"locked: unlock zkfd in the trusted window"}' } });
         const t0 = performance.now();
+        netLog = [];
         const resp = callJson('zkf_http', JSON.stringify(m.req));
         const ms = performance.now() - t0;
-        if (ms > 400) say('zkfd-web: slow ' + m.req.method + ' ' + m.req.path + ' ' + Math.round(ms) + ' ms');
+        // where a slow call spent its time: the network requests it made (by host+path) and the rest (zkfd itself)
+        if (ms > 400) {
+          const by = {};
+          let net = 0;
+          for (const [k, d] of netLog) { net += d; const e = by[k] || (by[k] = [0, 0]); e[0]++; e[1] += d; }
+          const top = Object.entries(by).sort((x, y) => y[1][1] - x[1][1]).slice(0, 4).map(([k, [n, d]]) => k + ' ×' + n + ' ' + Math.round(d) + 'ms').join(', ');
+          say('zkfd-web: slow ' + m.req.method + ' ' + m.req.path + ' ' + Math.round(ms) + ' ms (network ' + Math.round(net) + ' ms in ' + netLog.length + ' requests' + (top ? ': ' + top : '') + '; zkfd ' + Math.round(ms - net) + ' ms)');
+        }
+        netLog = null;
         persist();
         return reply({ t: 'http', id: m.id, resp });
       }
