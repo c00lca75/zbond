@@ -5082,6 +5082,7 @@ function knownNicks(deals, cur, mine) {
 // src/store.js
 var st = /* @__PURE__ */ reactive({
 	paired: false,
+	sent: {},
 	withheld: [],
 	repin: null,
 	pairError: null,
@@ -5374,6 +5375,10 @@ async function requestOnce(path, body) {
 			return r;
 		}
 		if (r.again) notice("Already waiting for your approval in the secure window");
+		st.sent[sentKey(path, body)] = {
+			id: r.pending,
+			done: 0
+		};
 		announced(r.pending);
 		await loadPending();
 		return r;
@@ -5391,9 +5396,35 @@ function announced(id) {
 		until: 0
 	};
 }
+var SENT_KEEP_MS = 18e4;
+function sentKey(path, body) {
+	return path + "|" + (body && (body.deal || body.target) || "");
+}
+/** An approved (or still waiting) request for `path` of this deal or target. */
+function sent(path, deal) {
+	return !!st.sent[path + "|" + (deal || "")];
+}
+/** An approved request of this deal waits for the chain. */
+function sentDone(deal) {
+	return Object.entries(st.sent).some(([k, v]) => v.done && k.endsWith("|" + deal));
+}
+function syncSent() {
+	const now = Date.now();
+	for (const [k, v] of Object.entries(st.sent)) {
+		const p = (st.pendings || []).find((x) => x.id === v.id);
+		if (!p || p.state === "declined" || p.state === "failed" || p.state === "expired") delete st.sent[k];
+		else if (p.state === "done" && !v.done) v.done = now;
+		else if (v.done && now - v.done > SENT_KEEP_MS) delete st.sent[k];
+	}
+}
+/** The shown state of a deal changed: approved actions of it are reflected now. */
+function clearSent(deal) {
+	for (const [k, v] of Object.entries(st.sent)) if (v.done && k.endsWith("|" + deal)) delete st.sent[k];
+}
 async function loadPending() {
 	const before = st.pendings.filter((x) => x.state === "done").length;
 	st.pendings = await api("GET", "/api/pending");
+	syncSent();
 	if (st.pendings.filter((x) => x.state === "done").length !== before) {
 		profDirty = true;
 		again = true;
@@ -5462,6 +5493,21 @@ async function loadEscrow() {
 		};
 	}
 	if (escDeal.value !== deal) return;
+	const sig = (x) => JSON.stringify(x && [
+		x.can,
+		x.phase,
+		x.shared,
+		x.request,
+		x.disputes,
+		x.ruling,
+		x.result,
+		x.forum && x.forum.appeal && [
+			x.forum.appeal.can_appeal,
+			x.forum.appeal.appeal,
+			x.forum.appeal.cover
+		]
+	]);
+	if (st.esc && st.esc.deal === deal && sig(e) !== sig(st.esc)) clearSent(deal);
 	if (JSON.stringify(e) !== JSON.stringify(st.esc)) st.esc = e;
 }
 /** Opening a dispute only sends a chat message (no money moves): no window approval. With a sealed arbiter seat
@@ -5474,6 +5520,10 @@ async function openDispute(deal, reason) {
 			reason
 		});
 		if (r && r.pending != null) {
+			st.sent["/api/escrow/dispute|" + deal] = {
+				id: r.pending,
+				done: 0
+			};
 			announced(r.pending);
 			await loadPending();
 			return "pending";
@@ -8491,7 +8541,7 @@ var Elections_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 		watch(() => p.s.height, load);
 		const me = computed(() => e.value && e.value.me || null);
 		const polls = computed(() => (e.value && e.value.polls || []).slice().sort((a, b) => b.open - a.open || b.opened - a.opened));
-		const canStand = computed(() => me.value && !me.value.arbiter && !me.value.standing && (e.value.cold || me.value.deal_rep >= e.value.deals_needed));
+		const canStand = computed(() => me.value && !me.value.arbiter && !me.value.standing && !sent("/api/elect/stand") && (e.value.cold || me.value.deal_rep >= e.value.deals_needed));
 		const left = (q) => Math.max(0, q.ends - e.value.height);
 		const pts = (w) => (w / 10).toFixed(1).replace(/\.0$/, "");
 		async function act(path, body) {
@@ -8675,7 +8725,7 @@ var Elections_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 							}, [
 								createVNode(_sfc_main$62, { id: a.id }, null, 8, ["id"]),
 								createBaseVNode("div", { class: "ep-who" }, [createBaseVNode("span", { class: "arb-name" }, toDisplayString(a.nick ? "@" + a.nick : unref(shortN)(a.id, 10, 6)), 1), createBaseVNode("span", { class: "muted" }, toDisplayString(a.recalled ? "removed at block " + unref(int)(a.recalled) : a.cold ? "joined at cold start, no vote" : a.elected ? "elected" : "genesis arbiter") + toDisplayString(a.poll ? " · a vote about it is open" : ""), 1)]),
-								!a.recalled && !a.poll && me.value.deal_rep >= e.value.deals_needed ? (openBlock(), createElementBlock("button", {
+								!a.recalled && !a.poll && !unref(sent)("/api/elect/recall", a.id) && me.value.deal_rep >= e.value.deals_needed ? (openBlock(), createElementBlock("button", {
 									key: 0,
 									type: "button",
 									class: "btn btn-sm",
@@ -8691,7 +8741,7 @@ var Elections_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 			});
 		};
 	}
-}, [["__scopeId", "data-v-dd43c694"]]);
+}, [["__scopeId", "data-v-de8202dd"]]);
 // src/net/Arbiters.vue
 var _sfc_main$33 = {
 	__name: "Arbiters",
@@ -8875,14 +8925,14 @@ var _sfc_main$33 = {
 								key: 0,
 								class: "ds-v"
 							}, [
-								createTextVNode(toDisplayString(deal.value.assigned.name) + " ", 1),
+								createTextVNode(toDisplayString(deal.value.assigned.nick ? "@" + deal.value.assigned.nick : deal.value.assigned.name) + " ", 1),
 								createBaseVNode("span", { class: normalizeClass(deal.value.assigned.by === "parties" ? "chip chip-solid" : "chip") }, toDisplayString(deal.value.assigned.by === "parties" ? "chosen by the parties" : "drawn by lottery"), 3),
 								createBaseVNode("span", { class: "muted" }, "at " + toDisplayString(bp(deal.value.fee_bp)) + " · block " + toDisplayString(unref(int)(deal.value.assigned.height)), 1)
 							])) : named.value ? (openBlock(), createElementBlock("span", {
 								key: 1,
 								class: "ds-v"
 							}, [
-								createTextVNode(toDisplayString(named.value.name) + " ", 1),
+								createTextVNode(toDisplayString(named.value.nick ? "@" + named.value.nick : named.value.name) + " ", 1),
 								createBaseVNode("span", { class: normalizeClass(named.value.consent ? "chip chip-solid" : "chip chip-open") }, toDisplayString(named.value.consent ? "consented at " + bp(named.value.consent.fee_bp) : "awaiting consent"), 3),
 								createBaseVNode("span", { class: "muted" }, toDisplayString(named.value.consent ? "block " + unref(int)(named.value.consent.height) : "do not deposit before it consents"), 1)
 							])) : (openBlock(), createElementBlock("span", {
@@ -8908,7 +8958,10 @@ var _sfc_main$33 = {
 					}, [
 						createBaseVNode("header", { class: "arb-top" }, [
 							createVNode(_sfc_main$62, { id: a.id }, null, 8, ["id"]),
-							createBaseVNode("div", { class: "arb-who" }, [createBaseVNode("span", { class: "arb-name" }, toDisplayString(a.name), 1), createBaseVNode("span", { class: "arb-id mono" }, [createTextVNode(toDisplayString(unref(shortN)(a.id, 10, 6)) + " ", 1), createVNode(_sfc_main$52, {
+							createBaseVNode("div", { class: "arb-who" }, [createBaseVNode("span", {
+								class: "arb-name",
+								title: a.name
+							}, toDisplayString(a.nick ? "@" + a.nick : a.name), 9, ["title"]), createBaseVNode("span", { class: "arb-id mono" }, [createTextVNode(toDisplayString(unref(shortN)(a.id, 10, 6)) + " ", 1), createVNode(_sfc_main$52, {
 								value: a.id,
 								label: "Copy arbiter ID"
 							}, null, 8, ["value"])])]),
@@ -10720,7 +10773,26 @@ var _sfc_main$15 = {
 	setup(__props) {
 		const e = computed(() => st.esc && st.esc.deal === escDeal.value ? st.esc : null);
 		const w = computed(() => st.wallet);
-		const can = computed(() => e.value && e.value.can || {});
+		const HIDE = {
+			join: ["join"],
+			"confirm-setup": ["confirm_setup"],
+			seal: ["seal"],
+			deposit: ["deposit", "deposit_collateral"],
+			cosign: ["cosign"],
+			outcome: [
+				"release",
+				"rule",
+				"agree_refund"
+			],
+			disclose: ["disclose"],
+			dispute: ["dispute"]
+		};
+		const can = computed(() => {
+			const c = { ...e.value && e.value.can || {} };
+			for (const [p, keys] of Object.entries(HIDE)) if (sent("/api/escrow/" + p, escDeal.value)) for (const k of keys) c[k] = false;
+			return c;
+		});
+		const waitingChain = computed(() => !!e.value && sentDone(escDeal.value));
 		const arbiter = /* @__PURE__ */ ref("");
 		const knownPeople = computed(() => knownNicks(st.deals, curDeal.value, st.prof && st.prof.profile ? st.prof.profile.nick : null));
 		const arbErr = /* @__PURE__ */ ref("");
@@ -10763,7 +10835,18 @@ var _sfc_main$15 = {
 		}
 		const sealed = computed(() => isSealed(e.value, st.info));
 		const F = computed(() => e.value && e.value.sealed && e.value.forum || null);
-		const AP = computed(() => F.value && F.value.appeal || null);
+		const AP = computed(() => {
+			const a = F.value && F.value.appeal;
+			if (!a) return null;
+			return {
+				...a,
+				can_appeal: a.can_appeal && !sent("/api/escrow/appeal", escDeal.value),
+				cover: a.cover && {
+					...a.cover,
+					can_set: a.cover.can_set && !sent("/api/escrow/cover", escDeal.value)
+				}
+			};
+		});
 		/** The drawn arbiter's name: the party's own (hidden) link chat to it carries the directory name. */
 		const arbName = computed(() => {
 			const a = F.value && F.value.arbiter;
@@ -10823,7 +10906,7 @@ var _sfc_main$15 = {
 				pay: true
 			});
 		}
-		async function sent() {
+		async function sent$1() {
 			try {
 				await api("POST", "/api/send", {
 					deal: escDeal.value,
@@ -11012,7 +11095,7 @@ var _sfc_main$15 = {
 				}, [
 					createBaseVNode("summary", null, "Proof that this deal happened"),
 					createBaseVNode("p", { class: "card-note" }, toDisplayString(unref(curDeal).anchor_k ? "You both sealed this chat (seal #" + unref(curDeal).anchor_k + "). It counts in your Profile under “Deals you can prove”." : "Seal the chat history: you sign how many messages there were, the other person co-signs, and the deal counts in both your Profiles as proven. Nothing you wrote is revealed."), 1),
-					!unref(curDeal).anchor_k ? (openBlock(), createBlock(_sfc_main$29, {
+					!unref(curDeal).anchor_k && !unref(sent)("/api/anchor", unref(curDeal).deal) ? (openBlock(), createBlock(_sfc_main$29, {
 						key: 0,
 						id: "esc-seal",
 						cls: "btn btn-sm",
@@ -11356,7 +11439,7 @@ var _sfc_main$15 = {
 						cls: "btn btn-sm btn-primary",
 						label: "I’ve sent the item",
 						icon: "send",
-						onClick: sent
+						onClick: sent$1
 					})) : createCommentVNode("", true), can.value.release && !unref(disputing) && !e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$29, {
 						key: 1,
 						id: "esc-release",
@@ -11583,8 +11666,13 @@ var _sfc_main$15 = {
 						title: "Publishes the deal chat and opens a vote — approve in the secure window",
 						onClick: _cache[21] || (_cache[21] = ($event) => act("appeal"))
 					})], 64))])) : createCommentVNode("", true),
-					e.value.errors.length ? (openBlock(), createElementBlock("div", {
+					waitingChain.value ? (openBlock(), createElementBlock("p", {
 						key: 20,
+						id: "esc-sent",
+						class: "card-note"
+					}, [createVNode(_sfc_main$65, { name: "check" }), createTextVNode(" Approved and sent. It shows here once the forum chain has it in a block and this device has checked it (usually under a minute).")])) : createCommentVNode("", true),
+					e.value.errors.length ? (openBlock(), createElementBlock("div", {
+						key: 21,
 						class: "esc-block"
 					}, [(openBlock(true), createElementBlock(Fragment, null, renderList(e.value.errors, (x, i) => {
 						return openBlock(), createElementBlock("div", {

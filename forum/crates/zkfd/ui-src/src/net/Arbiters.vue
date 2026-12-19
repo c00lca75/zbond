@@ -124,10 +124,10 @@ const PHASE = { sealing: 'Sealing', opened: 'Open', disputed: 'Dispute open', as
             <div class="ds-cell"><span class="ds-l">Phase</span><span class="ds-v">{{ PHASE[deal.phase] || deal.phase }}</span></div>
             <div class="ds-cell wide">
               <span class="ds-l">Arbiter</span>
-              <span v-if="deal.assigned" class="ds-v">{{ deal.assigned.name }}
+              <span v-if="deal.assigned" class="ds-v">{{ deal.assigned.nick ? '@' + deal.assigned.nick : deal.assigned.name }}
                 <span :class="deal.assigned.by === 'parties' ? 'chip chip-solid' : 'chip'">{{ deal.assigned.by === 'parties' ? 'chosen by the parties' : 'drawn by lottery' }}</span>
                 <span class="muted">at {{ bp(deal.fee_bp) }} · block {{ int(deal.assigned.height) }}</span></span>
-              <span v-else-if="named" class="ds-v">{{ named.name }}
+              <span v-else-if="named" class="ds-v">{{ named.nick ? '@' + named.nick : named.name }}
                 <span :class="named.consent ? 'chip chip-solid' : 'chip chip-open'">{{ named.consent ? 'consented at ' + bp(named.consent.fee_bp) : 'awaiting consent' }}</span>
                 <span class="muted">{{ named.consent ? 'block ' + int(named.consent.height) : 'do not deposit before it consents' }}</span></span>
               <span v-else class="ds-v">Chain lottery <span class="chip chip-plain">none named</span></span>
@@ -143,7 +143,7 @@ const PHASE = { sealing: 'Sealing', opened: 'Open', disputed: 'Dispute open', as
             <header class="arb-top">
               <Identicon :id="a.id" />
               <div class="arb-who">
-                <span class="arb-name">{{ a.name }}</span>
+                <span class="arb-name" :title="a.name">{{ a.nick ? '@' + a.nick : a.name }}</span>
                 <span class="arb-id mono">{{ shortN(a.id, 10, 6) }} <CopyBtn :value="a.id" label="Copy arbiter ID" /></span>
               </div>
               <Chip :c="stateChip(a)" />

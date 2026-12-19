@@ -3,7 +3,7 @@
      `y <id>` in the zkfd window (WYSIWYS summary + fingerprint). Opening a dispute sends a chat message only. -->
 <script setup>
 import { ref, computed, watch, onUnmounted, nextTick } from 'vue';
-import { st, escrowOn, escDeal, request, openDispute, curDeal, notice, itemSent, copy, disputing } from '../store.js';
+import { st, escrowOn, escDeal, request, openDispute, curDeal, notice, itemSent, copy, disputing, sent as isSent, sentDone } from '../store.js';
 import { api } from '../api.js';
 import { HEX64, short, outcomeText, outcomeDone, escNext, knownNicks, isSealed, sealSteps, personName } from '../util.js';
 import Icon from './Icon.vue';
@@ -14,7 +14,15 @@ import Alert from './Alert.vue';
 
 const e = computed(() => (st.esc && st.esc.deal === escDeal.value ? st.esc : null));
 const w = computed(() => st.wallet);
-const can = computed(() => (e.value && e.value.can) || {});
+// an approved action hides its button until the forum chain and this device's replay show the result
+const HIDE = { join: ['join'], 'confirm-setup': ['confirm_setup'], seal: ['seal'], deposit: ['deposit', 'deposit_collateral'],
+  cosign: ['cosign'], outcome: ['release', 'rule', 'agree_refund'], disclose: ['disclose'], dispute: ['dispute'] };
+const can = computed(() => {
+  const c = { ...((e.value && e.value.can) || {}) };
+  for (const [p, keys] of Object.entries(HIDE)) if (isSent('/api/escrow/' + p, escDeal.value)) for (const k of keys) c[k] = false;
+  return c;
+});
+const waitingChain = computed(() => !!e.value && sentDone(escDeal.value));
 const arbiter = ref('');
 // People you already know from your other chats, as arbiter suggestions. Built on this device from your own deal
 // list; nothing is looked up or sent. The seller of this deal and you are left out.
@@ -47,7 +55,12 @@ function zat(txt) {
 const sealed = computed(() => isSealed(e.value, st.info));
 const F = computed(() => (e.value && e.value.sealed && e.value.forum) || null);
 // А-110: appeal of the ruling and the arbiter's stake cover, from zkfd's own replay of the forum chain
-const AP = computed(() => (F.value && F.value.appeal) || null);
+const AP = computed(() => {
+  const a = F.value && F.value.appeal;
+  if (!a) return null;
+  return { ...a, can_appeal: a.can_appeal && !isSent('/api/escrow/appeal', escDeal.value),
+    cover: a.cover && { ...a.cover, can_set: a.cover.can_set && !isSent('/api/escrow/cover', escDeal.value) } };
+});
 /** The drawn arbiter's name: the party's own (hidden) link chat to it carries the directory name. */
 const arbName = computed(() => {
   const a = F.value && F.value.arbiter;
@@ -209,7 +222,7 @@ watch(step, (n, o) => {
             <template v-if="e.result && e.result.chain && e.result.chain.value"> {{ outcome === 'release' ? (e.seat === 2 ? 'You got' : 'The seller got') : outcome === 'refund' ? (e.seat === 1 ? 'You got back' : 'The buyer got back') : 'Paid out:' }} {{ e.result.chain.value }} ZEC (the price minus a tiny network fee).</template><template v-if="e.seat !== 3 && (outcome === 'release') === (e.seat === 2)"> It shows in your balance within a few minutes.</template></p></div></div>
         <details v-if="done && e.seat !== 3 && curDeal && curDeal.session && !curDeal.link" id="esc-proof" class="esc-opt"><summary>Proof that this deal happened</summary>
           <p class="card-note">{{ curDeal.anchor_k ? 'You both sealed this chat (seal #' + curDeal.anchor_k + '). It counts in your Profile under “Deals you can prove”.' : 'Seal the chat history: you sign how many messages there were, the other person co-signs, and the deal counts in both your Profiles as proven. Nothing you wrote is revealed.' }}</p>
-          <Btn v-if="!curDeal.anchor_k" id="esc-seal" cls="btn btn-sm" label="Seal the chat as proof" icon="shield" title="The other person co-signs it — approve in the secure window" @click="request('/api/anchor', { deal: curDeal.deal })" />
+          <Btn v-if="!curDeal.anchor_k && !isSent('/api/anchor', curDeal.deal)" id="esc-seal" cls="btn btn-sm" label="Seal the chat as proof" icon="shield" title="The other person co-signs it — approve in the secure window" @click="request('/api/anchor', { deal: curDeal.deal })" />
         </details>
         <details v-if="done && e.result && e.result.chain && e.result.chain.receipts && e.result.chain.receipts.length" id="esc-receipts" class="esc-opt"><summary>Proof of payment for someone else</summary>
           <p class="card-note">Copy the proof and send it to whoever needs it. They see only this one payment (amount, address, memo), nothing else about the deal, and check it on the Zcash chain.</p>
@@ -406,6 +419,7 @@ watch(step, (n, o) => {
           </template>
         </div>
 
+        <p v-if="waitingChain" id="esc-sent" class="card-note"><Icon name="check" /> Approved and sent. It shows here once the forum chain has it in a block and this device has checked it (usually under a minute).</p>
         <div v-if="e.errors.length" class="esc-block">
           <div v-for="(x, i) in e.errors" :key="i" class="alert"><Icon name="warn" /><span>{{ x }}</span></div>
         </div>

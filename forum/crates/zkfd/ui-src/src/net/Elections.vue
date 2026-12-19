@@ -4,7 +4,7 @@
 <script setup>
 import { computed, ref, watch, onMounted } from 'vue';
 import { api } from '../api.js';
-import { request } from '../store.js';
+import { request, sent as isSent } from '../store.js';
 import { shortN, int, plural } from '../util.js';
 import NetCard from './NetCard.vue';
 import Icon from '../components/Icon.vue';
@@ -21,7 +21,7 @@ watch(() => p.s.height, load);
 
 const me = computed(() => (e.value && e.value.me) || null);
 const polls = computed(() => ((e.value && e.value.polls) || []).slice().sort((a, b) => (b.open - a.open) || (b.opened - a.opened)));
-const canStand = computed(() => me.value && !me.value.arbiter && !me.value.standing && (e.value.cold || me.value.deal_rep >= e.value.deals_needed));
+const canStand = computed(() => me.value && !me.value.arbiter && !me.value.standing && !isSent('/api/elect/stand') && (e.value.cold || me.value.deal_rep >= e.value.deals_needed));
 const left = (q) => Math.max(0, q.ends - e.value.height);
 const pts = (w) => (w / 10).toFixed(1).replace(/\.0$/, '');
 async function act(path, body) { await request(path, body); setTimeout(load, 800); }
@@ -93,7 +93,7 @@ const kindText = (q) => (q.kind === 'stand' ? 'stands as arbiter' : q.kind === '
                 <span class="arb-name">{{ a.nick ? '@' + a.nick : shortN(a.id, 10, 6) }}</span>
                 <span class="muted">{{ a.recalled ? 'removed at block ' + int(a.recalled) : a.cold ? 'joined at cold start, no vote' : a.elected ? 'elected' : 'genesis arbiter' }}{{ a.poll ? ' · a vote about it is open' : '' }}</span>
               </div>
-              <button v-if="!a.recalled && !a.poll && me.deal_rep >= e.deals_needed" type="button" class="btn btn-sm" data-test="recall" @click="act('/api/elect/recall', { target: a.id })">Call a removal vote</button>
+              <button v-if="!a.recalled && !a.poll && !isSent('/api/elect/recall', a.id) && me.deal_rep >= e.deals_needed" type="button" class="btn btn-sm" data-test="recall" @click="act('/api/elect/recall', { target: a.id })">Call a removal vote</button>
             </li>
           </ul>
           <p class="muted">Whoever calls the vote is public; the ballots are secret like any other.</p>

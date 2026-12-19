@@ -7,6 +7,7 @@ import { hiddenLink, escLabel, personName } from './util.js';
 
 export const st = reactive({
   paired: false,
+  sent: {},        // approved actions the shown state does not reflect yet: 'path|deal' → { id, done }
   withheld: [],
   repin: null,     // the node serves a new forum chain, this device still follows the old one   // А-99: my messages the forum chain took (signed receipt) but has not put in a block
   pairError: null,
@@ -198,6 +199,7 @@ async function requestOnce(path, body) {
     if (st.notice && st.notice.msg === PREPARING) st.notice = null;
     if (r && r.pending == null) { notice(DONE_NOW[path] || 'Done'); refresh(); return r; }   // done at once, no window (А-58.5/6)
     if (r.again) notice('Already waiting for your approval in the secure window');
+    st.sent[sentKey(path, body)] = { id: r.pending, done: 0 };
     announced(r.pending);
     await loadPending();
     return r;
@@ -214,9 +216,33 @@ export function announced(id) {
   st.toast = { id, until: 0 };
 }
 
+// After the secure window approves an action, its result reaches the forum chain only a few blocks later, and the
+// state shown here changes only after that. Until then the button is hidden and the page says the action was sent;
+// a refusal or an expired request shows the button again, and so does a state that never changed (3 min).
+const SENT_KEEP_MS = 180000;
+function sentKey(path, body) { return path + '|' + ((body && (body.deal || body.target)) || ''); }
+/** An approved (or still waiting) request for `path` of this deal or target. */
+export function sent(path, deal) { return !!st.sent[path + '|' + (deal || '')]; }
+/** An approved request of this deal waits for the chain. */
+export function sentDone(deal) { return Object.entries(st.sent).some(([k, v]) => v.done && k.endsWith('|' + deal)); }
+function syncSent() {
+  const now = Date.now();
+  for (const [k, v] of Object.entries(st.sent)) {
+    const p = (st.pendings || []).find((x) => x.id === v.id);
+    if (!p || p.state === 'declined' || p.state === 'failed' || p.state === 'expired') delete st.sent[k];
+    else if (p.state === 'done' && !v.done) v.done = now;
+    else if (v.done && now - v.done > SENT_KEEP_MS) delete st.sent[k];
+  }
+}
+/** The shown state of a deal changed: approved actions of it are reflected now. */
+function clearSent(deal) {
+  for (const [k, v] of Object.entries(st.sent)) if (v.done && k.endsWith('|' + deal)) delete st.sent[k];
+}
+
 export async function loadPending() {
   const before = st.pendings.filter((x) => x.state === 'done').length;
   st.pendings = await api('GET', '/api/pending');
+  syncSent();
   if (st.pendings.filter((x) => x.state === 'done').length !== before) { profDirty = true; again = true; }
   st.pendingLoaded = true;
 }
@@ -255,6 +281,10 @@ async function loadEscrow() {
   let e;
   try { e = await api('GET', '/api/escrow?deal=' + encodeURIComponent(deal)); } catch (err) { e = { deal, error: err.message }; }
   if (escDeal.value !== deal) return;
+  // what a button depends on: a change here means the chain took the approved action
+  const sig = (x) => JSON.stringify(x && [x.can, x.phase, x.shared, x.request, x.disputes, x.ruling, x.result,
+    x.forum && x.forum.appeal && [x.forum.appeal.can_appeal, x.forum.appeal.appeal, x.forum.appeal.cover]]);
+  if (st.esc && st.esc.deal === deal && sig(e) !== sig(st.esc)) clearSent(deal);
   if (JSON.stringify(e) !== JSON.stringify(st.esc)) st.esc = e;
 }
 
@@ -264,7 +294,7 @@ async function loadEscrow() {
 export async function openDispute(deal, reason) {
   try {
     const r = await api('POST', '/api/escrow/dispute', { deal, reason });
-    if (r && r.pending != null) { announced(r.pending); await loadPending(); return 'pending'; }
+    if (r && r.pending != null) { st.sent['/api/escrow/dispute|' + deal] = { id: r.pending, done: 0 }; announced(r.pending); await loadPending(); return 'pending'; }
     notice('Sent to the other side and the arbiter.'); refresh(); return 'sent';
   } catch (e) { notice(e.message, true); return false; }
 }

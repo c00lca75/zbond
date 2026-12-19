@@ -5774,4 +5774,3 @@ mod tests {
         assert!(sealed_ruling_ok(&setup, &sh, None, Some(&assigned(&judge)), ZO::Refund).is_err());
     }
 }
-

@@ -187,6 +187,7 @@ pub fn catalog(c: &Chain, sh: Option<&[u8; 32]>) -> J {
         });
         out.push(json!({
             "name": if k < cfg.arbiters.len() { keys::arbiter_name(k as u64) } else { format!("elected {}", &hex32(id)[..12]) },
+            "nick": nick(c, id),
             "elected": k >= cfg.arbiters.len(),
             "recalled": zkf_gov_core::escrow::recalled(g, &c.st, id),
             "id": hex32(id),
@@ -212,9 +213,10 @@ pub fn catalog(c: &Chain, sh: Option<&[u8; 32]>) -> J {
             "phase": d.phase(cfg.t_seal),
             "named": d.named.as_ref().map(|(n, acc)| json!({
                 "name": seat_name(c, n),
+                "nick": nick(c, n),
                 "consent": acc.as_ref().map(|(fee, _, h)| json!({"fee_bp": fee, "height": h})),
             })),
-            "assigned": d.arbiter.map(|(x, h)| json!({"name": seat_name(c, &x), "height": h,
+            "assigned": d.arbiter.map(|(x, h)| json!({"name": seat_name(c, &x), "nick": nick(c, &x), "height": h,
                 "by": if d.named.as_ref().is_some_and(|(n, acc)| *n == x && acc.is_some()) { "parties" } else { "lottery" }})),
             "fee_bp": d.arb_terms.as_ref().map(|t| t.0),
         })
@@ -400,6 +402,15 @@ fn rec<'a>(c: &'a Chain, sh: &[u8; 32]) -> Result<&'a EscrowRec, String> {
             )
         }
     })
+}
+
+/// The member's nickname on the forum chain, if it has one (shown instead of the genesis seat name).
+fn nick(c: &Chain, id: &Id) -> Option<String> {
+    let st = &c.st;
+    st.id_name
+        .get(id)
+        .and_then(|k| st.names.get(k))
+        .map(|r| r.name.clone())
 }
 
 fn seat_name(c: &Chain, id: &Id) -> String {
