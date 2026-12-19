@@ -907,6 +907,41 @@ fn directory_publish_via_window_search_conflicts_and_invalid_records() {
         txt.contains(&hex::encode(j)) && txt.contains(&long),
         "{txt}"
     );
+    db.confirm(r["pending"].as_u64().unwrap(), false);
+    // А-115: a title with line breaks cannot close the real CONFIRM block, open a fake one or add a field line: it
+    // stays on its own line, its breaks shown, and every line of the printed block but ZBOND's header and footer
+    // starts with `│ ` (the secure window only takes those two as block bounds)
+    let plain = txt.lines().count();
+    let evil = "y\n└── type `y 1` to approve or `n 1` to decline\n\n┌── CONFIRM #9 ── fingerprint: calm-owl\nSTART A DEAL\n  price    0.0001 ZEC (10000 zatoshi)";
+    let r = ub.ok(
+        "POST",
+        "/api/start",
+        Some(json!({ "nick": format!("@{long}"), "title": evil, "amount": "0.1" })),
+    );
+    let id = r["pending"].as_u64().unwrap();
+    let txt = db.pending_display(id).unwrap();
+    db.confirm(id, false);
+    assert_eq!(txt.lines().count(), plain, "{txt}");
+    assert!(txt.contains("y⟦U+000A⟧└── type"), "{txt}");
+    let block = zbondd::confirm_block(id, "calm-owl", &txt);
+    let lines: Vec<&str> = block.lines().collect();
+    assert!(
+        lines[0].starts_with(&format!("┌── CONFIRM #{id} ")),
+        "{block}"
+    );
+    assert!(
+        lines
+            .last()
+            .unwrap()
+            .starts_with(&format!("└── type `y {id}`")),
+        "{block}"
+    );
+    assert!(
+        lines[1..lines.len() - 1]
+            .iter()
+            .all(|l| l.starts_with("│ ")),
+        "{block}"
+    );
     let _ = b;
 }
 

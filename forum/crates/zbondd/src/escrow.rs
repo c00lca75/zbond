@@ -2800,7 +2800,7 @@ impl Daemon {
                         e.chain.net().name(),
                         fmt_zec(t.amount_zat),
                         t.amount_zat,
-                        crate::safe_text(&t.description).0,
+                        crate::one_line(&t.description),
                         crate::utc_date(t.deadline),
                         t.deadline,
                         collateral_line(collateral, 1) + &pay_line.replace("{AMT}", &fmt_zec(t.amount_zat)),
@@ -2819,7 +2819,7 @@ impl Daemon {
                     e.chain.net().name(),
                     fmt_zec(t.amount_zat),
                     t.amount_zat,
-                    crate::safe_text(&t.description).0,
+                    crate::one_line(&t.description),
                     crate::utc_date(t.deadline),
                     t.deadline,
                     collateral_line(collateral, 1) + &pay_line.replace("{AMT}", &fmt_zec(t.amount_zat)),
@@ -2872,7 +2872,7 @@ impl Daemon {
                     cert(buyer),
                     hex::encode(*seller),
                     cert(seller),
-                    safe_text(title).0
+                    crate::one_line(title)
                 ))
             }
             EscAction::Join { deal, seen } => {
@@ -2912,7 +2912,7 @@ impl Daemon {
                 let item = match cur {
                     Some((_, t, _, _)) => format!(
                         "  item       {}\n  deadline   {} (unix {})\n",
-                        crate::safe_text(&t.description).0,
+                        crate::one_line(&t.description),
                         crate::utc_date(t.deadline),
                         t.deadline
                     ),
@@ -3138,7 +3138,7 @@ impl Daemon {
                     "{} (sealed arbiter seat; you = {})\n  deal       {deal}\n  reason     {}\n{chain_line}  then       the chain draws ONE arbiter by lottery (seeded by a Zcash block hash); {} of {} validator seats\n             release the sealed seat-3 pieces only to it\n  arbiter    can sign only together with one of you, and only an outcome named in its signed ruling,\n             checked by each of you against your own replay of the forum chain\n  to         your statement goes to the {} now, and to the drawn arbiter once your replay shows it\n  statement  {}  [{}]",
                     head,
                     seat_name(rec.seat),
-                    safe_text(reason).0,
+                    crate::one_line(reason),
                     b.t_seal,
                     b.n_v,
                     seat_name(3 - rec.seat),

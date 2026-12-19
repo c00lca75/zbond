@@ -117,13 +117,23 @@ function addLine(line) {
   const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
   log.append(document.createTextNode(line + '\n'));
   if (atEnd) log.scrollTop = log.scrollHeight;
-  const c = /CONFIRM #(\d+) ── fingerprint: (.+)$/.exec(line);
-  if (c) { open.set(c[1], { fp: c[2], zat: 0, lines: [] }); inConfirm = c[1]; drawConfirms(); }
-  else if (inConfirm) {
-    if (open.has(inConfirm) && !/^└──/.test(line)) { open.get(inConfirm).lines.push(line); drawConfirms(); }
-    const a = /^\s+amount\s+[\d.]+ ZEC \((\d+) zat/.exec(line);   // the amount line of ZBOND's money confirmations
-    if (a && open.has(inConfirm)) { open.get(inConfirm).zat = Number(a[1]); drawConfirms(); }
-    if (/^└──/.test(line)) inConfirm = null;
+  // A CONFIRM block (zbondd `confirm_block`): its header, lines that each start with `│ `, and its footer. Only the
+  // header and footer are ZBOND's own lines: text of the other person inside the block is never one, so a deal title
+  // or a dispute reason cannot close the real block or open a fake one. A request already shown is never replaced.
+  const c = /^┌── CONFIRM #(\d+) ── fingerprint: ([a-z]+-[a-z]+(?: [a-z]+-[a-z]+)*)$/.exec(line);
+  if (c) {
+    inConfirm = open.has(c[1]) ? null : c[1];
+    if (inConfirm) { open.set(c[1], { fp: c[2], zat: 0, lines: [] }); drawConfirms(); }
+  } else if (inConfirm) {
+    if (line === '└── type `y ' + inConfirm + '` to approve or `n ' + inConfirm + '` to decline') inConfirm = null;
+    else if (line.startsWith('│ ') && open.has(inConfirm)) {
+      const l = line.slice(2);
+      const b = open.get(inConfirm);
+      b.lines.push(l);
+      const a = /^\s+amount\s+[\d.]+ ZEC \((\d+) zat/.exec(l);   // the amount line of ZBOND's money confirmations
+      if (a && !b.zat) b.zat = Number(a[1]);
+      drawConfirms();
+    }
   }
   const done = /^#(\d+): (?:done|FAILED|declined|expired|already|no such)/.exec(line);   // ZBOND's confirm() answers
   if (done && open.has(done[1])) { open.delete(done[1]); drawConfirms(); }

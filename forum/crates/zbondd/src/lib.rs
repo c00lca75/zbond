@@ -120,6 +120,32 @@ pub fn safe_text(s: &str) -> (String, bool) {
     (out, hidden)
 }
 
+/// Text of someone else (a deal title, the terms' description, a dispute reason) for one line of a CONFIRM block:
+/// `safe_text`, and line breaks and tabs shown as `⟦U+XXXX⟧` too. A break inside such a value used to start a new
+/// line of the block: a counterparty could write a whole fake block (or a second `amount` line) into a title, and
+/// the secure window showed that instead of what `y <id>` really approves.
+pub fn one_line(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in safe_text(s).0.chars() {
+        if matches!(c, '\n' | '\t' | '\u{2028}' | '\u{2029}') {
+            out.push_str(&format!("⟦U+{:04X}⟧", c as u32));
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// The CONFIRM block as printed for the secure window: every line of `display` starts with `│ `, so only these
+/// header and footer lines can open or close a block, whatever a display holds (web/pages/trusted.js parses it).
+pub fn confirm_block(id: u64, fp: &str, display: &str) -> String {
+    let body: Vec<String> = display.lines().map(|l| format!("│ {l}")).collect();
+    format!(
+        "┌── CONFIRM #{id} ── fingerprint: {fp}\n{}\n└── type `y {id}` to approve or `n {id}` to decline",
+        body.join("\n")
+    )
+}
+
 // ------------------------------------------------------------------------------------------- actions (§5)
 
 #[derive(Clone, Debug)]
@@ -856,7 +882,7 @@ impl Daemon {
                     Some(n) => format!("@{n} (signed profile verified)"),
                     None => "no profile for this ID".into(),
                 },
-                safe_text(title).0
+                one_line(title)
             ),
             Action::StartDeal {
                 deal,
@@ -870,7 +896,7 @@ impl Daemon {
                     Some(n) => format!("@{n} (signed profile verified)"),
                     None => "no profile for this ID".into(),
                 },
-                safe_text(title).0,
+                one_line(title),
                 zbond_chat::fmt_zec(*amount_zat),
                 utc_date(*deadline),
                 hex::encode(peer),
@@ -916,7 +942,7 @@ impl Daemon {
                     d.peer,
                     zbond_chat::fmt_zec(*amount_zat),
                     utc_date(*deadline),
-                    safe_text(description).0,
+                    one_line(description),
                     if rev == 1 { "nothing (first revision)".to_string() } else { words(&prev) },
                     words(&hh),
                     hex::encode(hh)
@@ -938,7 +964,7 @@ impl Daemon {
                     t.amount_zat,
                     utc_date(t.deadline),
                     t.deadline,
-                    safe_text(&t.description).0,
+                    one_line(&t.description),
                     words(hash),
                     hex::encode(hash)
                 )
@@ -1123,7 +1149,7 @@ impl Daemon {
                 None => Err(out),
             };
         }
-        eprintln!("\n┌── CONFIRM #{id} ── fingerprint: {fp}\n{display}\n└── type `y {id}` to approve or `n {id}` to decline");
+        eprintln!("\n{}", confirm_block(id, &fp, &display));
         Ok(json!({ "pending": id, "fp": fp }))
     }
 
