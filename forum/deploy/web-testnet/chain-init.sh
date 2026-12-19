@@ -7,7 +7,7 @@
 # connects the gateway to the node. Only these arbiters are in the lottery; more join later by the secret vote.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-. "$here/../legacy-env.sh"
+if [ -f "$here/legacy-env.sh" ]; then . "$here/legacy-env.sh"; else . "$here/../legacy-env.sh"; fi
 zbond_legacy_env ZBOND_ONLY_EXTRA_ARBITERS ZBOND_EXTRA_ARBITERS ZBOND_DEMO_STAKE_MIN ZBOND_DEMO_ANCHOR_EVERY ZBOND_DEMO_ELECT_COLD ZBOND_DEMO_EPOCH_LEN ZBOND_DEMO_BEACON_K
 D=/var/lib/zbond-web/chain; BIN=/opt/zbond-web/bin; LWD="${LWD:-}"
 NETWORK="${NETWORK:-test}"   # test | main (D-100: real ZEC, deals capped at 0.1 ZEC; only when asked for)

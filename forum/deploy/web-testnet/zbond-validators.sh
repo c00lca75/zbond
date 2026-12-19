@@ -5,11 +5,13 @@
 # Zcash view follows the public testnet tip, so the beacon height is a real testnet height. Same loop as
 # web/tests/chain-up.sh with NET=test.
 set -u
-. "$(dirname "$0")/../legacy-env.sh"
-zbond_legacy_env ZBOND_DEMO_BEACON_K
 D="${CHAIN_DIR:-/var/lib/zbond-web/chain}"; BIN="${BIN_DIR:-/opt/zbond-web/bin}"
 NODE="http://127.0.0.1:${NODE_PORT:-7691}"; NETWORK="${NETWORK:-test}"; [ "$NETWORK" = main ] && DEF_LWD=https://zec.rocks:443 || DEF_LWD=https://testnet.zec.rocks:443
 LWD="${LWD:-$DEF_LWD}"
+if [ -z "${ZBOND_DEMO_BEACON_K:-}" ] && [ -n "${ZKF_DEMO_BEACON_K:-}" ]; then
+  echo "warning: ZKF_DEMO_BEACON_K is deprecated; use ZBOND_DEMO_BEACON_K" >&2
+  ZBOND_DEMO_BEACON_K="$ZKF_DEMO_BEACON_K"
+fi
 export ZBOND_DEMO_BEACON_K="${ZBOND_DEMO_BEACON_K:-12}"   # testnet blocks come in bursts: the beacon block is 12 blocks ahead (А-70)
 zbond() { "$BIN/zbond" --demo "$D/demo" --node "$NODE" "$@"; }
 tip() { "$BIN/zbond-testnet" --network "$NETWORK" --lightwalletd "$LWD" info | awk '$1=="tip"{print $2}'; }

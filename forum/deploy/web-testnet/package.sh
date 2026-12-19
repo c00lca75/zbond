@@ -16,7 +16,7 @@ cp target/release/zbond-webgate target/release/zbond target/release/zbond-node t
 cp -r web/dist/. "$st/zbond-web/dist/"
 chmod 0755 "$st/zbond-web/bin/"*; chmod -R a+rX "$st/zbond-web"   # not the build machine's umask
 cp "$here/Caddyfile" "$here/zbond-webgate.service" "$here/zbond-webgate-main.service" "$here/install.sh" "$here/README.md" "$here/chain-init.sh" \
-   "$here/zbond-node.service" "$here/zbond-validators.service" "$here/zbond-validators.sh" "$st/zbond-web/"
+   "$here/zbond-node.service" "$here/zbond-validators.service" "$here/zbond-validators.sh" "$here/../legacy-env.sh" "$st/zbond-web/"
 git rev-parse HEAD > "$st/zbond-web/COMMIT" 2>/dev/null || true
 mkdir -p "$OUT"
 tar -C "$st" -czf "$OUT/zbond-web-testnet.tar.gz" zbond-web
