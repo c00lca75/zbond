@@ -43,11 +43,11 @@ async function doIt() {
       </div>
       <template v-if="session && !ask">
         <hr>
-        <h3><Icon name="scale" />Show this chat to a juror</h3>
-        <p class="sub">Only after a dispute is opened and this juror is on its panel. You see exactly what is shown before you approve.</p>
-        <label class="visually-hidden" :for="'juror-' + deal.slice(0, 8)">Juror ID</label>
-        <input :id="'juror-' + deal.slice(0, 8)" v-model="juror" class="mono" placeholder="juror ID (64 hex)" autocomplete="off" spellcheck="false">
-        <Btn cls="btn btn-sm" label="Show to the juror" icon="shield" @click="disclose" />
+        <h3><Icon name="scale" />Show this chat to the arbiter</h3>
+        <p class="sub">Only after a dispute is opened and this arbiter is on its panel. You see exactly what is shown before you approve.</p>
+        <label class="visually-hidden" :for="'juror-' + deal.slice(0, 8)">Arbiter ID</label>
+        <input :id="'juror-' + deal.slice(0, 8)" v-model="juror" class="mono" placeholder="arbiter ID (64 hex)" autocomplete="off" spellcheck="false">
+        <Btn cls="btn btn-sm" label="Show to the arbiter" icon="shield" @click="disclose" />
       </template>
     </div>
   </details>

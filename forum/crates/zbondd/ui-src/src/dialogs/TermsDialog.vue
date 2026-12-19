@@ -1,10 +1,12 @@
 <!-- Propose terms (DC-1 §9): amount is a ZEC string parsed by ZBOND without floats; approved in the ZBOND window. -->
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue';
+import { WEB } from '../api.js';
 import { st, request } from '../store.js';
 import Icon from '../components/Icon.vue';
 import Alert from '../components/Alert.vue';
 
+const sendLabel = WEB ? 'Request in the secure window' : 'Request in ZBOND';
 const dlg = ref(null);
 const amountIn = ref(null);
 const amount = ref('');
@@ -67,7 +69,7 @@ async function submit() {
     <Alert id="t-error" :msg="error" />
     <div class="dialog-foot">
       <button id="t-cancel" type="button" class="btn" @click="close">Cancel</button>
-      <button id="t-send" type="button" class="btn btn-primary" @click="submit"><Icon name="shield" /><span>Request in ZBOND</span></button>
+      <button id="t-send" type="button" class="btn btn-primary" @click="submit"><Icon name="shield" /><span>{{ sendLabel }}</span></button>
     </div>
   </dialog>
 </template>

@@ -2,7 +2,7 @@
      member page, it shows the directory record (separate chat key + fingerprint) the counterparty ID came from. -->
 <script setup>
 import { ref, watch, nextTick } from 'vue';
-import { api } from '../api.js';
+import { api, WEB } from '../api.js';
 import { st, announced, loadPending } from '../store.js';
 import { HEX64 } from '../util.js';
 import Icon from '../components/Icon.vue';
@@ -11,6 +11,7 @@ import Badge from '../components/Badge.vue';
 import Alert from '../components/Alert.vue';
 import Fingerprint from '../components/Fingerprint.vue';
 
+const sendLabel = WEB ? 'Request in the secure window' : 'Request in ZBOND';
 const dlg = ref(null);
 const titleIn = ref(null);
 const title = ref('');
@@ -98,7 +99,7 @@ async function submit() {
     <Alert id="nd-error" :msg="error" />
     <div class="dialog-foot">
       <button id="nd-cancel" type="button" class="btn" @click="close">Cancel</button>
-      <button id="nd-add" type="button" class="btn btn-primary" :disabled="busy" @click="submit"><Icon name="shield" /><span>Request in ZBOND</span></button>
+      <button id="nd-add" type="button" class="btn btn-primary" :disabled="busy" @click="submit"><Icon name="shield" /><span>{{ sendLabel }}</span></button>
     </div>
   </dialog>
 </template>

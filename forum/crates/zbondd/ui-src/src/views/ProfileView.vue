@@ -212,7 +212,7 @@ const others = (n) => n + ' other identit' + (n === 1 ? 'y' : 'ies');
             </div>
           </section>
           <section id="profile-panic" class="card danger-card">
-            <div class="card-head"><Icon name="warn" /><h3>Panic button</h3></div>
+            <div class="card-head"><Icon name="warn" /><h3>Erase this device</h3></div>
             <div class="card-body">
               <p class="card-note">Erases this account from this device at once: keys, wallet, chats, deals. Nothing is left to read. Other people keep their copies of your chats.</p>
               <Btn v-if="!panicAsk" id="panic" cls="btn btn-sm btn-danger" label="Erase everything on this device" icon="warn" @click="panicAsk = true" />

@@ -9665,6 +9665,7 @@ var _sfc_main$30 = {
 				type: "button",
 				class: normalizeClass(__props.cls),
 				title: __props.title,
+				"aria-label": __props.label || void 0,
 				disabled: __props.disabled
 			}, [__props.icon ? (openBlock(), createBlock(_sfc_main$66, {
 				key: 0,
@@ -9672,7 +9673,11 @@ var _sfc_main$30 = {
 			}, null, 8, ["name"])) : createCommentVNode("", true), __props.label ? (openBlock(), createElementBlock("span", {
 				key: 1,
 				class: "btn-label"
-			}, toDisplayString(__props.label), 1)) : createCommentVNode("", true)], 10, ["title", "disabled"]);
+			}, toDisplayString(__props.label), 1)) : createCommentVNode("", true)], 10, [
+				"title",
+				"aria-label",
+				"disabled"
+			]);
 		};
 	}
 };
@@ -9951,23 +9956,23 @@ var _sfc_main$27 = {
 				})])
 			])), __props.session && !ask.value ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [
 				createBaseVNode("hr"),
-				createBaseVNode("h3", null, [createVNode(_sfc_main$66, { name: "scale" }), createTextVNode("Show this chat to a juror")]),
-				createBaseVNode("p", { class: "sub" }, "Only after a dispute is opened and this juror is on its panel. You see exactly what is shown before you approve."),
+				createBaseVNode("h3", null, [createVNode(_sfc_main$66, { name: "scale" }), createTextVNode("Show this chat to the arbiter")]),
+				createBaseVNode("p", { class: "sub" }, "Only after a dispute is opened and this arbiter is on its panel. You see exactly what is shown before you approve."),
 				createBaseVNode("label", {
 					class: "visually-hidden",
 					for: "juror-" + __props.deal.slice(0, 8)
-				}, "Juror ID", 8, ["for"]),
+				}, "Arbiter ID", 8, ["for"]),
 				withDirectives(createBaseVNode("input", {
 					id: "juror-" + __props.deal.slice(0, 8),
 					"onUpdate:modelValue": _cache[3] || (_cache[3] = ($event) => juror.value = $event),
 					class: "mono",
-					placeholder: "juror ID (64 hex)",
+					placeholder: "arbiter ID (64 hex)",
 					autocomplete: "off",
 					spellcheck: "false"
 				}, null, 8, ["id"]), [[vModelText, juror.value]]),
 				createVNode(_sfc_main$30, {
 					cls: "btn btn-sm",
-					label: "Show to the juror",
+					label: "Show to the arbiter",
 					icon: "shield",
 					onClick: disclose
 				})
@@ -12061,7 +12066,7 @@ var _sfc_main$15 = {
 					createBaseVNode("div", { class: "accepts" }, [(openBlock(), createElementBlock(Fragment, null, renderList(["buyer", "seller"], (role) => {
 						return createVNode(_sfc_main$28, {
 							key: role,
-							text: (role === __props.d.role ? "You" : unref(personName)(__props.d.peer_nick, __props.d.peer)) + (__props.st.terms.accepted[role] ? " agreed" : " have not agreed yet"),
+							text: (role === __props.d.role ? "You" : unref(personName)(__props.d.peer_nick, __props.d.peer)) + (__props.st.terms.accepted[role] ? " agreed" : role === __props.d.role ? " have not agreed yet" : " has not agreed yet"),
 							cls: __props.st.terms.accepted[role] ? "badge-solid" : "badge-dash",
 							icon: __props.st.terms.accepted[role] ? "check" : "hourglass"
 						}, null, 8, [
@@ -15386,7 +15391,7 @@ var _sfc_main$9 = {
 				createBaseVNode("section", {
 					id: "profile-panic",
 					class: "card danger-card"
-				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "warn" }), createBaseVNode("h3", null, "Panic button")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "card-note" }, "Erases this account from this device at once: keys, wallet, chats, deals. Nothing is left to read. Other people keep their copies of your chats."), !panicAsk.value ? (openBlock(), createBlock(_sfc_main$30, {
+				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$66, { name: "warn" }), createBaseVNode("h3", null, "Erase this device")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "card-note" }, "Erases this account from this device at once: keys, wallet, chats, deals. Nothing is left to read. Other people keep their copies of your chats."), !panicAsk.value ? (openBlock(), createBlock(_sfc_main$30, {
 					key: 0,
 					id: "panic",
 					cls: "btn btn-sm btn-danger",
@@ -15532,7 +15537,7 @@ var _sfc_main$7 = {
 			const y = st.pendings.find((p) => p.id === st.toast.id);
 			if (y && y.state !== "waiting" && !st.dismissed[y.id]) {
 				if (!st.toast.until) {
-					st.toast.until = Date.now() + (y.state === "done" ? 2500 : 6e3);
+					st.toast.until = Date.now() + (y.state === "done" ? 8e3 : 6e3);
 					st.now = Date.now();
 				}
 				if (st.now < st.toast.until) return;
@@ -15602,7 +15607,7 @@ var _sfc_main$7 = {
 			])), waiting.value.length > 1 ? (openBlock(), createElementBlock("div", {
 				key: 2,
 				class: "ap-more"
-			}, toDisplayString(waiting.value.length - 1) + " more waiting — see Confirmations.", 1)) : createCommentVNode("", true)], 64)) : x.value.detail && x.value.state !== "done" ? (openBlock(), createElementBlock("div", {
+			}, toDisplayString(waiting.value.length - 1) + " more waiting — see Approvals.", 1)) : createCommentVNode("", true)], 64)) : x.value.detail && x.value.state !== "done" ? (openBlock(), createElementBlock("div", {
 				key: 1,
 				class: "ap-detail"
 			}, toDisplayString(x.value.detail), 1)) : createCommentVNode("", true)], 64)) : createCommentVNode("", true)], 10, ["hidden"]);
@@ -15695,6 +15700,7 @@ var _sfc_main$5 = {
 var _sfc_main$4 = {
 	__name: "NewDealDialog",
 	setup(__props) {
+		const sendLabel = "Request in ZBOND";
 		const dlg = /* @__PURE__ */ ref(null);
 		const titleIn = /* @__PURE__ */ ref(null);
 		const title = /* @__PURE__ */ ref("");
@@ -15860,7 +15866,7 @@ var _sfc_main$4 = {
 					class: "btn btn-primary",
 					disabled: busy.value,
 					onClick: submit
-				}, [createVNode(_sfc_main$66, { name: "shield" }), createBaseVNode("span", null, "Request in ZBOND")], 8, ["disabled"])])
+				}, [createVNode(_sfc_main$66, { name: "shield" }), createBaseVNode("span", null, toDisplayString(unref(sendLabel)), 1)], 8, ["disabled"])])
 			], 544);
 		};
 	}
@@ -15869,6 +15875,7 @@ var _sfc_main$4 = {
 var _sfc_main$3 = {
 	__name: "TermsDialog",
 	setup(__props) {
+		const sendLabel = "Request in ZBOND";
 		const dlg = /* @__PURE__ */ ref(null);
 		const amountIn = /* @__PURE__ */ ref(null);
 		const amount = /* @__PURE__ */ ref("");
@@ -15971,7 +15978,7 @@ var _sfc_main$3 = {
 					type: "button",
 					class: "btn btn-primary",
 					onClick: submit
-				}, [createVNode(_sfc_main$66, { name: "shield" }), createBaseVNode("span", null, "Request in ZBOND")])])
+				}, [createVNode(_sfc_main$66, { name: "shield" }), createBaseVNode("span", null, toDisplayString(unref(sendLabel)), 1)])])
 			], 544);
 		};
 	}
@@ -15980,6 +15987,7 @@ var _sfc_main$3 = {
 var _sfc_main$2 = {
 	__name: "PresentDialog",
 	setup(__props) {
+		const sendLabel = "Request in ZBOND";
 		const dlg = /* @__PURE__ */ ref(null);
 		const error = /* @__PURE__ */ ref("");
 		const snap = /* @__PURE__ */ ref(null);
@@ -16055,7 +16063,7 @@ var _sfc_main$2 = {
 					type: "button",
 					class: "btn btn-primary",
 					onClick: submit
-				}, [createVNode(_sfc_main$66, { name: "shield" }), createBaseVNode("span", null, "Request in ZBOND")])])
+				}, [createVNode(_sfc_main$66, { name: "shield" }), createBaseVNode("span", null, toDisplayString(unref(sendLabel)), 1)])])
 			], 544);
 		};
 	}
@@ -16064,6 +16072,7 @@ var _sfc_main$2 = {
 var _sfc_main$1 = {
 	__name: "ArbitrateDialog",
 	setup(__props) {
+		const sendLabel = "Request in ZBOND";
 		const dlg = /* @__PURE__ */ ref(null);
 		const first = /* @__PURE__ */ ref(null);
 		const deal = /* @__PURE__ */ ref("");
@@ -16177,7 +16186,7 @@ var _sfc_main$1 = {
 					class: "btn btn-primary",
 					disabled: busy.value,
 					onClick: submit
-				}, [createVNode(_sfc_main$66, { name: "shield" }), createBaseVNode("span", null, "Request in ZBOND")], 8, ["disabled"])])
+				}, [createVNode(_sfc_main$66, { name: "shield" }), createBaseVNode("span", null, toDisplayString(unref(sendLabel)), 1)], 8, ["disabled"])])
 			], 544);
 		};
 	}

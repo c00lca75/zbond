@@ -20,7 +20,7 @@ function sync() {
   if (st.toast.id === null) return;
   const y = st.pendings.find((p) => p.id === st.toast.id);
   if (y && y.state !== 'waiting' && !st.dismissed[y.id]) {
-    if (!st.toast.until) { st.toast.until = Date.now() + (y.state === 'done' ? 2500 : 6000); st.now = Date.now(); }
+    if (!st.toast.until) { st.toast.until = Date.now() + (y.state === 'done' ? 8000 : 6000); st.now = Date.now(); }
     if (st.now < st.toast.until) return;
   }
   st.toast = { id: null, until: 0 };
@@ -49,7 +49,7 @@ function hide() { st.dismissed[x.value.id] = true; }
       <template v-if="x.state === 'waiting'">
         <button v-if="WEB" type="button" class="btn btn-primary btn-sm ap-open" @click="openTrusted()">Open the secure window</button>
         <div v-else class="ap-cmd"><span>Read it in the {{ place() }}, then type</span><kbd>y {{ x.id }}</kbd><span>there, or</span><kbd>n {{ x.id }}</kbd></div>
-        <div v-if="waiting.length > 1" class="ap-more">{{ waiting.length - 1 }} more waiting — see Confirmations.</div>
+        <div v-if="waiting.length > 1" class="ap-more">{{ waiting.length - 1 }} more waiting — see Approvals.</div>
       </template>
       <div v-else-if="x.detail && x.state !== 'done'" class="ap-detail">{{ x.detail }}</div>
     </template>

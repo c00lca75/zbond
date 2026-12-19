@@ -23,7 +23,7 @@ defineProps({ d: { type: Object, required: true }, st: { type: Object, required:
         </dl>
 
         <div class="accepts">
-          <Badge v-for="role in ['buyer', 'seller']" :key="role" :text="(role === d.role ? 'You' : personName(d.peer_nick, d.peer)) + (st.terms.accepted[role] ? ' agreed' : ' have not agreed yet')"
+          <Badge v-for="role in ['buyer', 'seller']" :key="role" :text="(role === d.role ? 'You' : personName(d.peer_nick, d.peer)) + (st.terms.accepted[role] ? ' agreed' : (role === d.role ? ' have not agreed yet' : ' has not agreed yet'))"
                  :cls="st.terms.accepted[role] ? 'badge-solid' : 'badge-dash'" :icon="st.terms.accepted[role] ? 'check' : 'hourglass'" />
         </div>
       </template>

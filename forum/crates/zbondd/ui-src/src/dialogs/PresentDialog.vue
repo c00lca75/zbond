@@ -1,11 +1,13 @@
 <!-- Present verifiable deal history (DC-1 §10): shows what will be revealed before the request; approved in ZBOND. -->
 <script setup>
 import { ref, watch } from 'vue';
+import { WEB } from '../api.js';
 import { st, curDeal, request, loadProfile } from '../store.js';
 import { short, personName, fmtDate } from '../util.js';
 import Icon from '../components/Icon.vue';
 import Alert from '../components/Alert.vue';
 
+const sendLabel = WEB ? 'Request in the secure window' : 'Request in ZBOND';
 const dlg = ref(null);
 const error = ref('');
 const snap = ref(null);   // what is shown is fixed when the dialog opens
@@ -48,7 +50,7 @@ async function submit() {
     <Alert id="p-error" :msg="error" />
     <div class="dialog-foot">
       <button id="p-cancel" type="button" class="btn" @click="close">Cancel</button>
-      <button id="p-send" type="button" class="btn btn-primary" @click="submit"><Icon name="shield" /><span>Request in ZBOND</span></button>
+      <button id="p-send" type="button" class="btn btn-primary" @click="submit"><Icon name="shield" /><span>{{ sendLabel }}</span></button>
     </div>
   </dialog>
 </template>

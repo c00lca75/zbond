@@ -3,12 +3,13 @@
      the approval. -->
 <script setup>
 import { ref, watch, nextTick } from 'vue';
-import { api } from '../api.js';
+import { api, WEB } from '../api.js';
 import { st, announced, loadPending } from '../store.js';
 import { HEX64 } from '../util.js';
 import Icon from '../components/Icon.vue';
 import Alert from '../components/Alert.vue';
 
+const sendLabel = WEB ? 'Request in the secure window' : 'Request in ZBOND';
 const dlg = ref(null);
 const first = ref(null);
 const deal = ref('');
@@ -63,7 +64,7 @@ async function submit() {
     <Alert :msg="error" />
     <div class="dialog-foot">
       <button type="button" class="btn" @click="close">Cancel</button>
-      <button id="arb-add" type="button" class="btn btn-primary" :disabled="busy" @click="submit"><Icon name="shield" /><span>Request in ZBOND</span></button>
+      <button id="arb-add" type="button" class="btn btn-primary" :disabled="busy" @click="submit"><Icon name="shield" /><span>{{ sendLabel }}</span></button>
     </div>
   </dialog>
 </template>
