@@ -359,7 +359,8 @@ function syncIdle() {
 // An in-page question instead of the browser's confirm(): resolves true on Continue, false on Cancel.
 function ask(text) {
   return new Promise((res) => {
-    $('asktext').textContent = text; $('ask').hidden = false; $('go').disabled = true; $('askyes').focus();
+    $('asktext').textContent = text; $('ask').hidden = false; $('go').disabled = true;
+    $('ask').scrollIntoView({ block: 'nearest' }); $('askyes').focus();
     const done = (v) => { $('ask').hidden = true; $('go').disabled = false; res(v); };
     $('askyes').onclick = () => done(true); $('askno').onclick = () => done(false);
   });

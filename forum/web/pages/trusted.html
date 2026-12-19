@@ -22,6 +22,9 @@
     <p>The account open here is removed from this browser: its keys, chats and wallet. Its money stays on Zcash, but only its <b>recovery key</b> brings it back. Save that key first (Technical log → Show my recovery key).</p>
     <p class="row"><button id="forgetyes" type="button" class="ghost">I saved it — remove and continue</button> <button id="forgetno" type="button">Cancel</button></p>
   </div>
+  <!-- outside #setup: the console asks too ("I saved it"), and #setup is hidden there -->
+  <div id="ask" class="card ask" role="alertdialog" aria-labelledby="asktext" hidden><p id="asktext"></p>
+    <p class="row"><button id="askyes" type="button">Continue</button> <button id="askno" type="button" class="ghost">Cancel</button></p></div>
 
 <section id="setup" hidden>
   <h2 id="setup-title">Create your account</h2>
@@ -30,8 +33,6 @@
   <label id="pw2-row">Repeat password <input id="pw2" type="password" autocomplete="new-password"></label>
   <label id="pk-row" class="check"><input id="pk" type="checkbox" checked> <span>Also use this device’s fingerprint, face or PIN
     to approve things (recommended)</span></label>
-  <div id="ask" class="ask" role="alertdialog" aria-labelledby="asktext" hidden><p id="asktext"></p>
-    <p class="row"><button id="askyes" type="button">Continue</button> <button id="askno" type="button" class="ghost">Cancel</button></p></div>
   <p><button id="go" type="button" class="big">Create account</button> </p>
   <div id="busy" class="prog" hidden aria-live="polite">
     <div class="prog-orb" aria-hidden="true"><span></span><i></i></div>
