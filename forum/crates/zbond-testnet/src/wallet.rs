@@ -153,7 +153,7 @@ impl MemberWallet {
             .map_err(|e| Error::Keys(format!("{}: {e}", path.display())))?;
         let j: J = serde_json::from_str(&t)
             .map_err(|e| Error::Keys(format!("{}: {e}", path.display())))?;
-        if j["format"].as_str() != Some(WALLET_FORMAT) {
+        if !crate::format_ok(WALLET_FORMAT, j["format"].as_str()) {
             return Err(Error::Keys(format!(
                 "{}: not a {WALLET_FORMAT} file",
                 path.display()

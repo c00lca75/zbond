@@ -78,7 +78,7 @@ impl TreasuryPublic {
             j[k].as_str()
                 .ok_or_else(|| Error::Keys(format!("{k} missing")))
         };
-        if j["format"].as_str() != Some(FORMAT) {
+        if !crate::format_ok(FORMAT, j["format"].as_str()) {
             return Err(Error::Keys(format!("not a {FORMAT} treasury file")));
         }
         let net = ZNet::from_args(

@@ -28,6 +28,16 @@
 
 #![forbid(unsafe_code)]
 
+/// Whether a JSON record carries the expected `format` tag. The rebrand renamed the tags from `zkf-…` to `zbond-…`,
+/// but records already on disk (server vaults, user backups, browser imports) still say `zkf-…`: accept both when
+/// reading, always write the new tag. The tag is a local file marker, never hashed into the chain.
+pub fn format_ok(want: &str, got: Option<&str>) -> bool {
+    match got {
+        Some(g) => g == want || Some(g) == want.strip_prefix("zbond-").map(|rest| format!("zkf-{rest}")).as_deref(),
+        None => false,
+    }
+}
+
 pub mod anchor;
 pub mod convert;
 pub mod escrow;
@@ -140,4 +150,20 @@ pub fn txid_display(txid: &[u8; 32]) -> String {
     let mut r = *txid;
     r.reverse();
     hex::encode(r)
+}
+
+#[cfg(test)]
+mod format_tests {
+    use super::format_ok;
+
+    #[test]
+    fn accepts_the_pre_rebrand_tag() {
+        assert!(format_ok("zbond-testnet-treasury-v1", Some("zbond-testnet-treasury-v1")));
+        assert!(format_ok("zbond-testnet-treasury-v1", Some("zkf-testnet-treasury-v1")));
+        assert!(format_ok("zbond-escrow-seal-v1", Some("zkf-escrow-seal-v1")));
+        assert!(format_ok("zbond-seat-keys-v1", Some("zkf-seat-keys-v1")));
+        assert!(!format_ok("zbond-testnet-treasury-v1", None));
+        assert!(!format_ok("zbond-testnet-treasury-v1", Some("zkf-escrow-share-v1")));
+        assert!(!format_ok("zbond-testnet-treasury-v1", Some("treasury")));
+    }
 }

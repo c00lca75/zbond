@@ -619,7 +619,7 @@ impl EscrowSetup {
 
     /// Parses, re-validates and checks the stored `setup_hash` against the recomputed one.
     pub fn from_json(j: &J) -> Result<Self, Error> {
-        if j["format"].as_str() != Some(SETUP_FORMAT) {
+        if !crate::format_ok(SETUP_FORMAT, j["format"].as_str()) {
             return Err(Error::Keys(format!("not a {SETUP_FORMAT} file")));
         }
         let s = |k: &str| {
@@ -826,7 +826,7 @@ pub fn load_share(path: &Path, setup: &EscrowSetup, role: Role) -> Result<KeyPac
     let t = std::fs::read_to_string(path)
         .map_err(|e| Error::Keys(format!("{}: {e}", path.display())))?;
     let j: J = serde_json::from_str(&t).map_err(kerr)?;
-    if j["format"].as_str() != Some(SHARE_FORMAT) {
+    if !crate::format_ok(SHARE_FORMAT, j["format"].as_str()) {
         return Err(Error::Keys(format!(
             "{}: not a {SHARE_FORMAT} file",
             path.display()
@@ -894,7 +894,7 @@ impl Ruling {
         json!({"format": RULING_FORMAT, "setup_hash": hex::encode(self.setup_hash), "outcome": self.outcome.name(), "sig": hex::encode(self.sig)})
     }
     pub fn from_json(j: &J) -> Result<Ruling, Error> {
-        if j["format"].as_str() != Some(RULING_FORMAT) {
+        if !crate::format_ok(RULING_FORMAT, j["format"].as_str()) {
             return Err(Error::Other(format!("not a {RULING_FORMAT} file")));
         }
         let sig: [u8; 64] = hex::decode(j["sig"].as_str().unwrap_or(""))
@@ -930,7 +930,7 @@ pub fn load_arbiter_key(path: &Path) -> Result<EdSigningKey, Error> {
     let t = std::fs::read_to_string(path)
         .map_err(|e| Error::Keys(format!("{}: {e}", path.display())))?;
     let j: J = serde_json::from_str(&t).map_err(kerr)?;
-    if j["format"].as_str() != Some(ARBITER_KEY_FORMAT) {
+    if !crate::format_ok(ARBITER_KEY_FORMAT, j["format"].as_str()) {
         return Err(Error::Keys(format!("not a {ARBITER_KEY_FORMAT} file")));
     }
     let sk = EdSigningKey::from_bytes(&hex32(&j, "secret")?);

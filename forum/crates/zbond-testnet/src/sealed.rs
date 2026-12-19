@@ -281,7 +281,7 @@ impl AssignedArbiter {
     }
     /// Reads the file and checks that the keys hash to the id and that it is for `setup_hash`.
     pub fn from_json(j: &J, setup_hash: &[u8; 32]) -> Result<AssignedArbiter, Error> {
-        if j["format"].as_str() != Some(ASSIGNED_FORMAT) {
+        if !crate::format_ok(ASSIGNED_FORMAT, j["format"].as_str()) {
             return Err(Error::Other(format!("not a {ASSIGNED_FORMAT} file")));
         }
         if h32(j, "setup_hash")? != *setup_hash {
@@ -382,7 +382,7 @@ impl SealedRuling {
     }
 
     pub fn from_json(j: &J) -> Result<SealedRuling, Error> {
-        if j["format"].as_str() != Some(RULING_V2_FORMAT) {
+        if !crate::format_ok(RULING_V2_FORMAT, j["format"].as_str()) {
             return Err(Error::Other(format!("not a {RULING_V2_FORMAT} file")));
         }
         let ed: [u8; 64] = hex::decode(j["ed_sig"].as_str().unwrap_or(""))
@@ -544,7 +544,7 @@ fn load_dealer(dir: &Path, role: Role) -> Result<(J, DkgInputs, Dealer), Error> 
     let p = secret_path(dir, role);
     treasury::check_private(&p)?;
     let j = read_json(&p)?;
-    if j["format"].as_str() != Some(DKG_SECRET_FORMAT) || j["role"].as_str() != Some(role.name()) {
+    if !crate::format_ok(DKG_SECRET_FORMAT, j["format"].as_str()) || j["role"].as_str() != Some(role.name()) {
         return Err(Error::Keys(format!(
             "{}: not a {DKG_SECRET_FORMAT} file of {}",
             p.display(),
@@ -579,7 +579,7 @@ pub fn dkg_start(dir: &Path, role: Role, inp: &DkgInputs) -> Result<[u8; 32], Er
 
 fn read_public(p: &Path, step: &str, role: Role, ctx: &[u8; 32]) -> Result<J, Error> {
     let j = read_json(p)?;
-    if j["format"].as_str() != Some(DKG_PUBLIC_FORMAT)
+    if !crate::format_ok(DKG_PUBLIC_FORMAT, j["format"].as_str())
         || j["step"].as_str() != Some(step)
         || j["role"].as_str() != Some(role.name())
     {
@@ -676,7 +676,7 @@ impl SeatKeys {
     /// Reads a `zbond-seat-keys-v1` file for the chain `chain_id`.
     pub fn load(p: &Path, chain_id: &[u8; 32]) -> Result<SeatKeys, Error> {
         let j = read_json(p)?;
-        if j["format"].as_str() != Some("zbond-seat-keys-v1") {
+        if !crate::format_ok("zbond-seat-keys-v1", j["format"].as_str()) {
             return Err(Error::Keys(format!(
                 "{}: not a zbond-seat-keys-v1 file",
                 p.display()
@@ -840,7 +840,7 @@ pub fn dkg_finish(
 /// Reads an `R.escrow-seal.json` back to the `EscrowSeal` body.
 pub fn load_seal(p: &Path) -> Result<(EscBody, [u8; 32]), Error> {
     let j = read_json(p)?;
-    if j["format"].as_str() != Some(SEAL_FORMAT) {
+    if !crate::format_ok(SEAL_FORMAT, j["format"].as_str()) {
         return Err(Error::Keys(format!(
             "{}: not a {SEAL_FORMAT} file",
             p.display()

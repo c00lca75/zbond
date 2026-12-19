@@ -186,7 +186,10 @@ pub(crate) fn open(home: &Path, relay: &Path) {
 
 /// The relay's listing this pass held: names in it are kept on [`save`], the rest are forgotten.
 pub(crate) fn observe(names: &[String]) {
+    // the listing is the whole folder (`list_names` reads `b/` once per kind), so the newest one replaces the old:
+    // keeping the union would make a blob the relay dropped linger in the index forever
     if let Some(p) = lock(&PRESENT).as_mut() {
+        p.clear();
         p.extend(names.iter().cloned());
     }
 }
