@@ -7,7 +7,6 @@ import Icon from './Icon.vue';
 import Btn from './Btn.vue';
 import StatusStepper from './StatusStepper.vue';
 import TermsPanel from './TermsPanel.vue';
-import EscrowPanel from './EscrowPanel.vue';
 
 const ds = computed(() => (curDeal.value && st.dstate && st.dstate.deal === curDeal.value.deal ? st.dstate : null));
 const hist = computed(() => st.prof && st.prof.history);
@@ -22,7 +21,6 @@ const canPresent = computed(() => !!(ds.value.session && hist.value && hist.valu
         <Card v-if="curDeal.link" :title="'Chat with the ' + curDeal.link.side" icon="link">
           <p class="card-note">Only you and the {{ curDeal.link.side }} see this chat. <template v-if="st.esc && st.esc.disputes && st.esc.disputes.length"> There is a dispute: what the buyer and the seller wrote to each other is in the Safe payment card below.</template><template v-else> The buyer and the seller have their own chat, which you can’t see unless there is a dispute.</template></p>
         </Card>
-        <EscrowPanel />
         <TermsPanel v-if="!curDeal.link" :d="curDeal" :st="ds" />
         <details class="insp-more"><summary>More about this deal</summary>
         <Card v-if="!curDeal.link" title="Status" icon="checks"><StatusStepper :steps="ds.steps" /></Card>

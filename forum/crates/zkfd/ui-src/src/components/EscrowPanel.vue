@@ -3,7 +3,7 @@
      `y <id>` in the zkfd window (WYSIWYS summary + fingerprint). Opening a dispute sends a chat message only. -->
 <script setup>
 import { ref, computed, watch, onUnmounted, nextTick } from 'vue';
-import { st, escrowOn, escDeal, request, openDispute, curDeal, notice, itemSent, copy, disputing, sent as isSent, sentDone } from '../store.js';
+import { st, escrowOn, escDeal, request, openDispute, curDeal, notice, itemSent, copy, disputing, sent as isSent, sentDone, maskCan } from '../store.js';
 import { api } from '../api.js';
 import { HEX64, short, outcomeText, outcomeDone, escNext, knownNicks, isSealed, sealSteps, personName } from '../util.js';
 import Icon from './Icon.vue';
@@ -15,13 +15,7 @@ import Alert from './Alert.vue';
 const e = computed(() => (st.esc && st.esc.deal === escDeal.value ? st.esc : null));
 const w = computed(() => st.wallet);
 // an approved action hides its button until the forum chain and this device's replay show the result
-const HIDE = { join: ['join'], 'confirm-setup': ['confirm_setup'], seal: ['seal'], deposit: ['deposit', 'deposit_collateral'],
-  cosign: ['cosign'], outcome: ['release', 'rule', 'agree_refund'], disclose: ['disclose'], dispute: ['dispute'] };
-const can = computed(() => {
-  const c = { ...((e.value && e.value.can) || {}) };
-  for (const [p, keys] of Object.entries(HIDE)) if (isSent('/api/escrow/' + p, escDeal.value)) for (const k of keys) c[k] = false;
-  return c;
-});
+const can = computed(() => maskCan(e.value && e.value.can, escDeal.value));
 const waitingChain = computed(() => !!e.value && sentDone(escDeal.value));
 const arbiter = ref('');
 // People you already know from your other chats, as arbiter suggestions. Built on this device from your own deal

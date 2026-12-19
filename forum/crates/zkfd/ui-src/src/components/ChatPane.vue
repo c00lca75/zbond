@@ -3,13 +3,19 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue';
 import { api, WEB } from '../api.js';
-import { st, curDeal, request, refresh, notice, go, itemSent, disputing } from '../store.js';
+import { st, curDeal, request, refresh, notice, go, itemSent, disputing, maskCan } from '../store.js';
 import { fmtTime, fmtDay, escLabel, outcomeDone, outcomeText, peerLabel, personName, escNext } from '../util.js';
 import Icon from './Icon.vue';
 import Btn from './Btn.vue';
 import SafeText from './SafeText.vue';
 import TermsMessage from './TermsMessage.vue';
 import HistoryCard from './HistoryCard.vue';
+import DealProgress from './DealProgress.vue';
+import EscrowPanel from './EscrowPanel.vue';
+// the safe card as a sheet over the chat; opens by itself when the person starts writing a dispute
+const sheet = ref(false);
+watch(() => disputing.value, (v) => { if (v) sheet.value = true; });
+watch(() => curDeal.value && curDeal.value.deal, () => { sheet.value = false; });
 
 // The other side by name ("@bob"); in an arbiter's case chat, by role ("Seller").
 const peerWho = computed(() => { const d = curDeal.value; return !d ? 'They' : d.link && d.link.arbiter ? peerLabel(d) : personName(d.peer_nick, d.peer); });
@@ -125,7 +131,10 @@ function onKey(e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.
 const escAct = computed(() => {
   const e = st.esc;
   if (!escHint.value || !e || !e.can) return null;
-  const c = e.can;
+  const c = maskCan(e.can, e.deal);
+  if (c.create) return { label: 'Set up the safe', sheet: true, icon: 'shield' };
+  if (c.confirm_setup) return { label: 'Confirm the safe', path: 'confirm-setup', icon: 'check' };
+  if (c.rule) return { label: 'Decide the case', sheet: true, icon: 'scale' };
   if (c.join) return { label: 'Join the safe', path: 'join' };
   if (c.seal) return { label: 'Seal the arbiter seat', path: 'seal' };
   if (c.deposit) return { label: 'Pay ' + e.setup.amount + ' ZEC', path: 'deposit' };
@@ -151,10 +160,11 @@ const escHint = computed(() => {
       <template v-else-if="banner === 'anchor'"><Icon name="anchor" /><span>{{ peerWho }} asks you to co-sign a proof of this chat (it shows only how many messages there were, never what was written). Nothing is signed on its own: review it in the {{ WEB ? 'secure window' : 'zkfd window' }}.</span>
         <Btn id="anchor-cosign" cls="btn btn-sm btn-primary" label="Review and co-sign" @click="request('/api/anchor', { deal: curDeal.deal })" /></template>
     </div>
-    <div v-if="!banner && escHint" id="next-banner" class="next-banner"><Icon name="info" /><span>{{ escHint }}</span>
-      <Btn v-if="escAct" id="next-act" cls="btn btn-sm btn-primary" :label="escAct.label" @click="request('/api/escrow/' + escAct.path, Object.assign({ deal: st.esc.deal }, escAct.extra || {}))" />
+    <DealProgress v-if="!banner && curDeal && !curDeal.link" :hint="escHint" :act="escAct" @sheet="sheet = true" />
+    <div v-if="!banner && escHint && curDeal && curDeal.link" id="next-banner" class="next-banner"><Icon name="info" /><span>{{ escHint }}</span>
+      <Btn v-if="escAct && !escAct.sheet" id="next-act" cls="btn btn-sm btn-primary" :label="escAct.label" @click="request('/api/escrow/' + escAct.path, Object.assign({ deal: st.esc.deal }, escAct.extra || {}))" />
       <!-- narrow screens: the safe panel is on the other tab, so the hint gets a button that opens it -->
-      <button v-else-if="!st.detailsTab && (st.esc.can.create || st.esc.phase !== 'NONE')" id="next-open" type="button" class="btn btn-sm btn-primary narrow-only" @click="st.detailsTab = true">{{ st.esc.can.create ? 'Set up the safe' : 'See the safe' }}</button></div>
+      <button v-else-if="st.esc.can.create || st.esc.phase !== 'NONE'" id="next-open" type="button" class="btn btn-sm btn-primary" @click="sheet = true">{{ st.esc.can.create ? 'Set up the safe' : st.esc.seat === 3 ? 'Open the case' : 'See the safe' }}</button></div>
     <div id="scroller" ref="scroller" class="scroller" tabindex="-1">
       <ol id="messages" class="messages" aria-live="polite" aria-relevant="additions">
         <template v-for="r in rows" :key="r.key">
@@ -182,6 +192,13 @@ const escHint = computed(() => {
           <Btn v-if="empty.btn === 'new'" cls="btn btn-primary" label="New deal" icon="plus" @click="go('home')" />
           <Btn v-else-if="empty.btn === 'open'" cls="btn btn-primary" label="Open PQ session" icon="lock" @click="request('/api/open', { deal: curDeal.deal })" />
         </div>
+      </div>
+    </div>
+    <!-- the safe card with every option, over this chat (not in another panel) -->
+    <div v-if="sheet && curDeal" id="safe-sheet" class="sheet-wrap" @click.self="sheet = false">
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="Safe payment">
+        <div class="sheet-head"><strong>Safe payment</strong><button id="safe-sheet-close" type="button" class="icon-btn" aria-label="Close" @click="sheet = false"><Icon name="x" /></button></div>
+        <div class="sheet-body"><EscrowPanel /></div>
       </div>
     </div>
     <div id="composer" class="composer" :hidden="!(curDeal && curDeal.session)">

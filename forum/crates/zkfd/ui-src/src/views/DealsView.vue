@@ -28,7 +28,7 @@ import Inspector from '../components/Inspector.vue';
       <DealHead />
       <div id="deal-tabs" class="deal-tabs" role="tablist" aria-label="Deal sections" :hidden="!curDeal">
         <button id="tab-chat" type="button" role="tab" class="tab" :aria-selected="String(!st.detailsTab)" @click="st.detailsTab = false">Chat</button>
-        <button id="tab-details" type="button" role="tab" class="tab" :aria-selected="String(st.detailsTab)" @click="st.detailsTab = true">Safe &amp; terms</button>
+        <button id="tab-details" type="button" role="tab" class="tab" :aria-selected="String(st.detailsTab)" @click="st.detailsTab = true">Terms &amp; details</button>
       </div>
       <div id="deal-body" :class="{ 'deal-body': true, 'show-details': st.detailsTab }">
         <ChatPane />

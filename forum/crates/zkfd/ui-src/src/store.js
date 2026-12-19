@@ -224,6 +224,15 @@ const SENT_KEEP_MS = 180000;
 function sentKey(path, body) { return path + '|' + ((body && (body.deal || body.target)) || ''); }
 /** An approved (or still waiting) request for `path` of this deal or target. */
 export function sent(path, deal) { return !!st.sent[path + '|' + (deal || '')]; }
+/** Escrow actions whose button an approved request hides (path → the `can` flags it answers). */
+const ESC_HIDE = { join: ['join'], 'confirm-setup': ['confirm_setup'], seal: ['seal'], deposit: ['deposit', 'deposit_collateral'],
+  cosign: ['cosign'], outcome: ['release', 'rule', 'agree_refund'], disclose: ['disclose'], dispute: ['dispute'] };
+/** The escrow's `can` flags without the actions already approved and on their way to the chain. */
+export function maskCan(c, deal) {
+  const m = { ...(c || {}) };
+  for (const [p, keys] of Object.entries(ESC_HIDE)) if (sent('/api/escrow/' + p, deal)) for (const k of keys) m[k] = false;
+  return m;
+}
 /** An approved request of this deal waits for the chain. */
 export function sentDone(deal) { return Object.entries(st.sent).some(([k, v]) => v.done && k.endsWith('|' + deal)); }
 function syncSent() {
@@ -347,7 +356,7 @@ export async function refresh() {
       // a message from the other person (not a system line): a notification when this page is not in front, or
       // another chat is open
       if (e.type === 'message' && e.kind !== 4 && (document.hidden || e.deal !== st.current)) {
-        const who = d && d.peer_nick ? '@' + d.peer_nick : 'Someone';
+        const who = d ? personName(d.peer_nick, d.peer) : 'someone';
         notify('New message from ' + who, d && d.title ? 'In the deal “' + d.title + '”. Open ZBOND to read it.' : 'Open ZBOND to read it.', 'msg-' + e.deal, '#/deals');
       }
       if (e.type === 'message' && e.kind === 5) notice('A counterparty presented their deal history');

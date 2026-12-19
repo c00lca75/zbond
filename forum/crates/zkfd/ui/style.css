@@ -1653,4 +1653,34 @@ img.onb-mark { width: 26px; height: 26px; background: none; border-radius: 0; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 760px) { .rail { backdrop-filter: none; background: #121315; position: relative; z-index: 20; } }
 .badge-warn { background: #3a2a12; color: #f5c46b; box-shadow: inset 0 0 0 1px #5a431c; }
+
+/* deal progress at the top of the chat (step list; the current step has what to do now) */
+.chat-col { position: relative; }
+.dp { border-bottom: 1px solid var(--line); background: var(--bg-1); padding: var(--s2) var(--s4) var(--s3); max-height: 60%; overflow-y: auto; flex: none; }
+.dp-head { display: flex; align-items: center; gap: var(--s2); width: 100%; background: none; border: 0; color: inherit; padding: var(--s2) 0; cursor: pointer; text-align: left; font: inherit; }
+.dp-count { font-size: 12px; font-weight: 600; color: var(--fg-2, #9aa0a6); white-space: nowrap; }
+.dp-head-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.dp-steps { list-style: none; margin: 0; padding: 0; }
+.dp-steps li { display: grid; grid-template-columns: 22px 1fr; gap: var(--s3); position: relative; padding: 6px 0; }
+.dp.open .dp-steps li:not(:last-child)::after { content: ''; position: absolute; left: 10px; top: 28px; bottom: -6px; border-left: 1px dashed var(--line-2); }
+.dp-mark { width: 22px; height: 22px; display: grid; place-items: center; }
+.dp-mark svg { width: 18px; height: 18px; }
+.dp-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line-2); }
+.dp-steps li.now .dp-dot { border-color: var(--fg-hi); background: var(--fg-hi); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fg-hi) 20%, transparent); }
+.dp-steps li.alert .dp-dot { border-color: var(--bad, #e5484d); background: var(--bad, #e5484d); }
+.dp-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dp-t { font-size: 15px; }
+.dp-steps li:not(.done):not(.now) .dp-t { color: var(--fg-2, #9aa0a6); font-weight: 500; }
+.dp-x { font-size: 13px; color: var(--fg-2, #9aa0a6); }
+.dp-steps li.now .dp-x { color: inherit; }
+.dp-acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s2); }
+.dp-acts #dp-act { flex: 1 1 100%; justify-content: center; }
+.btn-ghost { background: transparent; border-color: transparent; }
+/* the safe card as a sheet over the chat */
+.sheet-wrap { position: absolute; inset: 0; z-index: 20; background: rgba(0, 0, 0, .55); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 640px; max-height: 92%; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--r3) var(--r3) 0 0; animation: sheet-in .18s ease-out; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+.sheet-body { overflow-y: auto; padding: var(--s3); }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
 /*$vite$:1*/
