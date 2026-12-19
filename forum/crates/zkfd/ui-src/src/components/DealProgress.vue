@@ -36,7 +36,7 @@ const steps = computed(() => {
     { key: 'price', title: (x.terms && x.terms.both) || safe ? 'Price agreed' : 'Agree on the price', text: price.value ? price.value + ' ZEC, accepted by both of you' : 'Both of you accept the same price in the chat', done: !!(x.terms && x.terms.both) || safe },
     { key: 'safe', title: safe ? 'Safe set up' : 'Set up the safe', text: 'Money in it moves only when 2 of 3 agree', done: safe },
     { key: 'paid', title: funded ? (buyer ? 'You paid into the safe' : 'The buyer paid into the safe') : (buyer ? 'You pay into the safe' : 'The buyer pays into the safe'),
-      text: funded ? (price.value ? price.value + ' ZEC is locked in the safe' : 'The money is locked in the safe') : 'Nothing is in the safe yet: 0 ZEC', done: funded },
+      text: funded ? (price.value ? price.value + ' ZEC is locked in the safe' : 'The money is locked in the safe') : E.paid_tx ? 'Payment sent, waiting for the Zcash network to confirm it' : 'Nothing is in the safe yet: 0 ZEC', done: funded },
   ];
   if (!disputes) {
     const sent = itemSent.value || fin;

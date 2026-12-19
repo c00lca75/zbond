@@ -5089,7 +5089,12 @@ function escNext(x, sent, agreedPrice, writingDispute, info) {
 	if (c.deposit_collateral) return "Deposit your collateral of " + coll + " ZEC. The buyer pays after it is in.";
 	if (c.wait_collateral) return "Waiting for the seller to deposit the collateral. Then you can pay.";
 	if (c.deposit) return "Pay " + x.setup.amount + " ZEC into the safe. Nobody can take it out alone.";
-	if (x.phase === "FUNDING") return "Waiting for the payment to arrive in the safe (a few minutes).";
+	if (x.phase === "FUNDING") {
+		if (x.seat === 1 && x.paid_tx) return "Your payment was sent (txid " + String(x.paid_tx).slice(0, 12) + "…). It shows in the safe once the Zcash network confirms it, usually a few minutes.";
+		if (x.seat === 1 && x.prepay && x.prepay_err) return "Your payment of " + x.prepay + " ZEC could not go out: " + x.prepay_err + ". Nothing is in the safe yet.";
+		if (x.seat === 1 && x.prepay) return "You approved paying " + x.prepay + " ZEC: it goes out by itself as soon as the safe is ready. Keep this page open until then. Nothing is in the safe yet.";
+		return x.seat === 1 ? "Nothing is in the safe yet: 0 ZEC. Pay into it to go on." : "Waiting for the buyer to pay. Nothing is in the safe yet: 0 ZEC.";
+	}
 	if (c.cosign && x.request.from === "arbiter" && (x.seat === 1 && x.request.outcome === "refund" || x.seat === 2 && x.request.outcome === "release")) return "The arbiter decided for you. Your app is checking the payout and signing it; the money comes to you in a few minutes.";
 	if (c.cosign && x.seat === 2 && x.request.from === "buyer" && x.request.outcome === "release") return "The buyer confirmed they got the item. Your app is checking the payout and signing it; the money comes to you in a few minutes.";
 	if (c.cosign && x.seat === 1 && x.request.from === "seller" && x.request.outcome === "refund") return "The seller agreed to give your money back. Your app is checking it and signing; the money comes back in a few minutes.";
@@ -10270,7 +10275,7 @@ var _sfc_main$22 = {
 				{
 					key: "paid",
 					title: funded ? buyer ? "You paid into the safe" : "The buyer paid into the safe" : buyer ? "You pay into the safe" : "The buyer pays into the safe",
-					text: funded ? price.value ? price.value + " ZEC is locked in the safe" : "The money is locked in the safe" : "Nothing is in the safe yet: 0 ZEC",
+					text: funded ? price.value ? price.value + " ZEC is locked in the safe" : "The money is locked in the safe" : E.paid_tx ? "Payment sent, waiting for the Zcash network to confirm it" : "Nothing is in the safe yet: 0 ZEC",
 					done: funded
 				}
 			];
