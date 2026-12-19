@@ -302,7 +302,10 @@ function showSetup(st) {
   $('setup-title').textContent = create ? 'Create your account' : 'Welcome back';
   $('setup-lead').textContent = create ? 'Choose a password. It protects your account on this device.' : 'Enter your password to unlock your account.';
   $('pw2-row').hidden = !create; $('seed-row').hidden = !create; $('pk-row').hidden = !create;
-  if (!pk.supported()) { $('pk').checked = false; $('pk').disabled = true; }
+  // A laptop without a fingerprint reader still exposes WebAuthn: offering a passkey there ends in a timeout and a
+  // raw W3C error. Ask the platform first and hide the choice when there is no authenticator.
+  if (!pk.supported()) { $('pk').checked = false; $('pk').disabled = true; $('pk-row').hidden = true; }
+  else if (create) pk.platformAvailable().then((ok) => { if (!ok) { $('pk').checked = false; $('pk-row').hidden = true; } });
   $('go').textContent = create ? 'Create account' : 'Unlock';
   $('pw').focus();
   $('pw').onkeydown = $('pw2').onkeydown = (e) => { if (e.key === 'Enter') $('go').click(); };
@@ -329,7 +332,6 @@ function showSetup(st) {
     if (!$('pw').value) { $('err').textContent = 'Type a password.'; return; }
     // D-100: real money only when the person sees it
     if (create && $('net').value === 'main' && !(await ask('This account will use real ZEC on the Zcash mainnet. The software has had no outside audit; a deal holds at most 0.1 ZEC.'))) return;
-    if (create && !$('pk').checked && !(await ask('Without a passkey, a script running on this site could approve payments and read the recovery key.'))) return;
     if (create && $('pw').value.length < 10) { $('err').textContent = 'Use at least 10 characters.'; return; }
     if (create && $('pw').value !== $('pw2').value) { $('err').textContent = 'The two passwords are different.'; return; }
     // a gateway without a forum node: start ZBOND without --node (Network pages say so, instead of «Connecting»)
@@ -337,7 +339,14 @@ function showSetup(st) {
     $('busy').hidden = false; $('go').disabled = true; progStart(create);
     try {
       if (create) {
-        const passkey = $('pk').checked ? await pk.create() : null;
+        let passkey = null;
+        if ($('pk').checked) {
+          try { passkey = await pk.create(); }
+          catch (_) {
+            $('pk').checked = false;
+            throw new Error('This device did not confirm a fingerprint, face or PIN. The account was not created. Untick the passkey box and press Create account to use your password only.');
+          }
+        }
         await send({ t: 'create', password: $('pw').value, cfg: cfg2, seed: $('seed').value.trim(), ...(passkey ? { passkey } : { nopasskey: true }) });
       } else await send({ t: 'unlock', password: $('pw').value, cfg: cfg2 });
       const st2 = await send({ t: 'state' }); hasPasskey = !!st2.passkey;
@@ -368,6 +377,7 @@ function ask(text) {
 
 function shownSeed(r) {
   seedHex = r.hex; $('seedhex').textContent = r.hex.match(/.{1,4}/g).join(' '); $('seedask').hidden = true;
+  $('seedsaved').checked = false; $('hide').disabled = true;
   $('backupcard').hidden = false; syncIdle();
 }
 
@@ -383,13 +393,16 @@ function showConsole(fresh, pw) {
   $('backup').onclick = async () => {
     try {
       if (hasPasskey) return shownSeed(await pk.withPasskey(send, true, 'seed', { t: 'seed' }));
-      $('seedhex').textContent = ''; $('seedask').hidden = false; $('backupcard').hidden = false; syncIdle(); $('seedpw').focus();
+      $('seedhex').textContent = ''; $('seedask').hidden = false; $('backupcard').hidden = false;
+      $('seedsaved').checked = false; $('hide').disabled = false;   // nothing is shown yet: the card can be closed
+      syncIdle(); $('seedpw').focus();
     } catch (e) { addLine('error: ' + e.message); }
   };
-  // The key stays until the person says it is saved: losing it loses the account and its money, so hiding it is
-  // confirmed, and there is no timer that can hide it while it is being written down.
-  $('hide').onclick = async () => {
-    if (seedHex && !(await ask('Is the recovery key saved somewhere safe? Without it this account and the money in it cannot be recovered: not on another device, and not after this browser’s data is cleared.'))) return;
+  // The key stays until the person says it is saved: the hide button is disabled until the checkbox is ticked, and
+  // there is no timer that can hide it while it is being written down.
+  $('seedsaved').onchange = () => { $('hide').disabled = !$('seedsaved').checked; };
+  $('hide').onclick = () => {
+    if (seedHex && !$('seedsaved').checked) return;
     $('seedhex').textContent = ''; seedHex = ''; $('seedask').hidden = true; $('backupcard').hidden = true; syncIdle();
   };
   $('seedcopy').onclick = async () => { try { await navigator.clipboard.writeText(seedHex); $('seedcopy').textContent = 'Copied'; } catch (e) { addLine('error: ' + e.message); } };

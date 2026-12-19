@@ -31,7 +31,7 @@
   <p id="setup-lead" class="lead">Choose a password. It protects your account on this device.</p>
   <label>Password <input id="pw" type="password" autocomplete="new-password"></label>
   <label id="pw2-row">Repeat password <input id="pw2" type="password" autocomplete="new-password"></label>
-  <label id="pk-row" class="check"><input id="pk" type="checkbox" checked> <span>Also use this device’s fingerprint, face or PIN
+  <label id="pk-row" class="check"><input id="pk" type="checkbox"> <span>Also use this device’s fingerprint, face or PIN
     to approve things (recommended)</span></label>
   <p><button id="go" type="button" class="big">Create account</button> </p>
   <div id="busy" class="prog" hidden aria-live="polite">
@@ -58,7 +58,8 @@
     <form id="seedask" class="seedask" hidden><label>Password, to show the key <input id="seedpw" type="password" autocomplete="current-password"></label>
       <button type="submit">Show</button> <span id="seederr" class="err" role="alert"></span></form>
     <code id="seedhex"></code>
-    <p class="row"><button id="seedcopy" type="button" class="ghost">Copy</button> <button id="seeddl" type="button" class="ghost">Download as a file</button> <button id="hide" type="button">I saved it</button></p>
+    <label class="check"><input id="seedsaved" type="checkbox"> <span>I wrote the key down or saved it in a password manager</span></label>
+    <p class="row"><button id="seedcopy" type="button" class="ghost">Copy</button> <button id="seeddl" type="button" class="ghost">Download as a file</button> <button id="hide" type="button" disabled>Hide the key</button></p>
   </div>
   <div id="confirms"></div>
   <p id="idle" class="idle">Nothing to approve right now. Keep this window (or tab) open and go back to the app.</p>

@@ -13,6 +13,16 @@ export function unb64u(s) {
 
 export const supported = () => !!(globalThis.PublicKeyCredential && navigator.credentials);
 
+/** Whether this device has a built-in fingerprint/face/PIN authenticator. A browser may expose WebAuthn and still
+ *  have none (a laptop without a reader): offering a passkey there ends in a two-minute timeout and a raw error. */
+export async function platformAvailable() {
+  try {
+    return !!(globalThis.PublicKeyCredential
+      && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable
+      && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+  } catch (_) { return false; }
+}
+
 /** Registers the account's passkey (ES256, user verification required). → {id, spki, rpId} for the Worker. */
 export async function create() {
   const rpId = location.hostname;
@@ -24,7 +34,7 @@ export async function create() {
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
       authenticatorSelection: { userVerification: 'required', residentKey: 'preferred' },
       attestation: 'none',
-      timeout: 120000,
+      timeout: 30000,
     },
   });
   if (!cred) throw new Error('passkey: not created');
