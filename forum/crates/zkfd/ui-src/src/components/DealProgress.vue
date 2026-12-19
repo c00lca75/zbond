@@ -33,15 +33,17 @@ const steps = computed(() => {
   const safe = funded || (ph !== 'NONE' && ph !== 'SETUP' && ph !== 'FAILED');
   const s = [
     { key: 'started', title: 'Deal started', text: buyer ? 'You asked ' + who + ' to sell' + (x.title ? ' “' + x.title + '”' : '') : who + ' wants to buy' + (x.title ? ' “' + x.title + '”' : ''), done: true },
-    { key: 'price', title: 'Price agreed', text: price.value ? price.value + ' ZEC, accepted by both of you' : 'Both of you accept the same price in the chat', done: !!(x.terms && x.terms.both) || safe },
-    { key: 'safe', title: 'Safe set up', text: 'Money in it moves only when 2 of 3 agree', done: safe },
-    { key: 'paid', title: buyer ? 'You paid into the safe' : 'The buyer paid into the safe', text: price.value ? price.value + ' ZEC locked until the deal ends' : 'The money is locked until the deal ends', done: funded },
+    { key: 'price', title: (x.terms && x.terms.both) || safe ? 'Price agreed' : 'Agree on the price', text: price.value ? price.value + ' ZEC, accepted by both of you' : 'Both of you accept the same price in the chat', done: !!(x.terms && x.terms.both) || safe },
+    { key: 'safe', title: safe ? 'Safe set up' : 'Set up the safe', text: 'Money in it moves only when 2 of 3 agree', done: safe },
+    { key: 'paid', title: funded ? (buyer ? 'You paid into the safe' : 'The buyer paid into the safe') : (buyer ? 'You pay into the safe' : 'The buyer pays into the safe'),
+      text: funded ? (price.value ? price.value + ' ZEC is locked in the safe' : 'The money is locked in the safe') : 'Nothing is in the safe yet: 0 ZEC', done: funded },
   ];
   if (!disputes) {
-    s.push({ key: 'sent', title: buyer ? 'The seller sent the item' : 'You sent the item', text: buyer ? 'Got it? Then pay the seller' : 'Tell the buyer in the chat when it is on its way', done: itemSent.value || fin });
+    const sent = itemSent.value || fin;
+    s.push({ key: 'sent', title: buyer ? (sent ? 'The seller sent the item' : 'The seller sends the item') : (sent ? 'You sent the item' : 'You send the item'), text: buyer ? 'Got it? Then pay the seller' : 'Tell the buyer in the chat when it is on its way', done: sent });
   } else {
     s.push({ key: 'dispute', title: 'Dispute opened', text: 'The money stays in the safe; an arbiter decides', done: true });
-    s.push({ key: 'ruled', title: 'Arbiter decided', text: E.ruling ? outcomeText(E.ruling.outcome || E.ruling) : 'The arbiter reads the chat you both show and decides', done: !!E.ruling || fin });
+    s.push({ key: 'ruled', title: E.ruling || fin ? 'Arbiter decided' : 'The arbiter decides', text: E.ruling ? outcomeText(E.ruling.outcome || E.ruling) : 'The arbiter reads the chat you both show and decides', done: !!E.ruling || fin });
   }
   s.push({ key: 'done', title: fin ? 'Deal completed' : 'Deal completes', text: E.result && E.result.outcome ? outcomeDone(E.result.outcome) : ph === 'RELEASED' ? 'The money went to the seller' : ph === 'REFUNDED' ? 'The money went back to the buyer' : 'The money leaves the safe', done: fin });
   if (ph === 'FAILED') { const c = s.find((y) => !y.done); if (c) c.alert = true; }

@@ -10257,30 +10257,32 @@ var _sfc_main$22 = {
 				},
 				{
 					key: "price",
-					title: "Price agreed",
+					title: x.terms && x.terms.both || safe ? "Price agreed" : "Agree on the price",
 					text: price.value ? price.value + " ZEC, accepted by both of you" : "Both of you accept the same price in the chat",
 					done: !!(x.terms && x.terms.both) || safe
 				},
 				{
 					key: "safe",
-					title: "Safe set up",
+					title: safe ? "Safe set up" : "Set up the safe",
 					text: "Money in it moves only when 2 of 3 agree",
 					done: safe
 				},
 				{
 					key: "paid",
-					title: buyer ? "You paid into the safe" : "The buyer paid into the safe",
-					text: price.value ? price.value + " ZEC locked until the deal ends" : "The money is locked until the deal ends",
+					title: funded ? buyer ? "You paid into the safe" : "The buyer paid into the safe" : buyer ? "You pay into the safe" : "The buyer pays into the safe",
+					text: funded ? price.value ? price.value + " ZEC is locked in the safe" : "The money is locked in the safe" : "Nothing is in the safe yet: 0 ZEC",
 					done: funded
 				}
 			];
-			if (!disputes) s.push({
-				key: "sent",
-				title: buyer ? "The seller sent the item" : "You sent the item",
-				text: buyer ? "Got it? Then pay the seller" : "Tell the buyer in the chat when it is on its way",
-				done: itemSent.value || fin
-			});
-			else {
+			if (!disputes) {
+				const sent = itemSent.value || fin;
+				s.push({
+					key: "sent",
+					title: buyer ? sent ? "The seller sent the item" : "The seller sends the item" : sent ? "You sent the item" : "You send the item",
+					text: buyer ? "Got it? Then pay the seller" : "Tell the buyer in the chat when it is on its way",
+					done: sent
+				});
+			} else {
 				s.push({
 					key: "dispute",
 					title: "Dispute opened",
@@ -10289,7 +10291,7 @@ var _sfc_main$22 = {
 				});
 				s.push({
 					key: "ruled",
-					title: "Arbiter decided",
+					title: E.ruling || fin ? "Arbiter decided" : "The arbiter decides",
 					text: E.ruling ? outcomeText(E.ruling.outcome || E.ruling) : "The arbiter reads the chat you both show and decides",
 					done: !!E.ruling || fin
 				});
