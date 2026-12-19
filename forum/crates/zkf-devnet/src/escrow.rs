@@ -1529,6 +1529,97 @@ pub fn run(api: &dyn Api, demo: &Path, g: &Genesis, a: &Args) -> Result<String, 
                     }
                 }
             }
+            // А-110: the seat's other duties, each from its own replay: its committee share of a vote whose window
+            // closed (elections, recalls, appeals), its signature under the pen_100 of a slashed stake and under the
+            // court payout of an upheld appeal, and sending them once enough seats signed.
+            let me = KeyFile::load(demo, name)?;
+            let lw: Vec<(String, String)> = a
+                .opt("lightwalletd")
+                .map(|l| ("lightwalletd".to_string(), l.to_string()))
+                .into_iter()
+                .chain(
+                    a.opt("network")
+                        .map(|n| ("network".to_string(), n.to_string())),
+                )
+                .collect();
+            let mut duty = |cmd: &str,
+                            mut opts: Vec<(String, String)>,
+                            tag: &str|
+             -> Result<String, String> {
+                opts.extend(lw.iter().cloned());
+                let sub = Args {
+                    pos: vec!["escrow".into(), cmd.into()],
+                    opts,
+                    flags: vec![],
+                };
+                let r = run(api, demo, g, &sub);
+                match &r {
+                    Ok(m) => out += &format!("{tag} {cmd}: {}\n", m.lines().next().unwrap_or("")),
+                    Err(e) => out += &format!("{tag} {cmd}: {e}\n",),
+                }
+                r
+            };
+            if let (Some(e), Some(idx)) = (cfg.elect.as_ref(), me.member) {
+                for (id, r) in &c.st.arbs {
+                    let Some(p) = r.poll.as_ref() else { continue };
+                    if p.result.is_none()
+                        && c.st.height + 1 >= p.h.saturating_add(e.window)
+                        && !p.shares.contains_key(&idx)
+                    {
+                        let hx = hex32(id);
+                        let _ = duty(
+                            "arb-tally",
+                            vec![
+                                ("member".into(), name.to_string()),
+                                ("target".into(), hx.clone()),
+                            ],
+                            &hx[..12],
+                        );
+                    }
+                }
+            }
+            if cfg.stake.is_some() {
+                let sent =
+                    |what: &str, hx: &str| demo.join(format!("{name}.{what}-sent-{}", &hx[..16]));
+                for (id, r) in &c.st.arbs {
+                    let Some(st) = r.stake.as_ref().filter(|st| st.slashed.is_some()) else {
+                        continue;
+                    };
+                    let hx = hex32(id);
+                    let o = vec![
+                        ("validator".into(), name.to_string()),
+                        ("arbiter".into(), hx.clone()),
+                    ];
+                    if !st.sigs.contains_key(&seat) {
+                        let _ = duty("slash-sign", o, &hx[..12]);
+                    } else if st.sigs.len() as u64 >= cfg.t_seal
+                        && !lw.is_empty()
+                        && !sent("pen", &hx).exists()
+                        && duty("slash-broadcast", o, &hx[..12]).is_ok()
+                    {
+                        let _ = std::fs::write(sent("pen", &hx), b"");
+                    }
+                }
+                for (sh, r) in &c.st.escrows {
+                    let Some(ap) = r.appeal.as_ref().filter(|ap| ap.upheld() && ap.owed > 0) else {
+                        continue;
+                    };
+                    let hx = hex32(sh);
+                    let o = vec![
+                        ("validator".into(), name.to_string()),
+                        ("setup".into(), hx.clone()),
+                    ];
+                    if !ap.sigs.contains_key(&seat) {
+                        let _ = duty("court-sign", o, &hx[..12]);
+                    } else if ap.sigs.len() as u64 >= cfg.t_seal
+                        && !lw.is_empty()
+                        && !sent("court", &hx).exists()
+                        && duty("court-broadcast", o, &hx[..12]).is_ok()
+                    {
+                        let _ = std::fs::write(sent("court", &hx), b"");
+                    }
+                }
+            }
             Ok(out)
         }
         ["arb-accept"] => {
@@ -1828,6 +1919,8 @@ pub fn run(api: &dyn Api, demo: &Path, g: &Genesis, a: &Args) -> Result<String, 
         | ["slash"]
         | ["slash-sign"]
         | ["slash-broadcast"]
+        | ["court-sign"]
+        | ["court-broadcast"]
         | ["stake-refund"] => real::run(api, demo, g, a, cmd[0]),
         #[cfg(not(feature = "testnet"))]
         ["check-opened"]
@@ -1840,6 +1933,8 @@ pub fn run(api: &dyn Api, demo: &Path, g: &Genesis, a: &Args) -> Result<String, 
         | ["slash"]
         | ["slash-sign"]
         | ["slash-broadcast"]
+        | ["court-sign"]
+        | ["court-broadcast"]
         | ["stake-refund"] => Err("build zkf with --features testnet".into()),
         _ => Ok(USAGE.to_string()),
     }
@@ -2499,6 +2594,76 @@ mod real {
                     st.t,
                     display(&txid),
                     stake::p2sh_address(&court, stake::P2SH_TESTNET)
+                ))
+            }
+            // А-110 (§15.20): the court pool's payout to an upheld appellant, from the court output of pen_100
+            "court-sign" | "court-broadcast" => {
+                let sh = setup_arg(a)?;
+                let signer = if cmd == "court-sign" {
+                    Some(validator(demo, api, a.req("validator")?)?)
+                } else {
+                    None
+                };
+                let own;
+                let c = match &signer {
+                    Some((s, _)) => &s.chain,
+                    None => {
+                        own = replay(api, g)?;
+                        &own
+                    }
+                };
+                let r = rec(c, &sh)?;
+                let ap = r
+                    .appeal
+                    .as_ref()
+                    .filter(|ap| ap.upheld() && ap.owed > 0)
+                    .ok_or("own replay: no upheld appeal owes anything in this case")?;
+                let (aid, _) = r.arbiter.ok_or("own replay: no arbiter in this case")?;
+                let (st, pens) = stake_on_chain(c, &aid)?;
+                let branch = stake::branch_of(&pens[2]).map_err(|e| e.to_string())?;
+                let cs = st
+                    .court_spend(branch, ap.payout_pk, ap.owed)
+                    .map_err(|e| e.to_string())?;
+                if let Some((s, kf)) = &signer {
+                    if ap.sigs.contains_key(&s.seat) {
+                        return Err(format!(
+                            "{}: own replay: seat {} already signed",
+                            s.name, s.seat
+                        ));
+                    }
+                    let h = cs.sighash(branch).map_err(|e| e.to_string())?;
+                    let sig = stake::sign(&keys::stake_secret(kf), &h);
+                    let body = EscBody::CourtPaySig {
+                        setup_hash: sh,
+                        seat: s.seat,
+                        sig,
+                    };
+                    let (_, hh) =
+                        submit_wait(api, &signed_env(s.key(), &cid, body.typ(), body.to_value()))?;
+                    return Ok(format!(
+                        "{}: seat {} signed the court payout of {} zat (sighash {}…); CourtPaySig included at height {hh}\n",
+                        s.name,
+                        s.seat,
+                        cs.amount,
+                        &hex::encode(h)[..16]
+                    ));
+                }
+                let sigs: Vec<(usize, Vec<u8>)> = ap
+                    .sigs
+                    .iter()
+                    .map(|(v, s)| (*v as usize, s.clone()))
+                    .collect();
+                let raw = cs.assemble(branch, &sigs).map_err(|e| e.to_string())?;
+                cs.eval_input(&raw, branch)
+                    .map_err(|e| format!("own script check: {e}"))?;
+                let (src, _) = lwd(a)?;
+                let txid = broadcast(&src, &raw)?;
+                Ok(format!(
+                    "court payout: {} zat to {} (pen_100 {}); broadcast\nCOURT_PAY_TXID={}\n",
+                    cs.amount,
+                    stake::p2pkh_address(&ap.payout_pk, stake::P2PKH_TESTNET),
+                    display(&cs.pen_txid),
+                    display(&txid)
                 ))
             }
             "stake-refund" => {

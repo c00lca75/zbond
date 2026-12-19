@@ -46,6 +46,8 @@ function zat(txt) {
 // dispute (the progress comes from zkfd's own replay of the forum chain, `forum{…}` of the escrow status)
 const sealed = computed(() => isSealed(e.value, st.info));
 const F = computed(() => (e.value && e.value.sealed && e.value.forum) || null);
+// А-110: appeal of the ruling and the arbiter's stake cover, from zkfd's own replay of the forum chain
+const AP = computed(() => (F.value && F.value.appeal) || null);
 /** The drawn arbiter's name: the party's own (hidden) link chat to it carries the directory name. */
 const arbName = computed(() => {
   const a = F.value && F.value.arbiter;
@@ -382,6 +384,26 @@ watch(step, (n, o) => {
           <span class="lbl">Payout · {{ outcomeDone(e.result.outcome) }} · sent by the {{ e.result.by }}</span>
           <dl class="kv"><dt>txid</dt><dd id="esc-txid" class="mono" :title="e.result.txid">{{ e.result.txid }}</dd>
             <dt>On chain</dt><dd>{{ e.result.chain.mined ? 'mined at ' + e.result.chain.height + ' · ' + e.result.chain.value + ' ZEC to the ' + (e.result.outcome === 'release' ? 'seller' : e.result.outcome === 'refund' ? 'buyer' : 'buyer and seller') : 'not seen yet by your lightwalletd' }}</dd></dl>
+        </div>
+
+        <div v-if="AP && AP.cover && AP.cover.can_set" id="esc-cover" class="esc-block">
+          <span class="lbl">Arbiter's guarantee</span>
+          <p class="card-note">If you open a dispute, the arbiter drawn by lot must hold a stake of at least {{ AP.cover.need_pct }} % of this deal. If its ruling is then overturned on appeal, you are paid back from that stake. You may both accept an arbiter with a smaller stake (down to 50 %): more arbiters can take the case, but compensation can be lower.</p>
+          <p v-if="AP.cover.theirs" class="card-note">The other side accepts {{ AP.cover.theirs / 100 }} %.</p>
+          <Btn id="esc-cover-50" cls="btn btn-sm" label="Accept a 50 % stake" icon="shield" title="Posted on the forum chain — approve in the secure window" @click="act('cover', { cover: 5000 })" />
+        </div>
+        <div v-if="AP && (AP.can_appeal || AP.appeal)" id="esc-appeal" class="esc-block">
+          <span class="lbl">Appeal{{ AP.ruling ? ' · ruling: ' + AP.ruling : '' }}</span>
+          <template v-if="AP.appeal">
+            <p v-if="!AP.appeal.result" id="esc-appeal-open" class="card-note">Appealed. Members with completed deals vote in secret until forum block {{ AP.appeal.vote_ends }}; they read the chat you published and check it against both your signatures.</p>
+            <p v-else-if="AP.appeal.result.upheld" id="esc-appeal-upheld" class="card-note"><strong>The appeal was upheld.</strong> The arbiter is removed and its whole stake is slashed; the other side lost this deal's reputation.
+              <template v-if="AP.appeal.owed"> The court pool pays {{ AP.appeal.by_me ? 'you' : 'the appellant' }} {{ AP.appeal.owed_zec }} ZEC to {{ AP.appeal.payout_address }} · validators signed {{ AP.appeal.sigs }} of {{ AP.appeal.sigs_needed }}.</template></p>
+            <p v-else id="esc-appeal-rejected" class="card-note">The appeal was not upheld: the ruling stands.</p>
+          </template>
+          <template v-else>
+            <p class="card-note">Do you think the arbiter ruled unfairly, or worked with the other side? Appeal until forum block {{ AP.appeal_until }}. Your whole chat in this deal is published for the voters (it cannot be taken back). If they agree with you, the arbiter loses its stake and its role, and you are paid back up to the deal amount.</p>
+            <Btn id="esc-appeal-btn" cls="btn btn-sm btn-attn" label="Appeal the ruling" icon="scale" title="Publishes the deal chat and opens a vote — approve in the secure window" @click="act('appeal')" />
+          </template>
         </div>
 
         <div v-if="e.errors.length" class="esc-block">

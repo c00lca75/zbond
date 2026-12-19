@@ -8498,6 +8498,21 @@ var Elections_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 			await request(path, body);
 			setTimeout(load, 800);
 		}
+		const cases = /* @__PURE__ */ ref({});
+		async function readCase(q) {
+			try {
+				cases.value = {
+					...cases.value,
+					[q.case]: await api("GET", "/api/escrow/appeal-case?setup=" + q.case)
+				};
+			} catch (x) {
+				cases.value = {
+					...cases.value,
+					[q.case]: { error: String(x && x.message || x) }
+				};
+			}
+		}
+		const kindText = (q) => q.kind === "stand" ? "stands as arbiter" : q.kind === "appeal" ? "appeal: overturn this arbiter's ruling?" : "recall vote";
 		return (_ctx, _cache) => {
 			return openBlock(), createBlock(_sfc_main$56, {
 				title: "Elections",
@@ -8578,7 +8593,7 @@ var Elections_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 							createBaseVNode("div", { class: "ep-who" }, [createBaseVNode("span", { class: "arb-name" }, [createTextVNode(toDisplayString(q.nick ? "@" + q.nick : unref(shortN)(q.target, 10, 6)), 1), q.mine ? (openBlock(), createElementBlock("span", {
 								key: 0,
 								class: "chip chip-plain"
-							}, "you")) : createCommentVNode("", true)]), createBaseVNode("span", { class: "muted" }, toDisplayString(q.kind === "stand" ? "stands as arbiter" : "recall vote") + " · " + toDisplayString(unref(plural)(q.ballots, "ballot")) + " · " + toDisplayString(q.open ? unref(int)(left(q)) + " blocks left" : "closed"), 1)]),
+							}, "you")) : createCommentVNode("", true)]), createBaseVNode("span", { class: "muted" }, toDisplayString(kindText(q)) + " · " + toDisplayString(unref(plural)(q.ballots, "ballot")) + " · " + toDisplayString(q.open ? unref(int)(left(q)) + " blocks left" : "closed"), 1)]),
 							q.result ? (openBlock(), createElementBlock("div", {
 								key: 0,
 								class: "ep-res"
@@ -8622,7 +8637,26 @@ var Elections_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 							])) : (openBlock(), createElementBlock("div", {
 								key: 4,
 								class: "ep-res muted"
-							}, toDisplayString(q.open ? "votes are being cast" : "waiting for the tally"), 1))
+							}, toDisplayString(q.open ? "votes are being cast" : "waiting for the tally"), 1)),
+							q.kind === "appeal" && q.case ? (openBlock(), createElementBlock("div", {
+								key: 5,
+								class: "ep-case",
+								"data-test": "case-" + q.case.slice(0, 12)
+							}, [!cases.value[q.case] ? (openBlock(), createElementBlock("button", {
+								key: 0,
+								type: "button",
+								class: "btn btn-sm",
+								"data-test": "read-case",
+								onClick: ($event) => readCase(q)
+							}, "Read the case", 8, ["onClick"])) : cases.value[q.case].error ? (openBlock(), createElementBlock("p", {
+								key: 1,
+								class: "muted"
+							}, toDisplayString(cases.value[q.case].error), 1)) : (openBlock(), createElementBlock("div", {
+								key: 2,
+								class: "case-box"
+							}, [createBaseVNode("p", { class: "muted" }, "Deal of " + toDisplayString(cases.value[q.case].amount_zec) + " ZEC · buyer " + toDisplayString(cases.value[q.case].buyer_nick ? "@" + cases.value[q.case].buyer_nick : unref(shortN)(cases.value[q.case].buyer, 8, 4)) + " · seller " + toDisplayString(cases.value[q.case].seller_nick ? "@" + cases.value[q.case].seller_nick : unref(shortN)(cases.value[q.case].seller, 8, 4)) + " · ruling: " + toDisplayString(cases.value[q.case].ruling) + " · published by the " + toDisplayString(cases.value[q.case].published_by) + "; every message checked against both signatures. Yes = overturn: the arbiter loses its stake and its role, the appellant is paid back.", 1), createBaseVNode("ol", { class: "case-msgs" }, [(openBlock(true), createElementBlock(Fragment, null, renderList(cases.value[q.case].messages, (m) => {
+								return openBlock(), createElementBlock("li", { key: m.from + m.i }, [createBaseVNode("strong", null, toDisplayString(m.from) + ":", 1), createTextVNode(" " + toDisplayString(m.text), 1)]);
+							}), 128))])]))], 8, ["data-test"])) : createCommentVNode("", true)
 						], 8, ["data-test"]);
 					}), 128))])) : (openBlock(), createElementBlock("p", {
 						key: 5,
@@ -8657,7 +8691,7 @@ var Elections_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 			});
 		};
 	}
-}, [["__scopeId", "data-v-8c94a9b7"]]);
+}, [["__scopeId", "data-v-dd43c694"]]);
 // src/net/Arbiters.vue
 var _sfc_main$33 = {
 	__name: "Arbiters",
@@ -10729,6 +10763,7 @@ var _sfc_main$15 = {
 		}
 		const sealed = computed(() => isSealed(e.value, st.info));
 		const F = computed(() => e.value && e.value.sealed && e.value.forum || null);
+		const AP = computed(() => F.value && F.value.appeal || null);
 		/** The drawn arbiter's name: the party's own (hidden) link chat to it carries the directory name. */
 		const arbName = computed(() => {
 			const a = F.value && F.value.arbiter;
@@ -11500,8 +11535,56 @@ var _sfc_main$15 = {
 						createBaseVNode("dt", null, "On chain"),
 						createBaseVNode("dd", null, toDisplayString(e.value.result.chain.mined ? "mined at " + e.value.result.chain.height + " · " + e.value.result.chain.value + " ZEC to the " + (e.value.result.outcome === "release" ? "seller" : e.value.result.outcome === "refund" ? "buyer" : "buyer and seller") : "not seen yet by your lightwalletd"), 1)
 					])])) : createCommentVNode("", true),
-					e.value.errors.length ? (openBlock(), createElementBlock("div", {
+					AP.value && AP.value.cover && AP.value.cover.can_set ? (openBlock(), createElementBlock("div", {
 						key: 18,
+						id: "esc-cover",
+						class: "esc-block"
+					}, [
+						createBaseVNode("span", { class: "lbl" }, "Arbiter's guarantee"),
+						createBaseVNode("p", { class: "card-note" }, "If you open a dispute, the arbiter drawn by lot must hold a stake of at least " + toDisplayString(AP.value.cover.need_pct) + " % of this deal. If its ruling is then overturned on appeal, you are paid back from that stake. You may both accept an arbiter with a smaller stake (down to 50 %): more arbiters can take the case, but compensation can be lower.", 1),
+						AP.value.cover.theirs ? (openBlock(), createElementBlock("p", {
+							key: 0,
+							class: "card-note"
+						}, "The other side accepts " + toDisplayString(AP.value.cover.theirs / 100) + " %.", 1)) : createCommentVNode("", true),
+						createVNode(_sfc_main$29, {
+							id: "esc-cover-50",
+							cls: "btn btn-sm",
+							label: "Accept a 50 % stake",
+							icon: "shield",
+							title: "Posted on the forum chain — approve in the secure window",
+							onClick: _cache[20] || (_cache[20] = ($event) => act("cover", { cover: 5e3 }))
+						})
+					])) : createCommentVNode("", true),
+					AP.value && (AP.value.can_appeal || AP.value.appeal) ? (openBlock(), createElementBlock("div", {
+						key: 19,
+						id: "esc-appeal",
+						class: "esc-block"
+					}, [createBaseVNode("span", { class: "lbl" }, "Appeal" + toDisplayString(AP.value.ruling ? " · ruling: " + AP.value.ruling : ""), 1), AP.value.appeal ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [!AP.value.appeal.result ? (openBlock(), createElementBlock("p", {
+						key: 0,
+						id: "esc-appeal-open",
+						class: "card-note"
+					}, "Appealed. Members with completed deals vote in secret until forum block " + toDisplayString(AP.value.appeal.vote_ends) + "; they read the chat you published and check it against both your signatures.", 1)) : AP.value.appeal.result.upheld ? (openBlock(), createElementBlock("p", {
+						key: 1,
+						id: "esc-appeal-upheld",
+						class: "card-note"
+					}, [
+						createBaseVNode("strong", null, "The appeal was upheld."),
+						createTextVNode(" The arbiter is removed and its whole stake is slashed; the other side lost this deal's reputation. "),
+						AP.value.appeal.owed ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createTextVNode(" The court pool pays " + toDisplayString(AP.value.appeal.by_me ? "you" : "the appellant") + " " + toDisplayString(AP.value.appeal.owed_zec) + " ZEC to " + toDisplayString(AP.value.appeal.payout_address) + " · validators signed " + toDisplayString(AP.value.appeal.sigs) + " of " + toDisplayString(AP.value.appeal.sigs_needed) + ".", 1)], 64)) : createCommentVNode("", true)
+					])) : (openBlock(), createElementBlock("p", {
+						key: 2,
+						id: "esc-appeal-rejected",
+						class: "card-note"
+					}, "The appeal was not upheld: the ruling stands."))], 64)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [createBaseVNode("p", { class: "card-note" }, "Do you think the arbiter ruled unfairly, or worked with the other side? Appeal until forum block " + toDisplayString(AP.value.appeal_until) + ". Your whole chat in this deal is published for the voters (it cannot be taken back). If they agree with you, the arbiter loses its stake and its role, and you are paid back up to the deal amount.", 1), createVNode(_sfc_main$29, {
+						id: "esc-appeal-btn",
+						cls: "btn btn-sm btn-attn",
+						label: "Appeal the ruling",
+						icon: "scale",
+						title: "Publishes the deal chat and opens a vote — approve in the secure window",
+						onClick: _cache[21] || (_cache[21] = ($event) => act("appeal"))
+					})], 64))])) : createCommentVNode("", true),
+					e.value.errors.length ? (openBlock(), createElementBlock("div", {
+						key: 20,
 						class: "esc-block"
 					}, [(openBlock(true), createElementBlock(Fragment, null, renderList(e.value.errors, (x, i) => {
 						return openBlock(), createElementBlock("div", {

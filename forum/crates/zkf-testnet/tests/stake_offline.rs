@@ -357,3 +357,108 @@ fn partial_penalty_remainder_is_a_stake() {
     assert!(r.remainder(100, BR).unwrap().is_none());
     assert!(st.remainder(100, BR).unwrap().is_none());
 }
+
+// ------------------------------------------------------------ court payout (appeal upheld)
+
+/// A 2-of-3 committee stake and the victim's key.
+fn court_case() -> (Stake, [u8; 33]) {
+    let mut st = funded().0;
+    st.t = 2;
+    st.committee = committee_sks()[..3].iter().map(stake::public).collect();
+    (st, stake::public(&sk("zkf-court-victim")))
+}
+
+fn court_sigs(c: &stake::CourtSpend, seats: &[usize]) -> Vec<(usize, Vec<u8>)> {
+    let h = c.sighash(BR).unwrap();
+    let sks = committee_sks();
+    seats
+        .iter()
+        .map(|&v| (v, stake::sign(&sks[v], &h)))
+        .collect()
+}
+
+#[test]
+fn penalty_txid_is_known_before_assembly() {
+    let (st, _) = court_case();
+    let arb = sk("zkf-stake-arbiter");
+    let tpl = st.penalty_template(100, BR, &arb).unwrap();
+    let full = st
+        .assemble_penalty(100, BR, &tpl, &seat_sigs(&st, 100, &[0, 2]))
+        .unwrap();
+    let want = st.penalty_txid(100, BR).unwrap();
+    assert_eq!(stake::txid_of(&tpl, BR).unwrap(), want);
+    assert_eq!(stake::txid_of(&full, BR).unwrap(), want);
+    // and the court output the payout spends is output 0 of that transaction, X_100, to the court P2SH
+    let tx = zcash_primitives::transaction::Transaction::read(&full[..], BR).unwrap();
+    let (x, _) = stake::penalty_amounts(st.value, 100).unwrap();
+    assert_eq!(
+        stake::outputs_to(&tx, &st.court_script().unwrap()),
+        vec![(0, x)]
+    );
+    let c = st.court_spend(BR, court_case().1, 1).unwrap();
+    assert_eq!((c.pen_txid, c.pen_vout, c.value), (want, 0, x));
+}
+
+#[test]
+fn court_payout_needs_t_seats_and_pays_the_victim() {
+    let (st, victim) = court_case();
+    let owed = 25_000_000;
+    let c = st.court_spend(BR, victim, owed).unwrap();
+    assert_eq!(c.amount, owed);
+    // seats out of order: assembled in seat order
+    let raw = c.assemble(BR, &court_sigs(&c, &[2, 0])).unwrap();
+    c.eval_input(&raw, BR).unwrap();
+    let tx = zcash_primitives::transaction::Transaction::read(&raw[..], BR).unwrap();
+    assert_eq!(
+        stake::outputs_to(&tx, &stake::p2pkh_script(&victim)),
+        vec![(0, owed)]
+    );
+    assert_eq!(
+        stake::outputs_to(&tx, &c.court_script().unwrap()),
+        vec![(1, c.value - owed - FEE_T)]
+    );
+    // one seat is not enough
+    assert!(c.assemble(BR, &court_sigs(&c, &[1])).is_err());
+    // a wrong signature (outside the committee) is skipped by assembly, and refused by the interpreter if forced in
+    let h = c.sighash(BR).unwrap();
+    let mut s = court_sigs(&c, &[0]);
+    s.push((1, stake::sign(&sk("intruder"), &h)));
+    assert!(c.assemble(BR, &s).is_err());
+    let forced = c
+        .raw_with_sigs(BR, &[s[0].1.clone(), s[1].1.clone()])
+        .unwrap();
+    assert!(c.eval_input(&forced, BR).is_err());
+    // signatures over another payout (other victim) do not spend this one
+    let other = st
+        .court_spend(BR, stake::public(&sk("someone-else")), owed)
+        .unwrap();
+    let theirs: Vec<Vec<u8>> = court_sigs(&other, &[0, 1])
+        .into_iter()
+        .map(|x| x.1)
+        .collect();
+    let mixed = c.raw_with_sigs(BR, &theirs).unwrap();
+    assert!(c.eval_input(&mixed, BR).is_err());
+    // the interpreter's check also binds the outputs: another victim's transaction is not this payout
+    let raw_other = other.assemble(BR, &court_sigs(&other, &[0, 1])).unwrap();
+    other.eval_input(&raw_other, BR).unwrap();
+    assert!(c.eval_input(&raw_other, BR).is_err());
+}
+
+#[test]
+fn court_payout_amount_is_capped() {
+    assert_eq!(stake::court_payout_amount(FEE_T, 1), 0);
+    assert_eq!(stake::court_payout_amount(FEE_T + 5, 100), 5);
+    assert_eq!(stake::court_payout_amount(1_000_000, 300), 300);
+    let (st, victim) = court_case();
+    let (x, _) = stake::penalty_amounts(st.value, 100).unwrap();
+    // owed more than the court output holds: everything but the fee, and no rest output
+    let c = st.court_spend(BR, victim, u64::MAX).unwrap();
+    assert_eq!(c.amount, x - FEE_T);
+    assert_eq!(c.rest().unwrap(), 0);
+    let raw = c.assemble(BR, &court_sigs(&c, &[0, 1])).unwrap();
+    c.eval_input(&raw, BR).unwrap();
+    let tx = zcash_primitives::transaction::Transaction::read(&raw[..], BR).unwrap();
+    assert_eq!(tx.transparent_bundle().unwrap().vout().len(), 1);
+    // nothing owed: refused
+    assert!(st.court_spend(BR, victim, 0).is_err());
+}

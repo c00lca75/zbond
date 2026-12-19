@@ -224,7 +224,8 @@ impl Daemon {
             .iter()
             .map(|(id, p, open, voted)| {
                 json!({
-                    "target": hex::encode(id), "nick": h.nick_of(id), "kind": if p.kind == 0 { "stand" } else { "recall" },
+                    "target": hex::encode(id), "nick": h.nick_of(id), "kind": match p.kind { 0 => "stand", 1 => "recall", _ => "appeal" },
+                    "case": p.case.map(hex::encode),
                     "opened": p.h, "ends": p.h + v["window"].as_u64().unwrap_or(0), "open": open,
                     "ballots": p.voters.len(), "mine": *id == me, "voted": voted,
                     "sending": q.votes.iter().any(|b| b.target == *id),

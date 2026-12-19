@@ -396,7 +396,7 @@ fn genesis_escrow_checks_and_old_roots() {
     assert!(!encode(&s.to_value()).is_empty());
     // field 7 is decoded and checked: no arbiter is too few, one is enough (А-109)
     let mut cfg = genesis(true).escrow.unwrap();
-    cfg.arbiters.truncate(0);
+    cfg.arbiters.clear();
     assert_eq!(cfg.check(3, &|_| true), Err(E_RANGE));
     let mut cfg = genesis(true).escrow.unwrap();
     cfg.arbiters.truncate(1);

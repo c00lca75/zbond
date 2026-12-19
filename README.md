@@ -37,7 +37,7 @@ Each line below runs on https://zbond.cc or in the scripts named in [docs/BUILD-
 | **Mainnet wallet:** switch an account to the Zcash mainnet in the secure window; same keys and nickname, separate wallet | works (wallet only) |
 | Deals and stakes on mainnet | **refused** while the forum chain's validators watch the testnet (they could never pay a mainnet safe out); protocol cap 0.1 ZEC per mainnet deal |
 | Validators run by independent operators, consensus between machines | **not built** (see SECURITY.md §1) |
-| Appeal / jury after a ruling | **not built** |
+| Appeal after a ruling: secret vote of members; if upheld, the arbiter's whole stake is slashed, the arbiter is removed, the appellant is paid back from the court pool, and the winner's reputation is reversed. The arbiter stake covers 100 % of the deal, or 50 % with both parties' consent | built and covered by tests; no live appeal on the testnet yet |
 
 Five escrow deals ran end to end on the public testnet. Check one yourself (Rust needed, no Zcash node):
 

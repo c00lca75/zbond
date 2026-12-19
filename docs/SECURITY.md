@@ -89,10 +89,28 @@ Until independent validators exist, the sealed seat protects you from a dishones
 
 ## 2. Other trust assumptions
 
-- **The drawn arbiter can be bribed.** Once drawn, the arbiter is known to both parties. One biased ruling cannot be
-  proven, so it is not slashed. The stake is slashed only for a provable double ruling (two different signed rulings in
-  one case). The lottery stops a party from choosing the arbiter in advance, not from bribing it afterwards. There is
-  no appeal yet.
+- **The drawn arbiter can be bribed, but the losing side can appeal (А-110).** Once drawn, the arbiter is known to
+  both parties. A biased ruling cannot be proven by a signature alone, so the network decides it:
+  - **Who and when.** Only the losing party appeals (`ArbAppeal`), within 10 vote windows after the ruling. It
+    publishes the whole deal chat, signed by both parties, so every voter checks what was really said.
+  - **The vote.** Members with completed deals vote by secret ballot (the same ElGamal + STARK ballots as arbiter
+    elections), and the validators' tally committee counts the votes.
+  - **If the appeal is upheld:**
+    - **penalty:** the arbiter's whole stake goes to the court pool (`pen_100`, pre-signed when the stake was bonded);
+    - **removal:** the arbiter is removed from the list;
+    - **compensation:** the court pool pays the appellant up to the deal amount. The validators sign a spend of the
+      `pen_100` output (`CourtPaySig`) to the appellant's own stake key, a transparent address for now;
+    - **reputation:** the winner who colluded loses the deal's reputation instead of the appellant.
+  - **The stake that covers it.** A drawn arbiter must hold a stake of at least 100 % of the deal, so compensation can
+    cover the loss. Both parties may agree to a smaller stake, down to 50 % (`CoverConsent`), which lets more
+    arbiters take the case.
+  - **Limits:**
+    - while few members have completed deals, the quorum cannot be reached and no appeal can win (true on zbond.cc
+      today);
+    - secret ballots cannot keep the case's own parties out of the vote;
+    - an appeal makes the appellant's chat in that deal public for good;
+    - the appeal logic and the court spend are covered by tests (`escrow_elect_stf.rs`, `stake_offline.rs`); no live
+      appeal has run on the testnet yet.
 - **One arbiter today.** zbond.cc started with a single arbiter: the operator's own account, which also runs the
   validators. So the lottery has one name in it and the arbiter of any dispute is known in advance, and a dispute in
   a deal where the operator is a party has nobody to draw and waits. More arbiters join by the secret-ballot election

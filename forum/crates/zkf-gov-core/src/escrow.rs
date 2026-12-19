@@ -56,7 +56,22 @@ pub const T_ARB_VOTE_ZK: u64 = 0x00E2;
 /// А-86 (§15.18, D-50): the assigned arbiter states the outcome of its case; the losing party loses the deal's
 /// reputation and, for a year, its say in arbiter elections.
 pub const T_ARB_RULED: u64 = 0x00E3;
-pub const ESCROW_TYPES: [u64; 22] = [
+/// А-110 (§15.20): the party a ruling went against appeals it to the electorate; upheld, the arbiter is removed, its
+/// stake is slashed in full and the court pool owes the appellant the deal amount.
+pub const T_ARB_APPEAL: u64 = 0x00E4;
+/// А-110 (§15.20): a validator seat's signature under the court pool's payout to an upheld appellant.
+pub const T_COURT_PAY_SIG: u64 = 0x00E5;
+/// А-110 (§15.21): a party accepts an arbiter whose stake covers less than 100 % of the deal (at least 50 %). Both
+/// parties must post it; the stricter of the two values counts. Without both, the stake must cover 100 %.
+pub const T_COVER_CONSENT: u64 = 0x00E6;
+/// А-110 (§15.21): the lowest stake cover two parties may agree to, ‱.
+pub const MIN_COVER: u64 = 5_000;
+/// А-110: an appeal may be filed for `APPEAL_WINDOW_MULT × ElectCfg.window` forum blocks after the ruling (or the
+/// payout, whichever is later).
+pub const APPEAL_WINDOW_MULT: u64 = 10;
+/// `Poll.kind` of an appeal (0 stand, 1 recall).
+pub const POLL_APPEAL: u64 = 2;
+pub const ESCROW_TYPES: [u64; 25] = [
     T_DISPUTE_OPEN,
     T_ESCROW_SEAL,
     T_SEAL_ACK,
@@ -79,6 +94,9 @@ pub const ESCROW_TYPES: [u64; 22] = [
     T_REP_BIND,
     T_ARB_VOTE_ZK,
     T_ARB_RULED,
+    T_ARB_APPEAL,
+    T_COURT_PAY_SIG,
+    T_COVER_CONSENT,
 ];
 /// Zcash `MAX_MONEY`, zat.
 pub const MAX_MONEY: u64 = 21_000_000 * 100_000_000;
@@ -131,7 +149,7 @@ pub fn kem_addr_ok(ek: &[u8], x_pk: &[u8; 32]) -> bool {
     if ek.len() != KEM_EK_LEN {
         return false;
     }
-    let coeffs_ok = ek[..1536].chunks_exact(3).all(|c| {
+    let coeffs_ok = ek[..1536].as_chunks::<3>().0.iter().all(|c| {
         let a = u16::from(c[0]) | (u16::from(c[1] & 0x0f) << 8);
         let b = u16::from(c[1] >> 4) | (u16::from(c[2]) << 4);
         a < 3329 && b < 3329
@@ -588,6 +606,72 @@ pub struct EscrowRec {
     pub rotations: BTreeMap<u64, (u64, MsgId)>,
     /// Field 16 (§15.18, А-86): `(outcome, height)` of the assigned arbiter's `ArbRuled`; only when present.
     pub ruled: Option<(u64, u64)>,
+    /// Field 17 (§15.20, А-110): the appeal against the ruling; only when present.
+    pub appeal: Option<AppealRec>,
+    /// Field 18 (§15.21, А-110): `[buyer, seller]` stake cover each accepted (`CoverConsent`, ‱); only when one is set.
+    pub cover: [Option<u64>; 2],
+}
+
+impl EscrowRec {
+    /// Stake cover the case needs, ‱ (§15.21): 100 % unless both parties accepted less; then the stricter of the two.
+    pub fn cover_need(&self) -> u64 {
+        match self.cover {
+            [Some(a), Some(b)] => a.max(b).clamp(MIN_COVER, 10_000),
+            _ => 10_000,
+        }
+    }
+}
+
+/// `EscrowRec.17` (§15.20, А-110).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AppealRec {
+    /// The appellant (buyer or seller of the case).
+    pub by: Id,
+    /// Height of the `ArbAppeal` (= the opening of the vote, `Poll.h`).
+    pub h: u64,
+    /// The appellant's compressed secp256k1 key: the court pool pays P2PKH of it.
+    pub payout_pk: [u8; 33],
+    /// BLAKE3 of the appellant's public disclosure of the deal chat (a relay blob voters read).
+    pub evidence: [u8; 32],
+    /// `(upheld, height)` once the vote was tallied.
+    pub result: Option<(bool, u64)>,
+    /// Owed to the appellant from the court pool once upheld: the deal amount, zat (the payout caps it by the court
+    /// output of the arbiter's `pen_100`).
+    pub owed: u64,
+    /// Seat → signature under the court payout.
+    pub sigs: BTreeMap<u64, Vec<u8>>,
+}
+
+impl AppealRec {
+    pub fn upheld(&self) -> bool {
+        self.result.is_some_and(|(u, _)| u)
+    }
+
+    pub fn to_value(&self) -> Value {
+        let b = |x: &[u8]| Value::bytes(x);
+        Value::umap(vec![
+            (0, b(&self.by)),
+            (1, Value::Uint(self.h)),
+            (2, b(&self.payout_pk)),
+            (3, b(&self.evidence)),
+            (
+                4,
+                self.result
+                    .map(|(u, h)| Value::Array(vec![Value::Uint(u as u64), Value::Uint(h)]))
+                    .unwrap_or(Value::Null),
+            ),
+            (5, Value::Uint(self.owed)),
+            (
+                6,
+                Value::Map(
+                    self.sigs
+                        .iter()
+                        .map(|(k, v)| (Value::Uint(*k), b(v)))
+                        .collect(),
+                ),
+            ),
+        ])
+    }
 }
 
 /// `EscrowRec.14` (§15.14).
@@ -719,6 +803,13 @@ impl EscrowRec {
         if let Some((o, h)) = self.ruled {
             f.push((16, Value::Array(vec![Value::Uint(o), Value::Uint(h)])));
         }
+        if let Some(a) = &self.appeal {
+            f.push((17, a.to_value()));
+        }
+        if self.cover.iter().any(Option::is_some) {
+            let c = |x: Option<u64>| x.map(Value::Uint).unwrap_or(Value::Null);
+            f.push((18, Value::Array(vec![c(self.cover[0]), c(self.cover[1])])));
+        }
         Value::umap(f)
     }
 
@@ -814,6 +905,8 @@ pub struct Poll {
     pub result: Option<(u64, u64, u64)>,
     /// Field 8 (А-84): snapshot `(leaf count, root)` of the reputation tree at the opening (`zk` only).
     pub rep: Option<(u64, [u8; 32])>,
+    /// Field 9 (А-110): the case of an appeal (`kind` 2); only when present.
+    pub case: Option<[u8; 32]>,
 }
 
 impl Poll {
@@ -874,6 +967,9 @@ impl Poll {
         ];
         if let Some((n, root)) = &self.rep {
             f.push((8, Value::Array(vec![Value::Uint(*n), b(root)])));
+        }
+        if let Some(c) = &self.case {
+            f.push((9, b(c)));
         }
         Value::umap(f)
     }
@@ -1098,6 +1194,23 @@ pub enum EscBody {
         setup_hash: [u8; 32],
         outcome: u64,
     },
+    /// §15.20 (А-110): appeal of the case's ruling by the party it went against.
+    ArbAppeal {
+        setup_hash: [u8; 32],
+        payout_pk: [u8; 33],
+        evidence: [u8; 32],
+    },
+    /// §15.20 (А-110): a seat's signature under the court payout of an upheld appeal.
+    CourtPaySig {
+        setup_hash: [u8; 32],
+        seat: u64,
+        sig: Vec<u8>,
+    },
+    /// §15.21 (А-110): the lowest stake cover (‱, 5 000–10 000) this party accepts for the case's arbiter.
+    CoverConsent {
+        setup_hash: [u8; 32],
+        cover: u64,
+    },
     RepKey {
         tau: [u8; 32],
     },
@@ -1182,6 +1295,9 @@ impl EscBody {
             EscBody::ArbVote { .. } => T_ARB_VOTE,
             EscBody::ArbRecall { .. } => T_ARB_RECALL,
             EscBody::ArbRuled { .. } => T_ARB_RULED,
+            EscBody::ArbAppeal { .. } => T_ARB_APPEAL,
+            EscBody::CourtPaySig { .. } => T_COURT_PAY_SIG,
+            EscBody::CoverConsent { .. } => T_COVER_CONSENT,
             EscBody::ArbTally { .. } => T_ARB_TALLY,
             EscBody::RepKey { .. } => T_REP_KEY,
             EscBody::RepBind { .. } => T_REP_BIND,
@@ -1206,6 +1322,9 @@ impl EscBody {
             | EscBody::Release { setup_hash, .. }
             | EscBody::Done { setup_hash, .. }
             | EscBody::StakeSlash { setup_hash, .. }
+            | EscBody::ArbAppeal { setup_hash, .. }
+            | EscBody::CourtPaySig { setup_hash, .. }
+            | EscBody::CoverConsent { setup_hash, .. }
             | EscBody::ArbAccept { setup_hash, .. }
             | EscBody::BeaconVote { setup_hash, .. }
             | EscBody::SealRotate { setup_hash, .. } => Some(*setup_hash),
@@ -1309,6 +1428,27 @@ impl EscBody {
                 setup_hash,
                 outcome,
             } => Value::umap(vec![(0, b(setup_hash)), (1, Value::Uint(*outcome))]),
+            EscBody::ArbAppeal {
+                setup_hash,
+                payout_pk,
+                evidence,
+            } => Value::umap(vec![
+                (0, b(setup_hash)),
+                (1, b(payout_pk)),
+                (2, b(evidence)),
+            ]),
+            EscBody::CourtPaySig {
+                setup_hash,
+                seat,
+                sig,
+            } => Value::umap(vec![
+                (0, b(setup_hash)),
+                (1, Value::Uint(*seat)),
+                (2, b(sig)),
+            ]),
+            EscBody::CoverConsent { setup_hash, cover } => {
+                Value::umap(vec![(0, b(setup_hash)), (1, Value::Uint(*cover))])
+            }
             EscBody::RepKey { tau } => Value::umap(vec![(0, b(tau))]),
             EscBody::RepBind { escrow, cm, proof } => {
                 Value::umap(vec![(0, b(escrow)), (1, b(cm)), (2, b(proof))])
@@ -1537,6 +1677,29 @@ impl EscBody {
                 EscBody::ArbRuled {
                     setup_hash: b32(f[&0])?,
                     outcome: f[&1].as_uint().ok_or(E_DECODE)?,
+                }
+            }
+            T_ARB_APPEAL => {
+                let f = umap_fields(v, &[0, 1, 2], &[])?;
+                EscBody::ArbAppeal {
+                    setup_hash: b32(f[&0])?,
+                    payout_pk: f[&1].as_bytes_n::<33>().ok_or(E_DECODE)?,
+                    evidence: b32(f[&2])?,
+                }
+            }
+            T_COVER_CONSENT => {
+                let f = umap_fields(v, &[0, 1], &[])?;
+                EscBody::CoverConsent {
+                    setup_hash: b32(f[&0])?,
+                    cover: uint(f[&1])?,
+                }
+            }
+            T_COURT_PAY_SIG => {
+                let f = umap_fields(v, &[0, 1, 2], &[])?;
+                EscBody::CourtPaySig {
+                    setup_hash: b32(f[&0])?,
+                    seat: f[&1].as_uint().ok_or(E_DECODE)?,
+                    sig: f[&2].as_bytes().ok_or(E_DECODE)?.to_vec(),
                 }
             }
             T_REP_KEY => {
@@ -1958,6 +2121,103 @@ pub fn apply(
             }
             rec.ruled = Some((outcome, h));
         }
+        EscBody::ArbAppeal {
+            setup_hash,
+            payout_pk,
+            evidence,
+        } => {
+            // §15.20 (А-110): the party the ruling went against (either party if the arbiter never posted its ruling)
+            // appeals within the window after the ruling or the payout; the electorate votes as on a recall.
+            let e = cfg.elect.as_ref().ok_or(E_ESC_CONFIG)?;
+            cfg.stake.as_ref().ok_or(E_ESC_CONFIG)?;
+            let rec = s.escrows.get(&setup_hash).ok_or(E_ESC_UNKNOWN)?;
+            let (a, _) = rec.arbiter.ok_or(E_ESC_NO_ARBITER)?;
+            if *author != rec.buyer && *author != rec.seller {
+                return Err(E_ESC_NOT_PARTY);
+            }
+            if loser(rec).is_some_and(|l| l != *author) {
+                return Err(E_ESC_NOT_PARTY);
+            }
+            let since = match (rec.ruled.map(|r| r.1), rec.done.map(|d| d.1)) {
+                (None, None) => return Err(E_ESC_STATE),
+                (x, y) => x.max(y).expect("one is some"),
+            };
+            if h >= since.saturating_add(e.window.saturating_mul(APPEAL_WINDOW_MULT)) {
+                return Err(E_WINDOW);
+            }
+            if rec.appeal.is_some() {
+                return Err(E_ESC_DUP);
+            }
+            if !matches!(payout_pk[0], 2 | 3) {
+                return Err(E_ESC_FORM);
+            }
+            if s.arbs
+                .get(&a)
+                .and_then(|r| r.poll.as_ref())
+                .is_some_and(|p| poll_busy(e, p, h))
+            {
+                return Err(E_ARB_ELECT);
+            }
+            let rep = rep_snapshot(e, s);
+            s.arbs.entry(a).or_default().poll = Some(Poll {
+                kind: POLL_APPEAL,
+                h,
+                rep,
+                case: Some(setup_hash),
+                ..Default::default()
+            });
+            s.escrows.get_mut(&setup_hash).expect("checked").appeal = Some(AppealRec {
+                by: *author,
+                h,
+                payout_pk,
+                evidence,
+                result: None,
+                owed: 0,
+                sigs: BTreeMap::new(),
+            });
+        }
+        EscBody::CoverConsent { setup_hash, cover } => {
+            // §15.21 (А-110): before an arbiter is assigned; each party once (a change of mind: none, the case keeps
+            // the stricter value anyway).
+            cfg.stake.as_ref().ok_or(E_ESC_CONFIG)?;
+            let rec = s.escrows.get_mut(&setup_hash).ok_or(E_ESC_UNKNOWN)?;
+            let i = if *author == rec.buyer {
+                0
+            } else if *author == rec.seller {
+                1
+            } else {
+                return Err(E_ESC_NOT_PARTY);
+            };
+            if !(MIN_COVER..=10_000).contains(&cover) {
+                return Err(E_ESC_FORM);
+            }
+            if rec.arbiter.is_some() || rec.done.is_some() || rec.named.is_some() {
+                return Err(E_ESC_STATE);
+            }
+            if rec.cover[i].is_some() {
+                return Err(E_ESC_DUP);
+            }
+            rec.cover[i] = Some(cover);
+        }
+        EscBody::CourtPaySig {
+            setup_hash,
+            seat,
+            sig,
+        } => {
+            seat_ok(g, author, seat)?;
+            let rec = s.escrows.get_mut(&setup_hash).ok_or(E_ESC_UNKNOWN)?;
+            let ap = rec.appeal.as_mut().ok_or(E_ESC_STATE)?;
+            if !ap.upheld() || ap.owed == 0 {
+                return Err(E_ESC_STATE);
+            }
+            if ap.sigs.contains_key(&seat) {
+                return Err(E_ESC_DUP);
+            }
+            if !(9..=73).contains(&sig.len()) {
+                return Err(E_ESC_FORM);
+            }
+            ap.sigs.insert(seat, sig);
+        }
         EscBody::ArbRecall { arbiter } => {
             // §15.16 (А-81): the same people who elect may remove, genesis arbiters included, by the same secret vote.
             let e = cfg.elect.as_ref().ok_or(E_ESC_CONFIG)?;
@@ -2234,13 +2494,37 @@ pub fn apply(
                         crate::ballot::small_dlog(&(sbp - comb), total).ok_or(E_TALLY_PROOF)?;
                 }
                 p.result = Some((out[0], out[1], h));
-                if p.passed(e) {
+                let passed = p.passed(e);
+                let case = p.case.filter(|_| p.kind == POLL_APPEAL);
+                if passed {
                     // From the next block: the list seen by this block's hooks and messages does not move (append-only).
                     if p.kind == 0 {
                         r.elected = Some((p.ek.clone(), p.x_pk, h + 1));
-                    } else {
+                    } else if r.recalled.is_none() {
                         r.recalled = Some(h + 1);
                     }
+                    // А-110: an upheld appeal slashes the whole stake (the committee then signs pen_100)
+                    if case.is_some() {
+                        if let Some(st) = r.stake.as_mut().filter(|st| st.active.is_some()) {
+                            if st.slashed.is_none() {
+                                st.slashed = Some((h, pid));
+                            }
+                        }
+                    }
+                }
+                if let Some(sh) = case {
+                    let rec = s
+                        .escrows
+                        .get_mut(&sh)
+                        .expect("an appeal names a known case");
+                    let owed = if passed {
+                        rec.terms.map_or(0, |t| t.0)
+                    } else {
+                        0
+                    };
+                    let ap = rec.appeal.as_mut().expect("an appeal poll has its record");
+                    ap.result = Some((passed, h));
+                    ap.owed = owed;
                 }
             }
         }
@@ -3078,6 +3362,10 @@ pub fn arbiter_of(g: &Genesis, s: &State, id: &Id) -> Option<(Id, Vec<u8>, [u8; 
 /// §15.18 (А-86, D-50): the party a ruling went against — release: the buyer (it disputed and lost); refund and
 /// compensate: the seller.
 pub fn loser(r: &EscrowRec) -> Option<Id> {
+    // А-110: a ruling overturned on appeal turns around: the party it favoured loses the deal's reputation instead
+    if let Some(a) = r.appeal.as_ref().filter(|a| a.upheld()) {
+        return Some(if a.by == r.buyer { r.seller } else { r.buyer });
+    }
     match r.ruled?.0 {
         1 => Some(r.buyer),
         2 | 3 => Some(r.seller),
@@ -3195,6 +3483,19 @@ fn can_take_in(
         Some(m) => need_for(sc, m.get(a).copied().unwrap_or(0), amount),
         None => stake_needed_at(sc, &s.escrows, a, setup_hash, amount, s.height, cfg.t_case),
     };
+    // А-110 (§15.21): where appeals exist (an election config), the stake covers `cover_need` of the open cases and
+    // this one (100 % unless both parties accepted down to 50 %), instead of ρ and the probation rule.
+    if cfg.elect.is_some() {
+        let c = StakeCfg {
+            rho: rec.cover_need(),
+            ..sc.clone()
+        };
+        let need = match idx {
+            Some(m) => need_for(&c, m.get(a).copied().unwrap_or(0), amount),
+            None => stake_needed_at(&c, &s.escrows, a, setup_hash, amount, s.height, cfg.t_case),
+        };
+        return st.refund_after >= s.zc_tip.saturating_add(sc.min_lock) && st.value as u128 >= need;
+    }
     // А-83: on probation the stake covers 100 % (need_for with ρ = 10 000 ‱ is open + amount).
     let need = if on_probation(g, s, a) {
         let full = StakeCfg {
@@ -3343,6 +3644,9 @@ pub fn type_name(t: u64) -> Option<&'static str> {
         T_ARB_VOTE => "ArbVote",
         T_ARB_RECALL => "ArbRecall",
         T_ARB_RULED => "ArbRuled",
+        T_ARB_APPEAL => "ArbAppeal",
+        T_COURT_PAY_SIG => "CourtPaySig",
+        T_COVER_CONSENT => "CoverConsent",
         T_ARB_TALLY => "ArbTally",
         T_REP_KEY => "RepKey",
         T_REP_BIND => "RepBind",

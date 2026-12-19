@@ -75,6 +75,17 @@ members who completed deals, by secret ballot (exponential ElGamal with zero-kno
 more join by election. A case whose only possible arbiter is one of its parties gets no draw and waits (the two can
 still pay out together) until there is another arbiter.
 
+**Appeal.** The losing party may appeal a ruling within 10 vote windows. It publishes the deal chat, signed by both
+parties, to a fixed public "juror" key, so anyone can open it and check both signatures. The appeal opens a secret
+vote on the arbiter (poll kind 2, tied to the case). If the appeal is upheld:
+- the arbiter is removed and its stake is marked slashed; the validators send the pre-signed `pen_100`, so the whole
+  stake goes to the court pool;
+- the validators sign a spend from the court pool to the appellant, up to the deal amount (`CourtPaySig`, assembled
+  and sent by the validator loop `zkf escrow auto`);
+- the reputation of the deal goes to the appellant instead of the other party.
+
+The drawn arbiter's stake must cover 100 % of the deal. If both parties agree, a 50 % stake is enough.
+
 ## 4. The forum chain
 
 - **Blocks.** `zkf-node` makes a block every 3 s on zbond.cc. A block is valid with ⌈2n/3⌉ validator signatures

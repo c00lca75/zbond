@@ -673,44 +673,47 @@ fn probation_needs_a_full_stake() {
         !on_probation(&g, &s, &idn(11)),
         "genesis arbiters have no probation"
     );
-    assert!(can_take(&g, &s, &idn(11), &sh), "30 % ≥ ρ 20 %");
-    assert!(
-        !can_take(&g, &s, &idn(31), &sh),
-        "on probation 30 % < 100 %"
-    );
-    s.arbs
-        .get_mut(&idn(31))
-        .unwrap()
-        .stake
-        .as_mut()
-        .unwrap()
-        .value = 1_000_000;
+    // А-110 (§15.21): with an election config every case needs 100 % unless both parties accept less (≥ 50 %);
+    // probation and ρ no longer lower or raise it
+    assert!(!can_take(&g, &s, &idn(11), &sh), "30 % < 100 %");
+    assert!(!can_take(&g, &s, &idn(31), &sh), "30 % < 100 %");
+    let set = |s: &mut State, a: u8, v: u64| {
+        s.arbs
+            .get_mut(&idn(a))
+            .unwrap()
+            .stake
+            .as_mut()
+            .unwrap()
+            .value = v;
+    };
+    set(&mut s, 31, 1_000_000);
     assert!(can_take(&g, &s, &idn(31), &sh), "a full stake");
-    s.arbs
-        .get_mut(&idn(31))
-        .unwrap()
-        .stake
-        .as_mut()
-        .unwrap()
-        .value = 300_000;
-    // two completed cases end the probation
-    for k in 0..2u8 {
-        s.escrows.insert(
-            [k; 32],
-            EscrowRec {
-                buyer: idn(34),
-                seller: idn(35),
-                arbiter: Some((idn(31), 60)),
-                done: Some(([0; 32], 70)),
-                ..Default::default()
-            },
-        );
-    }
-    assert!(!on_probation(&g, &s, &idn(31)));
+    set(&mut s, 31, 600_000);
+    set(&mut s, 11, 600_000);
+    assert!(
+        !can_take(&g, &s, &idn(11), &sh),
+        "60 %: not without consent"
+    );
+    s.escrows.get_mut(&sh).unwrap().cover = [Some(5_000), None];
+    assert!(
+        !can_take(&g, &s, &idn(11), &sh),
+        "one party's consent is not enough"
+    );
+    s.escrows.get_mut(&sh).unwrap().cover = [Some(5_000), Some(7_000)];
+    assert!(
+        !can_take(&g, &s, &idn(11), &sh),
+        "the stricter of the two counts: 60 % < 70 %"
+    );
+    s.escrows.get_mut(&sh).unwrap().cover = [Some(5_000), Some(5_000)];
+    assert!(
+        can_take(&g, &s, &idn(11), &sh),
+        "both accept 50 %: 60 % is enough"
+    );
     assert!(
         can_take(&g, &s, &idn(31), &sh),
-        "after probation ρ = 20 % applies"
+        "consent applies on probation too"
     );
+    assert_eq!(s.escrows[&sh].cover_need(), 5_000);
 }
 
 // ---------------------------------------------------------------- А-84: zero-knowledge ballots (§15.17)
@@ -1073,4 +1076,220 @@ fn uncovered_case_goes_to_the_largest_stake() {
     // cold rule off: no stake, no arbiter (as before)
     let (g, s) = world(false);
     assert_eq!(lottery(&g, &s, &[7; 32], &sh), None);
+}
+
+// ---------------------------------------------------------------- А-110: appeal, court payout, stake cover (§15.20, §15.21)
+
+fn stake_cfg() -> StakeCfg {
+    StakeCfg {
+        s_min: 1_000,
+        rho: 2_000,
+        fee_max: 500,
+        committee: V
+            .iter()
+            .map(|i| {
+                let mut k = [*i; 33];
+                k[0] = 2;
+                k
+            })
+            .collect(),
+        min_lock: 10,
+    }
+}
+
+fn appeal(k: u8) -> EscBody {
+    let mut pk = [7u8; 33];
+    pk[0] = 3;
+    EscBody::ArbAppeal {
+        setup_hash: [k; 32],
+        payout_pk: pk,
+        evidence: [0xEE; 32],
+    }
+}
+
+#[test]
+fn upheld_appeal_slashes_removes_and_owes_the_victim() {
+    let mut r = run(Some(cfg()));
+    r.g = genesis_with(Some(cfg()), Some(stake_cfg()));
+    for a in [11u8, 12] {
+        r.s.arbs.entry(idn(a)).or_default().stake = Some(StakeRec {
+            value: 2_000_000,
+            refund_after: 1_000_000,
+            active: Some(0),
+            ..Default::default()
+        });
+    }
+    // 34 buys 1 ZEC from 37; arbiter 11 releases to the seller (the collusion the appeal is for).
+    // 30 buys from 33; arbiter 12 refunds; the appeal of 33 will fail.
+    disputed(&mut r.s, 20, 34, 37, 11);
+    disputed(&mut r.s, 22, 30, 33, 12);
+    for k in [20u8, 22] {
+        r.s.escrows.get_mut(&[k; 32]).unwrap().terms = Some((1_000_000, 200));
+    }
+    r.block();
+    r.msg(
+        34,
+        &appeal(20),
+        E_ESC_STATE,
+        "no ruling and no payout yet: nothing to appeal",
+    );
+    r.msg(11, &ruled(20, 1), 0, "release: the buyer 34 lost");
+    r.msg(12, &ruled(22, 2), 0, "refund: the seller 33 lost");
+    r.msg(
+        37,
+        &appeal(20),
+        E_ESC_NOT_PARTY,
+        "the winner does not appeal",
+    );
+    r.msg(30, &appeal(20), E_ESC_NOT_PARTY, "nor an outsider");
+    let mut bad = appeal(20);
+    if let EscBody::ArbAppeal { payout_pk, .. } = &mut bad {
+        payout_pk[0] = 4;
+    }
+    r.msg(34, &bad, E_ESC_FORM, "a compressed secp256k1 key");
+    r.msg(34, &appeal(20), 0, "34 appeals");
+    let mut again = appeal(20);
+    if let EscBody::ArbAppeal { evidence, .. } = &mut again {
+        evidence[0] = 1;
+    }
+    r.msg(34, &again, E_ESC_DUP, "one appeal per case");
+    r.msg(33, &appeal(22), 0, "33 appeals too");
+    assert_eq!(r.poll(11).kind, POLL_APPEAL);
+    assert_eq!(r.poll(11).case, Some([20; 32]));
+    let pay = |seat: u64| EscBody::CourtPaySig {
+        setup_hash: [20; 32],
+        seat,
+        sig: vec![0x30; 71],
+    };
+    r.msg(1, &pay(0), E_ESC_STATE, "nothing owed before the tally");
+    r.msg(
+        34,
+        &r.ballot(34, 11, Choice::Yes),
+        E_ARB_REP,
+        "the appellant lost: no say",
+    );
+    for v in [35, 36] {
+        let b = r.ballot(v, 11, Choice::Yes);
+        r.msg(v, &b, 0, "overturn");
+    }
+    let b = r.ballot(38, 12, Choice::No);
+    r.msg(38, &b, 0, "uphold the ruling of 12");
+    r.end();
+    r.until(1 + WINDOW - 1);
+    r.block();
+    for t in [11u8, 12] {
+        let m = r.tally(t);
+        r.msg(1, &m, 0, "tally");
+    }
+    r.end();
+    r.block();
+    // upheld: removed, slashed in full, the court owes the deal amount, the colluding winner lost the deal
+    assert!(recalled(&r.g, &r.s, &idn(11)));
+    assert!(r.s.arbs[&idn(11)].stake.as_ref().unwrap().slashed.is_some());
+    let ap = r.s.escrows[&[20; 32]].appeal.clone().unwrap();
+    assert!(ap.upheld());
+    assert_eq!(ap.owed, 1_000_000);
+    assert_eq!(loser(&r.s.escrows[&[20; 32]]), Some(idn(37)));
+    let h = r.s.height;
+    assert!(
+        !lost_recently(&r.s, &idn(34), h),
+        "the victim keeps its say"
+    );
+    assert!(lost_recently(&r.s, &idn(37), h), "the colluder loses it");
+    // not upheld: nothing changes for 12
+    assert!(!recalled(&r.g, &r.s, &idn(12)));
+    assert!(r.s.arbs[&idn(12)].stake.as_ref().unwrap().slashed.is_none());
+    let ap = r.s.escrows[&[22; 32]].appeal.clone().unwrap();
+    assert_eq!((ap.upheld(), ap.owed), (false, 0));
+    assert_eq!(loser(&r.s.escrows[&[22; 32]]), Some(idn(33)));
+    // the court payout is signed by validator seats only, once each
+    r.msg(34, &pay(0), E_ESC_SEAT, "not a validator");
+    r.msg(1, &pay(1), E_ESC_SEAT, "not this validator's seat");
+    r.msg(1, &pay(0), 0, "seat 0 signs");
+    let mut other = pay(0);
+    if let EscBody::CourtPaySig { sig, .. } = &mut other {
+        sig[1] = 1;
+    }
+    r.msg(1, &other, E_ESC_DUP, "once per seat");
+    r.msg(2, &pay(1), 0, "seat 1 signs");
+    let pay22 = EscBody::CourtPaySig {
+        setup_hash: [22; 32],
+        seat: 2,
+        sig: vec![0x30; 71],
+    };
+    r.msg(3, &pay22, E_ESC_STATE, "a failed appeal owes nothing");
+    r.end();
+    assert_eq!(
+        r.s.escrows[&[20; 32]].appeal.as_ref().unwrap().sigs.len(),
+        2
+    );
+}
+
+#[test]
+fn appeal_window_closes() {
+    let mut r = run(Some(cfg()));
+    r.g = genesis_with(Some(cfg()), Some(stake_cfg()));
+    disputed(&mut r.s, 20, 34, 37, 11);
+    r.block();
+    r.msg(11, &ruled(20, 1), 0, "release");
+    r.end();
+    r.until(1 + WINDOW * APPEAL_WINDOW_MULT - 1);
+    r.block();
+    r.msg(34, &appeal(20), E_WINDOW, "too late");
+    r.end();
+}
+
+#[test]
+fn cover_consent_of_both_parties() {
+    let mut r = run(Some(cfg()));
+    r.g = genesis_with(Some(cfg()), Some(stake_cfg()));
+    r.s.escrows.insert(
+        [20; 32],
+        EscrowRec {
+            buyer: idn(34),
+            seller: idn(37),
+            opened: Some(0),
+            terms: Some((1_000_000, 200)),
+            ..Default::default()
+        },
+    );
+    let cc = |c: u64| EscBody::CoverConsent {
+        setup_hash: [20; 32],
+        cover: c,
+    };
+    r.block();
+    assert_eq!(
+        r.s.escrows[&[20; 32]].cover_need(),
+        10_000,
+        "100 % by default"
+    );
+    r.msg(
+        30,
+        &cc(5_000),
+        E_ESC_NOT_PARTY,
+        "only the buyer or the seller",
+    );
+    r.msg(34, &cc(4_999), E_ESC_FORM, "50 % at least");
+    r.msg(34, &cc(5_000), 0, "the buyer accepts 50 %");
+    r.msg(34, &cc(6_000), E_ESC_DUP, "once");
+    assert_eq!(
+        r.s.escrows[&[20; 32]].cover_need(),
+        10_000,
+        "one party is not enough"
+    );
+    r.msg(37, &cc(8_000), 0, "the seller accepts 80 %");
+    assert_eq!(
+        r.s.escrows[&[20; 32]].cover_need(),
+        8_000,
+        "the stricter one"
+    );
+    r.s.escrows.get_mut(&[20; 32]).unwrap().arbiter = Some((idn(11), 1));
+    r.s.escrows.get_mut(&[20; 32]).unwrap().cover = [None, None];
+    r.msg(
+        34,
+        &cc(5_001),
+        E_ESC_STATE,
+        "not once an arbiter is assigned",
+    );
+    r.end();
 }

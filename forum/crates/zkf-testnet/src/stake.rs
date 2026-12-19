@@ -11,6 +11,7 @@
 //! redeem_court = t <pk_0..pk_{n-1}> n CHECKMULTISIG
 //! pen_k        = 1 input (stake, seq 0xFFFFFFFF) → X_k to P2SH(redeem_court), R_k back to P2SH(redeem_stake)
 //! refund       = 1 input (stake, seq 0xFFFFFFFE, lock_time = refund_after) → value − fee_t to the arbiter
+//! court_pay    = 1 input (court output of pen_100) → amount to P2PKH(victim), rest to P2SH(redeem_court) (appeal upheld)
 //! ```
 //!
 //! The sighash (ZIP-244, input 0, `script_code = redeem_stake`, `amount = value`) does not cover `scriptSig`, so the
@@ -578,6 +579,280 @@ impl Stake {
                     sighash: &calc,
                     lock_time: lock_time as i64,
                     is_final,
+                },
+            )
+            .map_err(|(c, e)| Error::Mismatch(format!("script error in {c:?}: {e:?}")))?;
+        if ok {
+            Ok(())
+        } else {
+            Err(Error::Mismatch("script evaluated to false".into()))
+        }
+    }
+}
+
+// ---------------------------------------------------------------- court payout (appeal upheld)
+
+/// What the court pool pays a victim out of `value` (the court output `X_100` of a `pen_100`): `owed`, capped so that
+/// the fee `FEE_T` is still covered; 0 when `value ≤ FEE_T`.
+pub fn court_payout_amount(value: u64, owed: u64) -> u64 {
+    if value <= FEE_T {
+        return 0;
+    }
+    owed.min(value - FEE_T)
+}
+
+impl Stake {
+    /// Txid (encoding byte order) of penalty `k` of this stake under `branch`.
+    ///
+    /// ZIP-244: the v5 txid commits to the transparent inputs' prevouts and sequences and to the outputs, **not** to
+    /// `scriptSig` (that goes only into the authorizing-data commitment / wtxid). So the txid of the pre-signed
+    /// template, of the skeleton without any signature and of the final penalty broadcast with `t` seat signatures
+    /// are the same: the court output `(penalty_txid, 0)` is known before the penalty is ever assembled.
+    pub fn penalty_txid(&self, k: u64, branch: BranchId) -> Result<[u8; 32], Error> {
+        let raw = write(self.tx(&self.penalty_spend(k)?, &[], branch)?)?;
+        txid_of(&raw, branch)
+    }
+
+    /// The court-pool spend that compensates `victim_pk` from the court output of this stake's `pen_100`
+    /// (`owed` capped by [`court_payout_amount`]).
+    pub fn court_spend(
+        &self,
+        branch: BranchId,
+        victim_pk: [u8; 33],
+        owed: u64,
+    ) -> Result<CourtSpend, Error> {
+        let (x, _) = penalty_amounts(self.value, 100)?;
+        let amount = court_payout_amount(x, owed);
+        if amount == 0 {
+            return Err(Error::Params(format!(
+                "court output {x} zat cannot pay anything after the fee"
+            )));
+        }
+        Ok(CourtSpend {
+            t: self.t,
+            committee: self.committee.clone(),
+            pen_txid: self.penalty_txid(100, branch)?,
+            pen_vout: 0,
+            value: x,
+            victim_pk,
+            amount,
+        })
+    }
+}
+
+/// Compensation from the court pool (appeal upheld): input 0 = a court output (P2SH of `redeem_court`, `t`-of-`n`
+/// of the committee), output 0 = `amount` to P2PKH(`victim_pk`), output 1 (only if positive) = the rest
+/// `value − amount − FEE_T` back to the same court P2SH. `lock_time` 0, sequence final, transparent v5.
+///
+/// ```text
+/// court_pay = 1 input (court output, seq 0xFFFFFFFF) → amount to P2PKH(victim), rest to P2SH(redeem_court)
+/// scriptSig = OP_0 <sig_v…> (t, in seat order) <redeem_court>
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CourtSpend {
+    pub t: usize,
+    pub committee: Vec<[u8; 33]>,
+    /// Txid (encoding byte order) of the transaction holding the court output, normally `pen_100`.
+    pub pen_txid: [u8; 32],
+    pub pen_vout: u32,
+    /// Value of the court output, zat.
+    pub value: u64,
+    pub victim_pk: [u8; 33],
+    /// Paid to the victim, zat; `amount + FEE_T ≤ value`.
+    pub amount: u64,
+}
+
+impl CourtSpend {
+    pub fn redeem(&self) -> Result<Vec<u8>, Error> {
+        redeem_court(self.t, &self.committee)
+    }
+
+    pub fn court_script(&self) -> Result<Vec<u8>, Error> {
+        Ok(p2sh_script(&self.redeem()?))
+    }
+
+    /// The rest that goes back to the court pool (0 = no second output).
+    pub fn rest(&self) -> Result<u64, Error> {
+        self.value
+            .checked_sub(FEE_T)
+            .and_then(|v| v.checked_sub(self.amount))
+            .ok_or_else(|| {
+                Error::Params(format!(
+                    "court output {} zat does not cover {} zat plus the fee",
+                    self.value, self.amount
+                ))
+            })
+    }
+
+    fn outputs(&self) -> Result<Vec<(u64, Vec<u8>)>, Error> {
+        if self.amount == 0 {
+            return Err(Error::Params("nothing to pay".into()));
+        }
+        let rest = self.rest()?;
+        let mut o = vec![(self.amount, p2pkh_script(&self.victim_pk))];
+        if rest > 0 {
+            o.push((rest, self.court_script()?));
+        }
+        Ok(o)
+    }
+
+    fn prevout(&self) -> OutPoint {
+        OutPoint::new(self.pen_txid, self.pen_vout)
+    }
+
+    fn tx_with(
+        &self,
+        outputs: &[(u64, Vec<u8>)],
+        script_sig: &[u8],
+        branch: BranchId,
+    ) -> Result<TransactionData<Authorized>, Error> {
+        let vin = vec![TxIn::<TAuthorized>::from_parts(
+            self.prevout(),
+            code(script_sig),
+            SEQ_FINAL,
+        )];
+        let vout = outputs
+            .iter()
+            .map(|(v, spk)| Ok(TxOut::new(zat(*v)?, code(spk))))
+            .collect::<Result<Vec<_>, Error>>()?;
+        TransactionData::from_parts(
+            TxVersion::V5,
+            branch,
+            0,
+            BlockHeight::from_u32(0),
+            Some(Bundle::from_legacy_parts(vin, vout, TAuthorized)),
+            None,
+            None,
+            None,
+        )
+        .map_err(|e| Error::Tx(format!("{e:?}")))
+    }
+
+    fn sighash_of(
+        &self,
+        tx: TransactionData<Authorized>,
+        script_code: &[u8],
+    ) -> Result<[u8; 32], Error> {
+        let spk = code(&self.court_script()?);
+        let ctx = TransparentSigningContext::new(
+            vec![(self.prevout(), TxOut::new(zat(self.value)?, spk.clone()))],
+            vec![],
+        );
+        let pre = PrecomputedSighashData::new_zip244_with_context(tx, &(), &ctx)
+            .map_err(|_| Error::Tx("ZIP-244 digests".into()))?;
+        let bundle = pre
+            .tx()
+            .transparent_bundle()
+            .ok_or_else(|| Error::Tx("no transparent bundle".into()))?;
+        let sc = code(script_code);
+        let input =
+            SignableInput::from_parts(bundle, SighashType::ALL, 0, &sc, &spk, zat(self.value)?)
+                .map_err(|e| Error::Tx(e.to_string()))?;
+        let h = pre
+            .signature_hash(&TxSignableInput::Transparent(input))
+            .map_err(|e| Error::Tx(format!("sighash: {e:?}")))?;
+        Ok(*h.as_ref())
+    }
+
+    /// ZIP-244 sighash of input 0 (`script_code = redeem_court`, `amount = value`): what each seat signs. A seat
+    /// computes it from its own replay (who the victim is, how much is owed), never from a request.
+    pub fn sighash(&self, branch: BranchId) -> Result<[u8; 32], Error> {
+        self.sighash_of(
+            self.tx_with(&self.outputs()?, &[], branch)?,
+            &self.redeem()?,
+        )
+    }
+
+    /// The final transaction: the first `t` valid seat signatures **in seat order** (CHECKMULTISIG matches keys in
+    /// order), each checked against its committee key first.
+    pub fn assemble(
+        &self,
+        branch: BranchId,
+        seat_sigs: &[(usize, Vec<u8>)],
+    ) -> Result<Vec<u8>, Error> {
+        let h = self.sighash(branch)?;
+        let mut sigs: Vec<(usize, Vec<u8>)> = seat_sigs.to_vec();
+        sigs.sort_by_key(|(v, _)| *v);
+        sigs.dedup_by_key(|(v, _)| *v);
+        let mut chosen = Vec::new();
+        for (v, s) in sigs {
+            let pk = self
+                .committee
+                .get(v)
+                .ok_or_else(|| Error::Params(format!("no committee seat {v}")))?;
+            if verify(pk, &h, &s).is_ok() {
+                chosen.push(s);
+            }
+            if chosen.len() == self.t {
+                break;
+            }
+        }
+        if chosen.len() < self.t {
+            return Err(Error::Sig(format!(
+                "{} valid seat signatures, need {}",
+                chosen.len(),
+                self.t
+            )));
+        }
+        self.raw_with_sigs(branch, &chosen)
+    }
+
+    /// [`Self::assemble`] without checking the signatures: only for negative tests (the interpreter must refuse).
+    #[doc(hidden)]
+    pub fn raw_with_sigs(&self, branch: BranchId, sigs: &[Vec<u8>]) -> Result<Vec<u8>, Error> {
+        let mut ss = vec![OP_0];
+        for s in sigs {
+            ss.extend(push_data(s));
+        }
+        ss.extend(push_data(&self.redeem()?));
+        write(self.tx_with(&self.outputs()?, &ss, branch)?)
+    }
+
+    /// Runs the Zcash script interpreter (P2SH, as consensus does) on input 0, with the sighash recomputed for every
+    /// `script_code` it asks for, and checks the transaction is exactly this payout (input, outputs, lock time).
+    pub fn eval_input(&self, raw: &[u8], branch: BranchId) -> Result<(), Error> {
+        use zcash_script::{
+            interpreter::{CallbackTransactionSignatureChecker, Flags},
+            script::Raw,
+        };
+        let tx =
+            Transaction::read(raw, branch).map_err(|e| Error::Tx(format!("unreadable: {e}")))?;
+        let b = tx
+            .transparent_bundle()
+            .ok_or_else(|| Error::Tx("no transparent bundle".into()))?;
+        let [vin] = b.vin() else {
+            return Err(Error::Tx("court payout must have one input".into()));
+        };
+        if *vin.prevout() != self.prevout() {
+            return Err(Error::Mismatch("input is not this court output".into()));
+        }
+        let outputs: Vec<(u64, Vec<u8>)> = b
+            .vout()
+            .iter()
+            .map(|o| (o.value().into_u64(), o.script_pubkey().0 .0.clone()))
+            .collect();
+        if outputs != self.outputs()? || tx.lock_time() != 0 || vin.sequence() != SEQ_FINAL {
+            return Err(Error::Mismatch(
+                "outputs or lock time differ from this court payout".into(),
+            ));
+        }
+        let script_sig = vin.script_sig().0 .0.clone();
+        let calc = |sc: &zcash_script::script::Code, ht: &zcash_script::signature::HashType| {
+            let all =
+                zcash_script::signature::HashType::from_bits(SIGHASH_ALL as i32, true).ok()?;
+            if *ht != all {
+                return None;
+            }
+            let tx = self.tx_with(&outputs, &[], branch).ok()?;
+            self.sighash_of(tx, &sc.0).ok()
+        };
+        let ok = Raw::from_raw_parts(script_sig, self.court_script()?)
+            .eval(
+                Flags::P2SH | Flags::CHECKLOCKTIMEVERIFY,
+                &CallbackTransactionSignatureChecker {
+                    sighash: &calc,
+                    lock_time: 0,
+                    is_final: true,
                 },
             )
             .map_err(|(c, e)| Error::Mismatch(format!("script error in {c:?}: {e:?}")))?;

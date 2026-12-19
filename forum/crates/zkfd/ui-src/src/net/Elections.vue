@@ -25,6 +25,13 @@ const canStand = computed(() => me.value && !me.value.arbiter && !me.value.stand
 const left = (q) => Math.max(0, q.ends - e.value.height);
 const pts = (w) => (w / 10).toFixed(1).replace(/\.0$/, '');
 async function act(path, body) { await request(path, body); setTimeout(load, 800); }
+// А-110: an appeal vote: the case as the appellant published it, checked against both parties' signatures by zkfd
+const cases = ref({});
+async function readCase(q) {
+  try { cases.value = { ...cases.value, [q.case]: await api('GET', '/api/escrow/appeal-case?setup=' + q.case) }; }
+  catch (x) { cases.value = { ...cases.value, [q.case]: { error: String(x && x.message || x) } }; }
+}
+const kindText = (q) => (q.kind === 'stand' ? 'stands as arbiter' : q.kind === 'appeal' ? 'appeal: overturn this arbiter\'s ruling?' : 'recall vote');
 </script>
 <template>
   <NetCard title="Elections" aside="who may become an arbiter · STF §15.16–15.17" data-test="elections">
@@ -54,7 +61,7 @@ async function act(path, body) { await request(path, body); setTimeout(load, 800
             <Identicon :id="q.target" />
             <div class="ep-who">
               <span class="arb-name">{{ q.nick ? '@' + q.nick : shortN(q.target, 10, 6) }}<span v-if="q.mine" class="chip chip-plain">you</span></span>
-              <span class="muted">{{ q.kind === 'stand' ? 'stands as arbiter' : 'recall vote' }} · {{ plural(q.ballots, 'ballot') }} · {{ q.open ? int(left(q)) + ' blocks left' : 'closed' }}</span>
+              <span class="muted">{{ kindText(q) }} · {{ plural(q.ballots, 'ballot') }} · {{ q.open ? int(left(q)) + ' blocks left' : 'closed' }}</span>
             </div>
             <div v-if="q.result" class="ep-res">yes {{ pts(q.result.yes) }} · no {{ pts(q.result.no) }}</div>
             <div v-else-if="q.voted" class="ep-res" data-test="voted"><Icon name="check" />You voted · secret</div>
@@ -65,6 +72,14 @@ async function act(path, body) { await request(path, body); setTimeout(load, 800
               <button type="button" class="btn btn-sm" @click="act('/api/elect/vote', { target: q.target, choice: 'abstain' })">Abstain</button>
             </div>
             <div v-else class="ep-res muted">{{ q.open ? 'votes are being cast' : 'waiting for the tally' }}</div>
+            <div v-if="q.kind === 'appeal' && q.case" class="ep-case" :data-test="'case-' + q.case.slice(0, 12)">
+              <button v-if="!cases[q.case]" type="button" class="btn btn-sm" data-test="read-case" @click="readCase(q)">Read the case</button>
+              <p v-else-if="cases[q.case].error" class="muted">{{ cases[q.case].error }}</p>
+              <div v-else class="case-box">
+                <p class="muted">Deal of {{ cases[q.case].amount_zec }} ZEC · buyer {{ cases[q.case].buyer_nick ? '@' + cases[q.case].buyer_nick : shortN(cases[q.case].buyer, 8, 4) }} · seller {{ cases[q.case].seller_nick ? '@' + cases[q.case].seller_nick : shortN(cases[q.case].seller, 8, 4) }} · ruling: {{ cases[q.case].ruling }} · published by the {{ cases[q.case].published_by }}; every message checked against both signatures. Yes = overturn: the arbiter loses its stake and its role, the appellant is paid back.</p>
+                <ol class="case-msgs"><li v-for="m in cases[q.case].messages" :key="m.from + m.i"><strong>{{ m.from }}:</strong> {{ m.text }}</li></ol>
+              </div>
+            </div>
           </li>
         </ul>
         <p v-else class="muted">No election is open.</p>
@@ -101,4 +116,7 @@ async function act(path, body) { await request(path, body); setTimeout(load, 800
 .elect-arbs summary { cursor: pointer; color: var(--ink-2, #aab); }
 .ep-res { display: inline-flex; gap: 6px; align-items: center; }
 @media (max-width: 640px) { .elect-me { grid-template-columns: 1fr; } .ep { grid-template-columns: auto 1fr; } .ep-vote, .ep-res { grid-column: 1 / -1; } }
+.ep-case { flex-basis: 100%; margin-top: 8px; }
+.case-box { border: 1px solid var(--line, #333); border-radius: 8px; padding: 8px 12px; }
+.case-msgs { margin: 6px 0 0; padding-left: 18px; max-height: 260px; overflow: auto; }
 </style>

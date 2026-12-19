@@ -74,6 +74,12 @@ pub use zkf_deal_chat::typed::{KIND_REP, KIND_TERMS};
 
 pub type R<T> = Result<T, String>;
 
+/// А-110: the public juror of appeals. Its seed is a constant, so its "secret" keys are known to everyone: a
+/// disclosure to it is a publication that anyone can verify, not a secret.
+pub fn public_juror() -> zkf_deal_chat::Party {
+    zkf_deal_chat::Party::from_seed(&zkf_deal_chat::prim::h("ZKF_PubJuror_v1", &[b"appeal"]))
+}
+
 pub fn chain_id() -> [u8; 32] {
     zkf_deal_chat::prim::h("ZKF_DcDemo_v1", &[b"zkf-devnet-demo"])
 }
@@ -1385,6 +1391,52 @@ impl Home {
         put_blob(&self.relay, "disclosures", &d)?;
         self.local_add("disclosed", &format!("{deal}:{}", hex::encode(juror_id)))?;
         Ok((n0, n1, d.len()))
+    }
+
+    /// А-110 (§15.20): the appeal's evidence. A disclosure of this deal's whole transcript to the PUBLIC juror, whose
+    /// keys everyone derives ([`public_juror`]): anyone can open it and check every message against the two parties'
+    /// signatures and hash chains (DC-1 §6), exactly as the arbiter does. Publishing it is the appellant's choice,
+    /// made in the trusted window. Returns the blob's name (BLAKE3 hex, without `.bin`).
+    pub fn disclose_public(&self, deal: &str) -> R<String> {
+        struct Open;
+        impl DisputeGate for Open {
+            fn allowed(&self, _: &[u8; 32], juror: &[u8; 32]) -> bool {
+                *juror == public_juror().public().id()
+            }
+        }
+        let s = self.session(deal)?.ok_or("no session")?;
+        let j = public_juror();
+        // the full DC-1 form: unlike a disclosure to the arbiter it keeps `deal32`, which the voters need to open it
+        let d = disclose(&s, &Open, j.public(), &random32()).map_err(|e| e.name().to_string())?;
+        let name = put_blob(&self.relay, "disclosures", &d)?;
+        Ok(name.trim_end_matches(".bin").to_string())
+    }
+
+    /// А-110: open and verify the public appeal disclosure `name` of a deal between `parties` (buyer, seller):
+    /// `(deal32, transcript)`.
+    pub fn read_public(&self, parties: [[u8; 32]; 2], name: &str) -> R<([u8; 32], Transcript)> {
+        use zkf_deal_chat::cbor::decode;
+        let j = public_juror();
+        self.touch_disclosures();
+        let b = self
+            .seen_disclosures
+            .lock()
+            .unwrap()
+            .get(name)
+            .cloned()
+            .ok_or("the appeal's disclosure is not on this relay (yet)")?;
+        let deal: [u8; 32] = decode(&b)
+            .ok()
+            .and_then(|v| {
+                v.as_map()?
+                    .iter()
+                    .find(|(k, _)| k.as_uint() == Some(0))
+                    .and_then(|(_, x)| x.as_bytes()?.try_into().ok())
+            })
+            .ok_or("the appeal's disclosure names no deal")?;
+        let t =
+            juror_open(&chain_id(), &deal, &j, &b, parties).map_err(|e| e.name().to_string())?;
+        Ok((deal, t))
     }
 
     /// Have I shown this deal chat to this juror (any earlier copy)?

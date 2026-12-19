@@ -44,6 +44,7 @@ use zkf_testnet::zcash_frost::{KeyPackage, SigningCommitments};
 
 use crate::{node, safe_text, words, Action, Daemon};
 
+mod appeal;
 mod arbstake;
 
 /// Confirmations a party requires of escrow notes (regtest bench value).
@@ -1219,6 +1220,15 @@ pub enum EscAction {
     },
     /// Arbiter: take the stake back after `refund_after` (CLTV).
     StakeRefund,
+    /// А-110: appeal the ruling of my deal (publishes the deal chat for the voters).
+    Appeal {
+        deal: String,
+    },
+    /// А-110: accept an arbiter whose stake covers `cover` ‱ of my deal (≥ 5 000).
+    Cover {
+        deal: String,
+        cover: u64,
+    },
 }
 
 /// The arbiter this deal's escrow names, if a signed `Dispute` was opened in it (by me or by the other party);
@@ -1367,6 +1377,26 @@ impl Daemon {
             ("POST", "/api/escrow/stake-refund") => {
                 self.enqueue(Action::Escrow(EscAction::StakeRefund))
             }
+            ("POST", "/api/escrow/appeal") => {
+                let deal = body
+                    .get("deal")
+                    .and_then(Value::as_str)
+                    .ok_or("missing deal")?
+                    .to_string();
+                self.enqueue(Action::Escrow(EscAction::Appeal { deal }))
+            }
+            ("POST", "/api/escrow/cover") => {
+                let deal = body
+                    .get("deal")
+                    .and_then(Value::as_str)
+                    .ok_or("missing deal")?
+                    .to_string();
+                let cover = body
+                    .get("cover")
+                    .and_then(Value::as_u64)
+                    .ok_or("missing cover")?;
+                self.enqueue(Action::Escrow(EscAction::Cover { deal, cover }))
+            }
             ("POST", "/api/escrow/create") => {
                 // А-60.1: with a forum node the arbiter seat is sealed (no arbiter named); without one, name it
                 let named = ["arbiter", "arbiter_nick"].iter().any(|k| {
@@ -1445,6 +1475,9 @@ impl Daemon {
                     juror: arb,
                     seen: None,
                 })
+            }
+            ("GET", "/api/escrow/appeal-case") => {
+                self.appeal_case_view(&hex32(&q("setup").unwrap_or_default())?)
             }
             ("GET", "/api/escrow/transcript") => {
                 self.transcript(&hex::encode(hex32(&q("deal").unwrap_or_default())?))
@@ -2013,6 +2046,10 @@ impl Daemon {
                 }
                 Some(Err(e)) => j["error"] = json!(e),
                 None => {}
+            }
+            // А-110: appeal and stake cover of this case, from my own replay
+            if let Some(Ok(sh)) = setup.as_ref().map(|st| st.setup_hash()) {
+                j["appeal"] = self.appeal_view(&sh);
             }
             j
         });
@@ -2623,10 +2660,15 @@ impl Daemon {
         ) {
             return self.stake_display(e, a);
         }
+        if matches!(a, EscAction::Appeal { .. } | EscAction::Cover { .. }) {
+            return self.appeal_display(e, a);
+        }
         match a {
             EscAction::ArbRegister { .. }
             | EscAction::StakeDeposit { .. }
-            | EscAction::StakeRefund => unreachable!("stake actions are handled above"),
+            | EscAction::StakeRefund
+            | EscAction::Appeal { .. }
+            | EscAction::Cover { .. } => unreachable!("stake and appeal actions are handled above"),
             EscAction::WalletSend { to, zat } => {
                 let net = e.chain.net();
                 zkf_testnet::treasury::decode_orchard_ua(&net, to).map_err(|x| {
@@ -2761,7 +2803,7 @@ impl Daemon {
                         crate::safe_text(&t.description).0,
                         crate::utc_date(t.deadline),
                         t.deadline,
-                        format!("{}{}", collateral_line(collateral, 1), pay_line.replace("{AMT}", &fmt_zec(t.amount_zat))),
+                        collateral_line(collateral, 1) + &pay_line.replace("{AMT}", &fmt_zec(t.amount_zat)),
                         words(th),
                         d.peer,
                         &hex::encode(cid)[..16],
@@ -2780,7 +2822,7 @@ impl Daemon {
                     crate::safe_text(&t.description).0,
                     crate::utc_date(t.deadline),
                     t.deadline,
-                    format!("{}{}", collateral_line(collateral, 1), pay_line.replace("{AMT}", &fmt_zec(t.amount_zat))),
+                    collateral_line(collateral, 1) + &pay_line.replace("{AMT}", &fmt_zec(t.amount_zat)),
                     words(th),
                     d.peer,
                     hex::encode(arbiter),
@@ -3456,10 +3498,15 @@ impl Daemon {
         ) {
             return self.stake_execute(e, a);
         }
+        if matches!(a, EscAction::Appeal { .. } | EscAction::Cover { .. }) {
+            return self.appeal_execute(e, a);
+        }
         let r = match a {
             EscAction::ArbRegister { .. }
             | EscAction::StakeDeposit { .. }
-            | EscAction::StakeRefund => unreachable!("stake actions are handled above"),
+            | EscAction::StakeRefund
+            | EscAction::Appeal { .. }
+            | EscAction::Cover { .. } => unreachable!("stake and appeal actions are handled above"),
             EscAction::WalletSend { to, zat } => {
                 let net = e.chain.net();
                 let addr = zkf_testnet::treasury::decode_orchard_ua(&net, to).map_err(s)?;
@@ -5537,6 +5584,12 @@ fn finish(
     eng.chain.broadcast(signed)
 }
 
+/// zat → "1.23456789" ZEC (trailing zeros dropped).
+fn zec(zat: u64) -> String {
+    let s = format!("{}.{:08}", zat / 100_000_000, zat % 100_000_000);
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5722,8 +5775,3 @@ mod tests {
     }
 }
 
-/// zat → "1.23456789" ZEC (trailing zeros dropped).
-fn zec(zat: u64) -> String {
-    let s = format!("{}.{:08}", zat / 100_000_000, zat % 100_000_000);
-    s.trim_end_matches('0').trim_end_matches('.').to_string()
-}

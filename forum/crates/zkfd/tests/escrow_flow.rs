@@ -1465,7 +1465,7 @@ fn one_button_pays_by_itself() {
         .refused("/api/escrow/deposit", json!({ "deal": deal }))
         .contains("already paid"));
     rounds(&[b, s, a], 3);
-    assert_eq!(b.home().deals().len() >= 1, true);
+    assert!(!b.home().deals().is_empty());
     let funding = b.esc(&deal)["paid_tx"].clone();
     assert_eq!(b.esc(&deal)["paid_tx"], funding, "paid once");
 }
