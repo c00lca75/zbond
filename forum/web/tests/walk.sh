@@ -22,6 +22,8 @@ export SEALED="${SEALED:-1}"
 # them; alice's app must say so with the proof. The walk ends there.
 [ -n "${CENSOR:-}" ] && export CENSOR_TYPES=0x0100,0x0101 ZKF_TEST_CENSOR=1
 here="$(cd "$(dirname "$0")" && pwd)"; forum="$here/../.."
+. "$here/../../deploy/legacy-env.sh"
+zbond_legacy_env ZBOND_TESTNET_BIN ZBOND_REGTEST_BIN ZBOND_REGTEST_DATA ZBOND_DEMO_BEACON_K
 BIN="${BIN_DIR:-$forum/target/debug}"
 # `cargo test -p zbondd` leaves a zbondd without the zcash feature; the desktop arbiters would then hang the walk at the start
 if grep -q 'built without the `zcash` feature' "$BIN/zbondd"; then

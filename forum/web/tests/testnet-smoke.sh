@@ -5,6 +5,8 @@
 # Needs web/dist (web/build.sh), target/debug/zbond-webgate, Playwright.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; forum="$here/../.."
+. "$here/../../deploy/legacy-env.sh"
+zbond_legacy_env ZBOND_TESTNET_BIN ZBOND_REGTEST_BIN ZBOND_REGTEST_DATA ZBOND_DEMO_BEACON_K
 BIN="${BIN_DIR:-$forum/target/debug}"
 W="${1:-${TMPDIR:-/tmp}/zbond-web-testnet}"
 LWD="${LWD:-https://testnet.zec.rocks:443}"
