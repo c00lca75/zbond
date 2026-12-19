@@ -1,4 +1,4 @@
-# Lean CI for the user-facing zbondd crates (zbondd, zbond-chat, zbond-deal-chat) on Linux, Windows and macOS.
+# Lean CI for the user-facing zkfd crates (zkfd, zkf-chat, zkf-deal-chat) on Linux, Windows and macOS.
 # Actions are pinned by commit SHA; read-only token; no secrets; no cache (nothing shared between PR and release runs).
 name: ci
 
@@ -7,9 +7,9 @@ on:
     paths:
       - "forum/Cargo.toml"
       - "forum/Cargo.lock"
-      - "forum/crates/zbondd/**"
-      - "forum/crates/zbond-chat/**"
-      - "forum/crates/zbond-deal-chat/**"
+      - "forum/crates/zkfd/**"
+      - "forum/crates/zkf-chat/**"
+      - "forum/crates/zkf-deal-chat/**"
       - "docs/spec/test-vectors/41-deal-chat/**"
       - ".gitattributes"
       - ".github/workflows/ci.yml"
@@ -17,9 +17,9 @@ on:
     paths:
       - "forum/Cargo.toml"
       - "forum/Cargo.lock"
-      - "forum/crates/zbondd/**"
-      - "forum/crates/zbond-chat/**"
-      - "forum/crates/zbond-deal-chat/**"
+      - "forum/crates/zkfd/**"
+      - "forum/crates/zkf-chat/**"
+      - "forum/crates/zkf-deal-chat/**"
       - "docs/spec/test-vectors/41-deal-chat/**"
       - ".gitattributes"
       - ".github/workflows/ci.yml"
@@ -57,7 +57,7 @@ jobs:
 
       - name: Byte-exact files kept LF (.gitattributes)
         run: |
-          if git ls-files --eol crates/zbondd/ui ../docs/spec/test-vectors | grep -Ev 'w/(lf|none|-text)'; then
+          if git ls-files --eol crates/zkfd/ui ../docs/spec/test-vectors | grep -Ev 'w/(lf|none|-text)'; then
             echo "line endings were converted on checkout" >&2; exit 1
           fi
 
@@ -67,7 +67,7 @@ jobs:
           rustup default "$RUST_TOOLCHAIN"
 
       - name: Clippy
-        run: cargo clippy --locked -p zbondd -p zbond-chat -p zbond-deal-chat --all-targets -- -D warnings
+        run: cargo clippy --locked -p zkfd -p zkf-chat -p zkf-deal-chat --all-targets -- -D warnings
 
       - name: Test
-        run: cargo test --locked -p zbondd -p zbond-chat -p zbond-deal-chat
+        run: cargo test --locked -p zkfd -p zkf-chat -p zkf-deal-chat
