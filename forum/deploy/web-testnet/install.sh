@@ -87,6 +87,7 @@ if [ -e /var/lib/zbond-web/chain/demo/genesis.cbor ]; then
   [ -e "$u" ] && ! grep -q -- '--empty-ms' "$u" && sed -i 's|--block-ms 3000 |--block-ms 3000 --empty-ms 60000 |' "$u" && systemctl daemon-reload
   sed -i "s|--network $NETWORK|--network $NETWORK --node-port 7691|" /etc/systemd/system/zbond-webgate.service
   install -m 0755 "$here/zbond-validators.sh" /opt/zbond-web/bin/
+  systemctl daemon-reload
   systemctl restart zbond-node zbond-validators 2>/dev/null || true
 fi
 # the mainnet wallet route (/main/lwd): a second gateway with only a mainnet lightwalletd (no relay data, no node)
