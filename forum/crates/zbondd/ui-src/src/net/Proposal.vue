@@ -65,7 +65,7 @@ const changeOut = computed(() => '#' + parseInt(pend.value.exec_ref.slice(66, 68
       <div class="stack">
         <NetCard title="Request">
           <div class="card-body">
-            <div class="request"><span class="badge">BudgetSpend</span><span class="amount mono">{{ zec(p.amount) }}</span><span class="arrow">→</span><span class="copyable"><span class="mono">{{ reveal(p.to) }}</span><CopyBtn :value="p.to" label="recipient" /></span></div>
+            <div class="request"><span class="badge">Spending proposal</span><span class="amount mono">{{ zec(p.amount) }}</span><span class="arrow">→</span><span class="copyable"><span class="mono">{{ reveal(p.to) }}</span><CopyBtn :value="p.to" label="recipient" /></span></div>
             <p v-if="p.body" class="body-text section">{{ reveal(p.body) }}</p>
           </div>
         </NetCard>
@@ -76,7 +76,7 @@ const changeOut = computed(() => '#' + parseInt(pend.value.exec_ref.slice(66, 68
             </ol>
           </div>
         </NetCard>
-        <NetCard title="Tally" :aside="enc ? 'threshold ElGamal' : 'commit-reveal'">
+        <NetCard title="Tally" :aside="enc ? 'secret ballots' : 'open ballots'">
           <div class="card-body">
             <div v-if="p.result === 0" class="sealed">
               <div class="sealed-icon"><NetIcon name="lock" /></div>

@@ -41,7 +41,7 @@ const inAside = computed(() => ((t.value.inflow_count || 0) > inflows.value.leng
           <td><Chip :c="payoutChip(x)" /></td>
         </tr>
       </NetTable>
-      <Empty v-else icon="vault" title="No payouts yet" text="A payout is created when a BudgetSpend proposal passes." />
+      <Empty v-else icon="vault" title="No payouts yet" text="A payout is created when a spending proposal passes." />
     </NetCard>
     <NetCard title="Inflows" :aside="inAside">
       <NetTable v-if="inflows.length" :cols="inCols" caption="Treasury inflows">

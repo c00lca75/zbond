@@ -2,9 +2,19 @@
 // Run: node --test crates/zbondd/ui-src/tests/   (no browser, no zbondd; part of forum/check.sh)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { knownNicks, escNext, escLabel, outcomeText, outcomeDone, hiddenLink, chatTitle, caseTitle, peerLabel, plainAction, plainDetail, isSealed, sealSteps } from '../src/util.js';
+import { knownNicks, escNext, escLabel, outcomeText, outcomeDone, hiddenLink, chatTitle, caseTitle, peerLabel, plainAction, plainDetail, isSealed, sealSteps, nodeBase } from '../src/util.js';
 
 const esc = (o) => ({ phase: 'FUNDED', seat: 1, can: {}, disputes: [], ...o });
+
+test('the node URL in a command has exactly one scheme', () => {
+  assert.equal(nodeBase('https://zbond.cc/node/'), 'https://zbond.cc/node');
+  assert.equal(nodeBase('http://127.0.0.1:7650'), 'http://127.0.0.1:7650');
+  // the old engine prefixed a web node URL that already had a scheme
+  assert.equal(nodeBase('http://https://zbond.cc/node'), 'https://zbond.cc/node');
+  assert.equal(nodeBase('http://https://https://zbond.cc/node'), 'https://zbond.cc/node');
+  assert.equal(nodeBase(''), '');
+  assert.equal(nodeBase(null), '');
+});
 
 test('done texts are written for the reader', () => {
   assert.match(escNext(esc({ phase: 'REFUNDED', seat: 1 })), /your money came back/);

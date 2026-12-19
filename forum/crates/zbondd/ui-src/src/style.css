@@ -233,8 +233,13 @@ textarea { resize: none; line-height: 1.5; }
 /* ------------------------------------------------------------------ deals view */
 .view-deals { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: 0; }
 .list-pane { min-width: 0; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--bg); }
-.pane-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); height: 56px; padding: 0 var(--s4); border-bottom: 1px solid var(--line); flex: none; }
+.pane-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s1) var(--s2);
+  min-height: 56px; padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); flex: none;
+}
 .pane-head h1 { font-size: 15px; }
+/* the two actions wrap together on a narrow list pane instead of running under the deal page's header */
+.pane-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); margin-left: auto; }
 .deal-list { overflow-y: auto; padding: var(--s2); display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .deal {
   width: 100%; display: flex; align-items: center; gap: var(--s3); text-align: left;
@@ -620,6 +625,9 @@ textarea { resize: none; line-height: 1.5; }
   :root { --rail: 64px; }
   .rail { align-items: center; padding: var(--s4) var(--s2); }
   .brand-text, .nav-label, .rail-foot .sec-card, .me-text, .me-chip > .ico { display: none; }
+  /* icon-only rail: the caption would be a 5-line vertical column; the lock icon keeps it as a tooltip and a name */
+  .rail-foot .sec-sum { justify-content: center; }
+  .rail-foot .sec-sum span { display: none; }
   .nav-item { width: 44px; height: 40px; justify-content: center; padding: 0; position: relative; }
   .nav-item .ico { width: 18px; height: 18px; }
   .nav-count { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: 10px; }
@@ -755,6 +763,8 @@ a { color: inherit; text-decoration: none; }
 .net-chip.main { background: var(--inv); color: var(--inv-ink); border-color: var(--inv); }
 .net-chip .nc-short { display: none; }
 @media (max-width: 640px) { .net-chip { padding: 0 8px; } .net-chip .nc-long { display: none; } .net-chip .nc-short { display: inline; } }
+/* 320 px: the search field and the status word need the room more than the network chip does */
+@media (max-width: 360px) { .net-chip { display: none; } }
 
 .status-pill {
   margin-left: auto; display: inline-flex; align-items: center; gap: var(--s2); height: 28px; padding: 0 10px; flex: none;
@@ -1172,10 +1182,13 @@ a { color: inherit; text-decoration: none; }
   .topbar { padding: 0 var(--s3); gap: var(--s2); }
   .gsearch input { font-size: 16px; }
   .gsearch input::placeholder { font-size: 13px; }
-  .gsearch .kbd, .live-text { display: none; }
-  .status-pill { padding: 0 8px; }
+  .gsearch { min-width: 0; }
+  .gsearch .kbd { display: none; }
+  /* keep the word: a bare dot says nothing and colour alone is not a status */
+  .status-pill { padding: 0 8px; gap: 6px; font-size: 11.5px; }
+  /* the section chips wrap instead of cutting the last label in the scroller */
   .net-tabs {
-    display: flex; gap: var(--s1); overflow-x: auto; scrollbar-width: none;
+    display: flex; flex-wrap: wrap; gap: var(--s1); overflow: visible;
     position: sticky; top: 0; z-index: 5; padding: var(--s2) var(--s3);
     background: var(--bg); border-bottom: 1px solid var(--line);
   }
@@ -1346,6 +1359,7 @@ a { color: inherit; text-decoration: none; }
 .nav-more details[open] > summary::after { content: ' ▾'; }
 .sec-more > summary { list-style: none; cursor: pointer; display: flex; gap: var(--s2); align-items: center; color: var(--fg-3); font-size: 12px; padding: var(--s2); }
 .sec-more > summary::-webkit-details-marker { display: none; }
+.sec-sum span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn-big { padding: 12px 26px; font-size: 16px; font-weight: 600; }
 .onboard-more { margin-top: var(--s4); color: var(--fg-3); font-size: 13px; }
 .onboard-more summary { cursor: pointer; color: var(--fg-2); }

@@ -35,7 +35,7 @@ const title = computed(() => {
       <span class="nc-long">{{ netLabel }}</span>
       <span class="nc-short">{{ netShort }}</span>
     </div>
-    <div v-if="nodeAddr" id="live" :class="{ 'status-pill': true, ok, off: !ok, beat: ok && net.beat > 0 }" aria-live="polite" :title="title">
+    <div v-if="nodeAddr" id="live" :class="{ 'status-pill': true, ok, off: !ok, beat: ok && net.beat > 0 }" aria-live="polite" :aria-label="'Node status: ' + text" :title="title">
       <span :key="net.beat" class="live-dot" aria-hidden="true"></span>
       <span id="live-text" class="live-text">{{ text }}</span>
     </div>

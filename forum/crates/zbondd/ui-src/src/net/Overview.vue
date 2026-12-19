@@ -23,7 +23,7 @@ const anchors = computed(() => p.s.anchors || []);
     </PageHead>
     <div class="kpis">
       <Kpi label="Height" :value="int(s.height)" :sub="'hash ' + shortN(s.block_hash, 8, 0)" :href="'#/block/' + s.height" />
-      <Kpi label="Zcash tip" :value="int(s.zc_tip)" :sub="'mock chain at ' + int(s.mock_zc_tip)" />
+      <Kpi label="Zcash tip" :value="int(s.zc_tip)" :sub="'test chain at ' + int(s.mock_zc_tip)" />
       <Kpi label="Treasury" :value="zec(t.balance, false)" unit="ZEC" :sub="plural(t.outputs || 0, 'output') + ' in view'" href="#/treasury" />
       <Kpi label="Members" :value="int(m.people.length)" :sub="plural(m.named, 'nick') + ' registered'" href="#/members" />
       <Kpi label="Open proposals" :value="int(m.openProps.length)" :sub="int(m.cats.all) + ' total'" href="#/proposals?f=open" />
@@ -34,7 +34,7 @@ const anchors = computed(() => p.s.anchors || []);
         <NetCard :title="active.length ? 'Active proposals' : 'Recent proposals'">
           <template #aside><a href="#/proposals">View all →</a></template>
           <div v-if="list.length" class="list"><ProposalRow v-for="q in list" :key="q.p.id" :q="q" /></div>
-          <Empty v-else icon="doc" title="No proposals yet" text="Anyone with a nick can propose a BudgetSpend. It appears here as soon as it is in a block." />
+          <Empty v-else icon="doc" title="No proposals yet" text="Anyone with a nick can propose spending from the treasury. It appears here as soon as it is in a block." />
         </NetCard>
         <NetCard title="Verify it yourself">
           <div class="card-body">
@@ -49,7 +49,7 @@ const anchors = computed(() => p.s.anchors || []);
         </NetCard>
         <NetCard title="Privacy">
           <div class="card-body">
-            <p class="prose"><strong>Choices are never shown. </strong>Encrypted ballots are exponential ElGamal ciphertexts with 0-or-1 proofs; the tally committee decrypts only the homomorphic sum with DLEQ-proved shares.</p>
+            <p class="prose"><strong>Choices are never shown. </strong>Ballots are encrypted so that only the final tally can be read; nobody can open a single ballot.</p>
             <p class="prose">That a nick cast a ballot is public on the chain until the tally; this explorer shows only that, never the choice.</p>
           </div>
         </NetCard>

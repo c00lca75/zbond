@@ -949,7 +949,7 @@ impl Daemon {
         let node = self.node.map(|n| n.authority());
         Ok(
             json!({ "id": self.my_id(), "release": self.release, "chain_id": hex::encode(zbond_chat::chain_id()),
-                   "node": node, "node_url": node.as_ref().map(|a| format!("http://{a}")), "escrow": self.escrow_info(),
+                   "node": node, "node_url": node.as_ref().map(|a| node::base_url(a)), "escrow": self.escrow_info(),
                    "proxied": PROXIED.load(std::sync::atomic::Ordering::Relaxed),
                    // false on a mainnet wallet while the forum chain watches the testnet: name the arbiter instead
                    "sealed_ok": self.sealed_ok_info() }),

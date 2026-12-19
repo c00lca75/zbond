@@ -77,13 +77,13 @@ const PHASE = { sealing: 'Sealing', opened: 'Open', disputed: 'Dispute open', as
     <template v-else>
       <div class="kpis k4">
         <Kpi label="Ready" :value="ready + ' / ' + arbs.length" sub="registered, fee set, live stake" />
-        <Kpi label="Staked on Zcash" :value="zec(staked, false)" unit="ZEC" sub="P2SH: arbiter ∧ committee, CLTV" />
+        <Kpi label="Staked on Zcash" :value="zec(staked, false)" unit="ZEC" sub="locked until the stake can return" />
         <Kpi label="Minimum stake" :value="zec(c.s_min_zat, false)" unit="ZEC" :sub="'and ' + bp(c.rho_bp) + ' of open cases'" />
         <Kpi label="Zcash tip" :value="int(c.zc_tip)" :sub="'a stake needs ≥ ' + c.min_lock + ' blocks left'" />
       </div>
 
       <section class="card choose" aria-labelledby="choose-h">
-        <div class="card-head"><h2 id="choose-h" class="card-title"><Icon name="scale" />How the arbiter is chosen</h2><span class="card-aside">STF §15.11–15.12</span></div>
+        <div class="card-head"><h2 id="choose-h" class="card-title"><Icon name="scale" />How the arbiter is chosen</h2></div>
         <div class="choose-grid">
           <div class="way">
             <div class="way-ico"><Icon name="dice" /></div>

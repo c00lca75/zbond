@@ -17,7 +17,7 @@ const cols = [{ label: 'Proposal' }, { label: 'Author', cls: 'hide-sm' }, { labe
 </script>
 <template>
   <div>
-    <PageHead title="Proposals" sub="BudgetSpend proposals: bond, vote, threshold tally, validator confirms, FROST treasury payout." />
+    <PageHead title="Proposals" sub="Treasury spending proposals: a bond, a vote, a validator check, then a payout." />
     <div class="toolbar">
       <nav class="seg" aria-label="Filter proposals">
         <a v-for="k in ['all', 'open', 'passed', 'rejected', 'executed']" :key="k" :href="'#/proposals' + (k === 'all' ? '' : '?f=' + k)" :aria-current="k === f ? 'page' : undefined">{{ k === 'all' ? 'All' : CAT_LABEL[k] }}<span class="seg-n mono">{{ String(m.cats[k]) }}</span></a>

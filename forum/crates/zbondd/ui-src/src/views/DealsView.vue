@@ -17,10 +17,12 @@ import Inspector from '../components/Inspector.vue';
     <div class="list-pane">
       <header class="pane-head">
         <h1 class="nowrap">My deals</h1>
-        <button id="new-deal" type="button" class="btn btn-sm" aria-haspopup="dialog" @click="go('home')"><Icon name="plus" /><span>New deal</span></button>
-        <!-- arbiters are drawn by lot and get their cases by themselves: the button leads to the profile (fee and stake);
-             the manual form (deal/buyer/seller IDs, a named arbiter) stays for ?debug only -->
-        <button v-if="escrowOn" id="arbitrate" type="button" class="btn btn-sm" title="Judge disputes of other people’s deals for a fee" @click="beArbiter"><Icon name="scale" /><span>Be an arbiter</span></button>
+        <div class="pane-actions">
+          <button id="new-deal" type="button" class="btn btn-sm" aria-haspopup="dialog" @click="go('home')"><Icon name="plus" /><span>New deal</span></button>
+          <!-- arbiters are drawn by lot and get their cases by themselves: the button leads to the profile (fee and stake);
+               the manual form (deal/buyer/seller IDs, a named arbiter) stays for ?debug only -->
+          <button v-if="escrowOn" id="arbitrate" type="button" class="btn btn-sm" title="Judge disputes of other people’s deals for a fee" @click="beArbiter"><Icon name="scale" /><span>Be an arbiter</span></button>
+        </div>
       </header>
       <DealList />
     </div>

@@ -72,6 +72,17 @@ impl NodeCfg {
     }
 }
 
+/// The node's base URL for a command line: exactly one scheme. A native node authority is `127.0.0.1:PORT`;
+/// the web build's base already carries `http(s)://` (so prefixing it again would produce `http://https://…`).
+pub fn base_url(authority: &str) -> String {
+    let a = authority.trim().trim_end_matches('/');
+    if a.contains("://") {
+        a.to_string()
+    } else {
+        format!("http://{a}")
+    }
+}
+
 /// `--node` value: only `http://127.0.0.1:PORT` or `http://localhost:PORT` (optional trailing `/`), or the same with the
 /// path `/node` (a local gateway's forward to a public site's node, `zbond-webgate --node-upstream`). No other host,
 /// scheme, path, user info or IPv6: the proxy never leaves this machine and never resolves names.
@@ -619,6 +630,18 @@ mod tests {
         ] {
             assert!(parse_node_url(u).is_err(), "{u}");
         }
+    }
+
+    #[test]
+    fn base_url_has_exactly_one_scheme() {
+        assert_eq!(base_url("127.0.0.1:7650"), "http://127.0.0.1:7650");
+        assert_eq!(base_url("https://zbond.cc/node/"), "https://zbond.cc/node");
+        assert_eq!(base_url("http://127.0.0.1:7650"), "http://127.0.0.1:7650");
+        // a URL that already has a scheme is never prefixed a second time
+        assert_eq!(
+            base_url("https://gate.example/node"),
+            "https://gate.example/node"
+        );
     }
 
     #[test]

@@ -4,7 +4,7 @@ import { reactive, shallowRef, computed } from 'vue';
 import { api, paired } from '../api.js';
 import { st } from '../store.js';
 import { model, CAT_LABEL } from './model.js';
-import { reveal, shortN, zec, int } from '../util.js';
+import { reveal, shortN, zec, int, nodeBase } from '../util.js';
 
 const POLL_MS = 2000;
 
@@ -17,7 +17,7 @@ let inflight = false;
 let statusAt = 0;
 
 export const nodeAddr = computed(() => (st.info && st.info.node) || null);
-export const nodeUrl = computed(() => (st.info && st.info.node_url) || null);
+export const nodeUrl = computed(() => nodeBase(st.info && st.info.node_url) || null);
 
 export function fetchJSON(path) {
   const qi = path.indexOf('?');
