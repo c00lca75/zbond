@@ -100,7 +100,7 @@ chain. Services:
 | `caddy` | :80, :443 | TLS; `/main/lwd/*` → 8791, everything else → 8790 |
 | `zkf-webgate` | 127.0.0.1:8790 | web app, relay, `/node` (→ 7691), testnet lightwalletd |
 | `zkf-webgate-main` | 127.0.0.1:8791 | mainnet lightwalletd only, for accounts switched to mainnet |
-| `zkf-node` | 127.0.0.1:7691 | forum chain node, a block every 3 s, Zcash anchors |
+| `zkf-node` | 127.0.0.1:7691 | forum chain node: a block within 3 s when there is something to include, an empty one at most once a minute; Zcash anchors |
 | `zkf-validators` | — | the three validators' loop (`zkf escrow auto`) |
 
 Update: `cd ~/zbond && git pull && sudo forum/deploy/web-testnet/bootstrap.sh`; the chain is kept. More detail (mirrors,

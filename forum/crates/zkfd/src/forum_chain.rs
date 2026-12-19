@@ -31,6 +31,13 @@ pub const PIN_FILE: &str = "forum-genesis.pin";
 const BLOCKS_PER_CALL: u64 = 200;
 /// Requests per sync at most (a long chain is caught up over several syncs).
 const CALLS_PER_SYNC: usize = 40;
+/// Blocks applied per sync at most. Each block is checked in full (certificate, signatures, STF, roots): about 20 ms
+/// in the browser. A long catch-up after sign-in is spread over several syncs, so the chats, the deal list and every
+/// other call keep answering meanwhile (the browser engine runs one call at a time).
+#[cfg(target_arch = "wasm32")]
+const APPLY_PER_SYNC: usize = 120;
+#[cfg(not(target_arch = "wasm32"))]
+const APPLY_PER_SYNC: usize = 8000;
 /// A sync is reused this long.
 const SYNC_GAP: Duration = Duration::from_millis(500);
 
@@ -155,9 +162,14 @@ impl Forum {
         }
         let c = st.chain.as_mut().expect("set");
         let mut limit = BLOCKS_PER_CALL;
+        let mut applied = 0usize;
         for _ in 0..CALLS_PER_SYNC {
+            if applied >= APPLY_PER_SYNC {
+                break;
+            }
             let from = c.height() + 1;
-            let (_, blocks) = match node::get_blocks(&self.cfg, from, limit) {
+            let limit_now = limit.min((APPLY_PER_SYNC - applied) as u64).max(1);
+            let (_, blocks) = match node::get_blocks(&self.cfg, from, limit_now) {
                 Ok(x) => x,
                 Err(node::ProxyError::TooLarge) if limit > 1 => {
                     limit = (limit / 2).max(1);
@@ -184,6 +196,7 @@ impl Forum {
                     st.broken = Some(e.clone());
                     return Err(e);
                 }
+                applied += 1;
             }
         }
         st.synced = Some(Instant::now());

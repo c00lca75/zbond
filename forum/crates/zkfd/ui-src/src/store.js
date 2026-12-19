@@ -345,6 +345,8 @@ export async function refresh() {
   if (busy) { again = true; return; }
   busy = true;
   try {
+    // the deal list is on this device: show it before the sync, which can take a while right after sign-in
+    if (!st.dealsLoaded) { try { st.deals = await api('GET', '/api/deals'); st.dealsLoaded = true; } catch (e) { /* the sync below retries */ } }
     const s = await api('POST', '/api/sync', {});
     for (const e of s.events || []) {
       const ev = EVENTS[e.type];

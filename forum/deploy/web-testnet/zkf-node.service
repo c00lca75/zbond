@@ -6,7 +6,7 @@ Wants=network-online.target
 [Service]
 User=zkfweb
 Group=zkfweb
-ExecStart=/opt/zkf-web/bin/zkf-node --data /var/lib/zkf-web/chain/node --genesis /var/lib/zkf-web/chain/demo/genesis.cbor --keys /var/lib/zkf-web/chain/demo --port 7691 --block-ms 3000 @ZC@
+ExecStart=/opt/zkf-web/bin/zkf-node --data /var/lib/zkf-web/chain/node --genesis /var/lib/zkf-web/chain/demo/genesis.cbor --keys /var/lib/zkf-web/chain/demo --port 7691 --block-ms 3000 --empty-ms 60000 @ZC@
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true

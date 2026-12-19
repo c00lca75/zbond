@@ -88,7 +88,7 @@ The drawn arbiter's stake must cover 100 % of the deal. If both parties agree, a
 
 ## 4. The forum chain
 
-- **Blocks.** `zkf-node` makes a block every 3 s on zbond.cc. A block is valid with ⌈2n/3⌉ validator signatures
+- **Blocks.** `zkf-node` on zbond.cc makes a block within 3 s when there is something to include, and an empty block at most once a minute (`--empty-ms 60000`): every client checks every block, so empty blocks cost every sign-in. A block is valid with ⌈2n/3⌉ validator signatures
   (Ed25519 + ML-DSA-87 over `H("ZKF_BlockCert_v1", block_hash)`).
 - **State.** The state is a fold of the messages in the blocks: members, names, escrow registry, lottery, stakes,
   proposals, treasury. There is no other database. The state root is in each header.

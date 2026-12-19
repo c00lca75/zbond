@@ -1,6 +1,6 @@
 //! `zkf-node`: devnet node.
 //!
-//! Leader:   zkf-node --data DIR --genesis G.cbor --keys DEMO_DIR [--port 7650] [--block-ms 1000]
+//! Leader:   zkf-node --data DIR --genesis G.cbor --keys DEMO_DIR [--port 7650] [--block-ms 1000] [--empty-ms MS]
 //!                    [--anchor-every 30] [--zc-mine-per-block 1] [--zc-start-tip H]
 //!           --zc-start-tip: a fresh mock Zcash starts at height H (mirror of a real chain: with
 //!           --zc-mine-per-block 0 the mock advances only by POST /zc/mine, e.g. with each regtest block)
@@ -39,6 +39,9 @@ fn main() {
     };
     let port = num("port", 7650) as u16;
     let block_ms = num("block-ms", 1000);
+    // A leader with nothing to include makes an empty block only this often (default: every block slot). An empty
+    // block every few seconds makes every client re-check thousands of blocks a day for nothing.
+    let empty_ms = num("empty-ms", block_ms);
     let follow = a.opt("follow").map(str::to_string);
     let spec = RealSpec::from_flags(
         a.opt("zcash"),
@@ -146,11 +149,21 @@ fn main() {
         _ => {}
     }
     let n2 = node.clone();
+    let mut last_block = std::time::Instant::now();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_millis(block_ms));
         let mut n = n2.lock().unwrap_or_else(|e| e.into_inner());
         let res = match &follow {
-            None if n.role == zkf_devnet::node::Role::Leader => n.produce_block().map(|_| ()),
+            None if n.role == zkf_devnet::node::Role::Leader
+                && n.mempool.is_empty()
+                && last_block.elapsed() < Duration::from_millis(empty_ms) =>
+            {
+                Ok(())
+            }
+            None if n.role == zkf_devnet::node::Role::Leader => {
+                last_block = std::time::Instant::now();
+                n.produce_block().map(|_| ())
+            }
             None => n.refresh(),
             Some(url) => sync(&mut n, url),
         };

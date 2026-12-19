@@ -5652,6 +5652,10 @@ async function refresh() {
 	}
 	busy = true;
 	try {
+		if (!st.dealsLoaded) try {
+			st.deals = await api("GET", "/api/deals");
+			st.dealsLoaded = true;
+		} catch (e) {}
 		const s = await api("POST", "/api/sync", {});
 		for (const e of s.events || []) {
 			const ev = EVENTS[e.type];
