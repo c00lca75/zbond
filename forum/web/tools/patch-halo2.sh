@@ -28,7 +28,7 @@ compile_error!(
 );
 '''
 assert s.count(block) == 1
-p.write_text(s.replace(block, '// zkf web build: on wasm32 `multicore` means the sequential code (maybe-rayon is sequential there)\n'))
+p.write_text(s.replace(block, '// zbond web build: on wasm32 `multicore` means the sequential code (maybe-rayon is sequential there)\n'))
 # every `feature = "multicore"` gate: off on wasm32, where maybe-rayon has no parallel API
 n = 0
 for f in (root / 'multicore.rs', root / 'plonk' / 'verifier' / 'batch.rs'):

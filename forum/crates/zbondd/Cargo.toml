@@ -1,0 +1,49 @@
+[package]
+name = "zbondd"
+version = "0.1.0"
+edition = "2021"
+description = "ZBOND local daemon (FE-1 slice): keys stay here; serves a verified web UI on 127.0.0.1 with a trusted confirmation window"
+license = "MIT"
+
+[dependencies]
+zeroize = "1"
+zbond-chat = { path = "../zbond-chat" }
+zbond-deal-chat = { path = "../zbond-deal-chat" }
+# А-60.1: own replay of the forum chain (blocks, certificates, STF) and chain envelopes signed by the zbondd identity.
+# No `cli` feature: no node, no secp256k1; builds for wasm32-wasip1.
+zbond-devnet = { path = "../zbond-devnet", default-features = false }
+zbond-gov-core = { path = "../zbond-gov-core", features = ["pq-sig"] }
+zbond-zkrep = { path = "../zbond-zkrep" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+blake3 = "1"
+blake2b_simd = "1"
+getrandom = "0.2"
+subtle = "2"
+# Deal escrow on Zcash (feature `zcash`, DC-1 §12 / FE-1 §8d). Off by default: the lean build has no Zcash stack.
+zbond-testnet = { path = "../zbond-testnet", optional = true }
+pczt = { version = "0.10.0", optional = true }
+orchard = { version = "=0.17.0-pre.0", optional = true }
+ed25519-dalek = { version = "2", optional = true }
+# А-60.3: the drawn arbiter reconstructs seat 3 from the validators' releases (feature `zcash`).
+zbond-escrow-seal = { path = "../zbond-escrow-seal", optional = true }
+
+# Web build (D-88): the node proxy goes through the browser host's HTTP import.
+[target.'cfg(target_os = "wasi")'.dependencies]
+zbond-host = { path = "../zbond-host" }
+
+[features]
+default = []
+zcash = ["dep:zbond-testnet", "dep:pczt", "dep:orchard", "dep:ed25519-dalek", "dep:zbond-escrow-seal"]
+
+[dev-dependencies]
+# demo forum genesis for the chain-signing test (forum_chain.rs)
+zbond-devnet = { path = "../zbond-devnet", features = ["cli"] }
+# elections against a live devnet (tests/elect_live.rs): the dealers' seals of completed escrows
+zbond-escrow-seal = { path = "../zbond-escrow-seal" }
+rand_core = { version = "0.6", features = ["getrandom"] }
+# offline Zcash fake of tests/escrow_flow.rs (feature `zcash`)
+orchard = "=0.17.0-pre.0"
+pczt = "0.10.0"
+zcash_protocol = "=0.12.0-pre.1"

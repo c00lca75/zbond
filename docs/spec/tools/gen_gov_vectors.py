@@ -220,7 +220,7 @@ class Sim:
                  2: [[i, self.vids[i - 1], R.penc(R.pmul(self.shares[i], R.G))] for i in (1, 2, 3)]},
              4: sorted(self.uids[b] for b in banned),
              5: {0: 'uviewtest1-treasury-placeholder', 1: 'uviewtest1-anchor-placeholder'},
-             6: 'zkf-devnet-' + name}
+             6: 'zbond-devnet-' + name}
         self.gcbor = R.enc(g)
         self.g = R.Genesis(self.gcbor)
         self.cid = self.g.chain_id

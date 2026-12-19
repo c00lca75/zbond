@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # D-84: deal escrow with a SEALED arbiter seat, live: real Zcash regtest transactions (Ironwood) + the forum devnet
-# chain (zkf-node leader, genesis --escrow-sealed: 3 validators with KEM keys, arbiters arbiter0..2 registered).
+# chain (zbond-node leader, genesis --escrow-sealed: 3 validators with KEM keys, arbiters arbiter0..2 registered).
 #   (a) happy path:  two-dealer DKG (buyer, seller; no arbiter) -> EscrowSeal x2 -> SealAck x3 -> EscrowOpened ->
 #                    deposit -> buyer + seller sign RELEASE -> seller paid -> EscrowDone; the seal is never opened
 #   (b) dispute:     same setup -> deposit -> live refusals (see c) -> DisputeOpen by the buyer -> ArbiterAssigned
@@ -27,14 +27,14 @@
 # Forum chain: mock treasury (the escrow flow does not touch the treasury); Zcash side: real regtest.
 #
 # Usage: escrow-sealed-e2e.sh [WORK_DIR]  (fresh dir; key files land there — never commit them)
-# Env:   ZKF_REGTEST_BIN, ZKF_REGTEST_DATA (regtest must be running); BIN_DIR (default <forum>/target/debug, built
-#        with --features zkf-devnet/testnet if missing or BUILD=1); AMOUNT (100000000 zat); PORT (7681).
+# Env:   ZBOND_REGTEST_BIN, ZBOND_REGTEST_DATA (regtest must be running); BIN_DIR (default <forum>/target/debug, built
+#        with --features zbond-devnet/testnet if missing or BUILD=1); AMOUNT (100000000 zat); PORT (7681).
 # Mining only through mine.sh (getblocktemplate).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 FORUM="$(cd "$HERE/.." && pwd)"
 . "$HERE/env.sh"
-D="${1:-$ZKF_REGTEST_DATA/escrow-sealed-e2e-$(date +%Y%m%d-%H%M%S)}"
+D="${1:-$ZBOND_REGTEST_DATA/escrow-sealed-e2e-$(date +%Y%m%d-%H%M%S)}"
 # RELEASE=1: optimized binaries (target/release). Every CLI step replays the forum chain and checks each block's
 # ML-DSA certificate; in a debug build that costs ~17 ms a block, so long runs (the (f) epochs) take hours.
 PROFILE_DIR=debug; [ "${RELEASE:-0}" = 1 ] && PROFILE_DIR=release
@@ -55,12 +55,12 @@ step() { echo; echo "== $*"; }
 PIDS=()
 cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; wait "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
-if [ ! -x "$BIN_DIR/zkf" ] || [ ! -x "$BIN_DIR/zkf-testnet" ] || [ "${BUILD:-0}" = 1 ]; then
+if [ ! -x "$BIN_DIR/zbond" ] || [ ! -x "$BIN_DIR/zbond-testnet" ] || [ "${BUILD:-0}" = 1 ]; then
   step "build (feature testnet)"
-  (cd "$FORUM" && cargo build -q $([ "$PROFILE_DIR" = release ] && echo --release) -p zkf-devnet -p zkf-testnet --features zkf-devnet/testnet)
+  (cd "$FORUM" && cargo build -q $([ "$PROFILE_DIR" = release ] && echo --release) -p zbond-devnet -p zbond-testnet --features zbond-devnet/testnet)
 fi
-ZT() { "$BIN_DIR/zkf-testnet" --network regtest --lightwalletd "$LWD" "$@"; }
-zkf() { "$BIN_DIR/zkf" --demo "$D/demo" --node "$NODE" "$@"; }
+ZT() { "$BIN_DIR/zbond-testnet" --network regtest --lightwalletd "$LWD" "$@"; }
+zbond() { "$BIN_DIR/zbond" --demo "$D/demo" --node "$NODE" "$@"; }
 tip() { rpc_result getblockcount; }
 # The forum chain's Zcash view (mock, --zc-mine-per-block 0) mirrors the regtest tip: z of the lottery beacon (§15.14)
 # is a regtest height, so both must count the same blocks.
@@ -88,7 +88,7 @@ mine_tx() {
   echo "$h"
 }
 bal() { ZT wallet balance --wallet "$D/wallets/$1.wallet.json" | sed -n 's/^balance \([0-9]*\) zat.*/\1/p'; }
-ua() { "$BIN_DIR/zkf-testnet" wallet address --wallet "$D/wallets/$1.wallet.json"; }
+ua() { "$BIN_DIR/zbond-testnet" wallet address --wallet "$D/wallets/$1.wallet.json"; }
 rnd32() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
 expect_fail() { # expect_fail LABEL PATTERN cmd...
   local label="$1" pat="$2"; shift 2
@@ -99,7 +99,7 @@ expect_fail() { # expect_fail LABEL PATTERN cmd...
 beacon_vote() { # beacon_vote VALIDATOR SETUP_HASH: vote once own Zcash tip ≥ z + zc_conf (mines regtest until then)
   local out
   for _ in $(seq 40); do
-    if out="$(zkf escrow beacon --validator "$1" --setup "$2" --lightwalletd "$LWD" --network regtest 2>&1)"; then
+    if out="$(zbond escrow beacon --validator "$1" --setup "$2" --lightwalletd "$LWD" --network regtest 2>&1)"; then
       echo "$out" | head -n 1; return 0
     fi
     echo "$out" | grep -q NOT_YET || { echo "$out" >&2; exit 1; }
@@ -108,24 +108,24 @@ beacon_vote() { # beacon_vote VALIDATOR SETUP_HASH: vote once own Zcash tip ≥ 
   echo "ERROR: beacon vote never possible" >&2; exit 1
 }
 draw() { # draw SETUP_HASH OUT: §15.14 beacon votes of t_seal = 2 validators, then the lottery at the next block
-  local z; z="$(zkf escrow status --setup "$1" | sed -n 's/^BEACON_Z=//p')"
+  local z; z="$(zbond escrow status --setup "$1" | sed -n 's/^BEACON_Z=//p')"
   [ -n "$z" ] || { echo "ERROR: no beacon height on the forum chain" >&2; exit 1; }
   echo "lottery beacon: hash of Zcash block $z (regtest tip $(tip))"
   # validator1 sees the dispute early (its journal keeps tip < z) and is told to wait
   expect_fail "beacon vote before Zcash block z exists" "NOT_YET" \
-    zkf escrow beacon --validator validator1 --setup "$1" --lightwalletd "$LWD" --network regtest
+    zbond escrow beacon --validator validator1 --setup "$1" --lightwalletd "$LWD" --network regtest
   beacon_vote validator0 "$1"
   # validator2 first sees the dispute only now, when block z exists: it abstains for good (А-38.1)
   expect_fail "beacon vote of a seat that first saw the dispute after block z" "STALE" \
-    zkf escrow beacon --validator validator2 --setup "$1" --lightwalletd "$LWD" --network regtest
-  zkf wait --blocks 2 >/dev/null
-  zkf escrow status --setup "$1" | grep -q '^ARBITER=' && { echo "ERROR: lottery before t_seal beacon votes" >&2; exit 1; }
+    zbond escrow beacon --validator validator2 --setup "$1" --lightwalletd "$LWD" --network regtest
+  zbond wait --blocks 2 >/dev/null
+  zbond escrow status --setup "$1" | grep -q '^ARBITER=' && { echo "ERROR: lottery before t_seal beacon votes" >&2; exit 1; }
   beacon_vote validator1 "$1"
-  zkf wait --blocks 2 >/dev/null
-  zkf escrow status --setup "$1" | tee "$2"
+  zbond wait --blocks 2 >/dev/null
+  zbond escrow status --setup "$1" | tee "$2"
 }
-epoch_now() { zkf escrow seat-keys --user alice --out /dev/null | sed -n 's/^EPOCH=//p'; }
-wait_epoch() { while [ "$(epoch_now)" -lt "$1" ]; do zkf wait --blocks 10 >/dev/null; done; }
+epoch_now() { zbond escrow seat-keys --user alice --out /dev/null | sed -n 's/^EPOCH=//p'; }
+wait_epoch() { while [ "$(epoch_now)" -lt "$1" ]; do zbond wait --blocks 10 >/dev/null; done; }
 declare -A TXIDS HEIGHTS BAL
 
 step "0. regtest (already running)"
@@ -135,20 +135,20 @@ step "1. forum devnet with the D-84 escrow config; leader node on $NODE"
 # Seat-key epochs: every CLI step replays the chain and spans several blocks, and (f) must post three SeatKey, then
 # three SealRotate within one epoch: 300 blocks (150 s) with RELEASE=1, 800 (400 s) with debug binaries.
 EPOCH_DEFAULT=800; [ "$PROFILE_DIR" = release ] && EPOCH_DEFAULT=300
-ZKF_DEMO_EPOCH_LEN="${ZKF_DEMO_EPOCH_LEN:-$EPOCH_DEFAULT}" zkf genesis --seed "zkf-sealed-e2e-$(date +%s)" --escrow-sealed | head -n 3
-"$BIN_DIR/zkf-node" --data "$D/node" --genesis "$D/demo/genesis.cbor" --keys "$D/demo" --port "$PORT" --block-ms 500 \
+ZBOND_DEMO_EPOCH_LEN="${ZBOND_DEMO_EPOCH_LEN:-$EPOCH_DEFAULT}" zbond genesis --seed "zbond-sealed-e2e-$(date +%s)" --escrow-sealed | head -n 3
+"$BIN_DIR/zbond-node" --data "$D/node" --genesis "$D/demo/genesis.cbor" --keys "$D/demo" --port "$PORT" --block-ms 500 \
   --zc-mine-per-block 0 --zc-start-tip "$(tip)" >"$D/node.log" 2>&1 &
 PIDS+=($!)
-for _ in $(seq 200); do zkf status >/dev/null 2>&1 && break; sleep 0.2; done
-BUYER_ID="$(zkf id register --user alice | sed -n 's/.*ID \([0-9a-f]*\) registered.*/\1/p')"
-SELLER_ID="$(zkf id register --user bob | sed -n 's/.*ID \([0-9a-f]*\) registered.*/\1/p')"
-zkf id register --user carol >/dev/null
+for _ in $(seq 200); do zbond status >/dev/null 2>&1 && break; sleep 0.2; done
+BUYER_ID="$(zbond id register --user alice | sed -n 's/.*ID \([0-9a-f]*\) registered.*/\1/p')"
+SELLER_ID="$(zbond id register --user bob | sed -n 's/.*ID \([0-9a-f]*\) registered.*/\1/p')"
+zbond id register --user carol >/dev/null
 echo "buyer alice $BUYER_ID"; echo "seller bob $SELLER_ID"
 
 step "2. Zcash wallets (buyer, seller); fund the buyer from the zingo wallet"
 mkdir -p "$D/wallets"
 for u in buyer seller; do ZT wallet new --out "$D/wallets/$u.wallet.json" | tail -n 1 | sed "s/^/$u: /"; done
-"$HERE/pay.sh" "$(ua buyer)" "$((2 * AMOUNT + 1000000))" "$(printf 'zkf sealed escrow buyer' | od -An -tx1 | tr -d ' \n')"
+"$HERE/pay.sh" "$(ua buyer)" "$((2 * AMOUNT + 1000000))" "$(printf 'zbond sealed escrow buyer' | od -An -tx1 | tr -d ' \n')"
 mine 1
 echo "buyer $(bal buyer) zat, seller $(bal seller) zat"
 
@@ -178,8 +178,8 @@ deal() { # deal NAME [COLLATERAL [nopay]]: DKG in two directories, seals, acks, 
   done
   install -m 600 "$S/seller.dkg-to-buyer.share.json" "$B/"; install -m 600 "$B/buyer.dkg-to-seller.share.json" "$S/"
   # D-93: each party seals to the seat keys in effect now, read from its own replay of the forum chain
-  zkf escrow seat-keys --user alice --out "$B/seat-keys.json" | head -n 1
-  zkf escrow seat-keys --user bob --out "$S/seat-keys.json" >/dev/null
+  zbond escrow seat-keys --user alice --out "$B/seat-keys.json" | head -n 1
+  zbond escrow seat-keys --user bob --out "$S/seat-keys.json" >/dev/null
   local ob os; ob="$(ZT escrow sealed-dkg finish --dir "$B" --role buyer --peer-share "$B/seller.dkg-to-buyer.share.json" --peer-reveal "$B/seller.dkg-reveal.json" --genesis "$G" --seat-keys "$B/seat-keys.json")"
   os="$(ZT escrow sealed-dkg finish --dir "$S" --role seller --peer-share "$S/buyer.dkg-to-seller.share.json" --peer-reveal "$S/buyer.dkg-reveal.json" --genesis "$G" --seat-keys "$S/seat-keys.json")"
   local hb hs; hb="$(echo "$ob" | sed -n 's/^SETUP_HASH=//p')"; hs="$(echo "$os" | sed -n 's/^SETUP_HASH=//p')"
@@ -192,17 +192,17 @@ deal() { # deal NAME [COLLATERAL [nopay]]: DKG in two directories, seals, acks, 
     python3 -c 'import json,sys; j=json.load(open(sys.argv[1])); j["seat_keys_digest"]="00"*32; json.dump(j,open(sys.argv[2],"w"))' \
       "$B/buyer.escrow-seal.json" "$D/forged.escrow-seal.json"
     expect_fail "seal to seat keys that are not the chain's (А-39.3)" "not the chain's keys" \
-      zkf escrow seal --user alice --seal "$D/forged.escrow-seal.json"
+      zbond escrow seal --user alice --seal "$D/forged.escrow-seal.json"
   fi
-  zkf escrow seal --user alice --seal "$B/buyer.escrow-seal.json"
-  expect_fail "deposit gate with one seal" "not on chain yet" zkf escrow check-opened --user alice --setup-dir "$B"
-  zkf escrow seal --user bob --seal "$S/seller.escrow-seal.json"
-  expect_fail "deposit gate before EscrowOpened" "not EscrowOpened" zkf escrow check-opened --user alice --setup-dir "$B"
-  for v in 0 1; do zkf escrow ack --validator "validator$v" --setup "$hb"; done
-  expect_fail "deposit gate at t_seal acks (no margin, А-31.2)" "the client waits for t_seal + 1" zkf escrow check-opened --user alice --setup-dir "$B"
-  zkf escrow ack --validator validator2 --setup "$hb"
-  zkf escrow check-opened --user alice --setup-dir "$B" | head -n 1
-  zkf escrow check-opened --user bob --setup-dir "$S" | head -n 1
+  zbond escrow seal --user alice --seal "$B/buyer.escrow-seal.json"
+  expect_fail "deposit gate with one seal" "not on chain yet" zbond escrow check-opened --user alice --setup-dir "$B"
+  zbond escrow seal --user bob --seal "$S/seller.escrow-seal.json"
+  expect_fail "deposit gate before EscrowOpened" "not EscrowOpened" zbond escrow check-opened --user alice --setup-dir "$B"
+  for v in 0 1; do zbond escrow ack --validator "validator$v" --setup "$hb"; done
+  expect_fail "deposit gate at t_seal acks (no margin, А-31.2)" "the client waits for t_seal + 1" zbond escrow check-opened --user alice --setup-dir "$B"
+  zbond escrow ack --validator validator2 --setup "$hb"
+  zbond escrow check-opened --user alice --setup-dir "$B" | head -n 1
+  zbond escrow check-opened --user bob --setup-dir "$S" | head -n 1
   local out t h
   if [ "$coll" -gt 0 ]; then
     step "$n: D-85 seller collateral $coll zat into the same escrow; the buyer pays only after it is in"
@@ -224,7 +224,7 @@ deal() { # deal NAME [COLLATERAL [nopay]]: DKG in two directories, seals, acks, 
   TXIDS["$n deposit"]="$t"; HEIGHTS["$n deposit"]="$h"
   ZT escrow status --setup "$B" | tail -n 1 | grep -q '^STATUS=FUNDED' || { echo "ERROR: escrow not funded" >&2; exit 1; }
   # the coordinator's directory: public setup + the signers' share files (in a real deal each signer runs on its own
-  # machine; zkf-testnet's execute is single-process: each signer still checks its own PCZT copy and own view)
+  # machine; zbond-testnet's execute is single-process: each signer still checks its own PCZT copy and own view)
   mkdir -p "$X"; cp "$B/escrow.setup.json" "$X/"
   install -m 600 "$B/buyer.share.json" "$X/"; install -m 600 "$S/seller.share.json" "$X/"
 }
@@ -244,11 +244,11 @@ outcome() { # outcome NAME OUTCOME RECIPIENT DELTA -- execute args...   (DELTA: 
   step "$n: EscrowDone (t_seal = 2 validator votes on the outcome txid)"
   if [ "$n" = a-happy ]; then # А-31.9: a seat votes only for a txid its own Zcash node has mined
     expect_fail "EscrowDone vote for a txid unknown to the own Zcash node" "does not know this txid" \
-      zkf escrow done --validator validator0 --setup "${SH[$n]}" --txid "$(printf '%064d' 7)" --lightwalletd "$LWD" --network regtest
+      zbond escrow done --validator validator0 --setup "${SH[$n]}" --txid "$(printf '%064d' 7)" --lightwalletd "$LWD" --network regtest
   fi
-  zkf escrow done --validator validator0 --setup "${SH[$n]}" --txid "$t" --lightwalletd "$LWD" --network regtest
-  zkf escrow done --validator validator1 --setup "${SH[$n]}" --txid "$t" --lightwalletd "$LWD" --network regtest
-  zkf escrow status --setup "${SH[$n]}" | tee "$D/$n/forum-status.txt"
+  zbond escrow done --validator validator0 --setup "${SH[$n]}" --txid "$t" --lightwalletd "$LWD" --network regtest
+  zbond escrow done --validator validator1 --setup "${SH[$n]}" --txid "$t" --lightwalletd "$LWD" --network regtest
+  zbond escrow status --setup "${SH[$n]}" | tee "$D/$n/forum-status.txt"
   grep -q '^PHASE=done' "$D/$n/forum-status.txt" || { echo "ERROR: escrow not done on the forum chain" >&2; exit 1; }
 }
 
@@ -256,36 +256,36 @@ outcome() { # outcome NAME OUTCOME RECIPIENT DELTA -- execute args...   (DELTA: 
 deal a-happy
 outcome a-happy release seller "$((AMOUNT - FEE))" -- --signers buyer,seller --confirm-receipt yes
 grep -q 'ShareRelease' "$D/a-happy/forum-status.txt" && { echo "ERROR: a release happened on the happy path" >&2; exit 1; }
-expect_fail "ShareRelease after EscrowDone (STF)" "E_ESC_DONE" zkf escrow release --validator validator2 --setup "${SH[a-happy]}" --unchecked
+expect_fail "ShareRelease after EscrowDone (STF)" "E_ESC_DONE" zbond escrow release --validator validator2 --setup "${SH[a-happy]}" --unchecked
 echo "a-happy: no DisputeOpen, no ArbiterAssigned, no ShareRelease: seat 3 stayed sealed"
 
 # (b) dispute -> lottery arbiter -> release -> arbiter + buyer refund, with (c) live negatives first
 deal b-dispute
 X="$D/b-dispute/exec"; H="${SH[b-dispute]}"
 step "b-dispute: (c) live negatives before DisputeOpen"
-expect_fail "validator's own check: release before dispute" "no ArbiterAssigned" zkf escrow release --validator validator0 --setup "$H"
-expect_fail "ShareRelease before DisputeOpen (STF)" "E_ESC_NO_ARBITER" zkf escrow release --validator validator0 --setup "$H" --unchecked
-expect_fail "arbiter collect before assignment" "no ArbiterAssigned" zkf escrow collect --arbiter arbiter0 --setup-dir "$X"
+expect_fail "validator's own check: release before dispute" "no ArbiterAssigned" zbond escrow release --validator validator0 --setup "$H"
+expect_fail "ShareRelease before DisputeOpen (STF)" "E_ESC_NO_ARBITER" zbond escrow release --validator validator0 --setup "$H" --unchecked
+expect_fail "arbiter collect before assignment" "no ArbiterAssigned" zbond escrow collect --arbiter arbiter0 --setup-dir "$X"
 expect_fail "seller + arbiter before the dispute (no arbiter share exists)" "arbiter.share.json" \
   ZT escrow execute --setup "$X" --outcome release --signers arbiter,seller
-expect_fail "non-party DisputeOpen (STF)" "E_ESC_NOT_PARTY" zkf escrow dispute --user carol --setup "$H"
+expect_fail "non-party DisputeOpen (STF)" "E_ESC_NOT_PARTY" zbond escrow dispute --user carol --setup "$H"
 step "b-dispute: DisputeOpen by the buyer; the arbiter is drawn from the hash of a future Zcash block (D-94)"
-zkf escrow dispute --user alice --setup "$H"
+zbond escrow dispute --user alice --setup "$H"
 draw "$H" "$D/b-dispute/assigned.txt"
 ARB="$(sed -n 's/^ARBITER=//p' "$D/b-dispute/assigned.txt")"
 [ -n "$ARB" ] || { echo "ERROR: no arbiter assigned" >&2; exit 1; }
 OTHER=arbiter0; [ "$ARB" = arbiter0 ] && OTHER=arbiter1
 step "b-dispute: validators release their pieces of f_i(3) to $ARB"
-zkf escrow release --validator validator0 --setup "$H"
-expect_fail "arbiter cannot sign: one release is below t_seal" "cannot reconstruct" zkf escrow collect --arbiter "$ARB" --setup-dir "$X"
+zbond escrow release --validator validator0 --setup "$H"
+expect_fail "arbiter cannot sign: one release is below t_seal" "cannot reconstruct" zbond escrow collect --arbiter "$ARB" --setup-dir "$X"
 expect_fail "arbiter + buyer before the arbiter has its share" "arbiter.share.json" \
   ZT escrow execute --setup "$X" --outcome refund --signers arbiter,buyer
-zkf escrow release --validator validator1 --setup "$H"
-expect_fail "a non-assigned arbiter collects" "assigned arbiter is" zkf escrow collect --arbiter "$OTHER" --setup-dir "$X"
-zkf escrow collect --arbiter "$ARB" --setup-dir "$X"
+zbond escrow release --validator validator1 --setup "$H"
+expect_fail "a non-assigned arbiter collects" "assigned arbiter is" zbond escrow collect --arbiter "$OTHER" --setup-dir "$X"
+zbond escrow collect --arbiter "$ARB" --setup-dir "$X"
 ZT escrow check --setup "$X" --role arbiter | head -n 1
-zkf escrow rule --arbiter "$ARB" --setup-dir "$X" --outcome refund --out "$X/ruling.json"
-zkf escrow rule --arbiter "$OTHER" --setup-dir "$X" --outcome refund --out "$X/ruling-other.json"
+zbond escrow rule --arbiter "$ARB" --setup-dir "$X" --outcome refund --out "$X/ruling.json"
+zbond escrow rule --arbiter "$OTHER" --setup-dir "$X" --outcome refund --out "$X/ruling-other.json"
 expect_fail "ruling signed by a non-assigned arbiter" "not by the arbiter assigned" \
   ZT escrow execute --setup "$X" --outcome refund --signers arbiter,buyer --sealed-ruling "$X/ruling-other.json" --assigned "$X/arbiter.assigned.json"
 expect_fail "arbiter asked for release under a refund ruling" "names refund" \
@@ -297,15 +297,15 @@ deal d-collateral "$COLLATERAL"
 X="$D/d-collateral/exec"; H="${SH[d-collateral]}"
 ZT escrow status --setup "$X" | tail -n 3
 step "d-collateral: DisputeOpen by the buyer (goods defective); lottery arbiter; releases; collect"
-zkf escrow dispute --user alice --setup "$H"
+zbond escrow dispute --user alice --setup "$H"
 draw "$H" "$D/d-collateral/assigned.txt"
 ARB_D="$(sed -n 's/^ARBITER=//p' "$D/d-collateral/assigned.txt")"
 [ -n "$ARB_D" ] || { echo "ERROR: no arbiter assigned" >&2; exit 1; }
-zkf escrow release --validator validator0 --setup "$H"
-zkf escrow release --validator validator2 --setup "$H"
-zkf escrow collect --arbiter "$ARB_D" --setup-dir "$X"
+zbond escrow release --validator validator0 --setup "$H"
+zbond escrow release --validator validator2 --setup "$H"
+zbond escrow collect --arbiter "$ARB_D" --setup-dir "$X"
 C="compensate:$DAMAGE"
-zkf escrow rule --arbiter "$ARB_D" --setup-dir "$X" --outcome "$C" --out "$X/ruling.json"
+zbond escrow rule --arbiter "$ARB_D" --setup-dir "$X" --outcome "$C" --out "$X/ruling.json"
 expect_fail "seller co-signs a compensation out of its own collateral" "only under an arbiter ruling" \
   ZT escrow execute --setup "$X" --outcome "$C" --signers seller,buyer --agree-refund yes
 expect_fail "arbiter asked for a larger damage than it ruled" "names $C" \
@@ -323,17 +323,17 @@ BAL["d-collateral seller"]="$SELLER_BEFORE -> $SELLER_AFTER"
 deal e-unpaid "$COLLATERAL" nopay
 X="$D/e-unpaid/exec"; H="${SH[e-unpaid]}"
 step "e-unpaid: DisputeOpen by the buyer without having paid; lottery arbiter; releases; collect"
-zkf escrow dispute --user alice --setup "$H"
+zbond escrow dispute --user alice --setup "$H"
 draw "$H" "$D/e-unpaid/assigned.txt"
 ARB_E="$(sed -n 's/^ARBITER=//p' "$D/e-unpaid/assigned.txt")"
 [ -n "$ARB_E" ] || { echo "ERROR: no arbiter assigned" >&2; exit 1; }
-zkf escrow release --validator validator1 --setup "$H"
-zkf escrow release --validator validator2 --setup "$H"
-zkf escrow collect --arbiter "$ARB_E" --setup-dir "$X"
-zkf escrow rule --arbiter "$ARB_E" --setup-dir "$X" --outcome "compensate:$DAMAGE" --out "$X/ruling-comp.json"
+zbond escrow release --validator validator1 --setup "$H"
+zbond escrow release --validator validator2 --setup "$H"
+zbond escrow collect --arbiter "$ARB_E" --setup-dir "$X"
+zbond escrow rule --arbiter "$ARB_E" --setup-dir "$X" --outcome "compensate:$DAMAGE" --out "$X/ruling-comp.json"
 expect_fail "compensation to a buyer that never paid (coordinator)" "less than the price" \
   ZT escrow execute --setup "$X" --outcome "compensate:$DAMAGE" --signers arbiter,buyer --sealed-ruling "$X/ruling-comp.json" --assigned "$X/arbiter.assigned.json"
-zkf escrow rule --arbiter "$ARB_E" --setup-dir "$X" --outcome refund --out "$X/ruling.json"
+zbond escrow rule --arbiter "$ARB_E" --setup-dir "$X" --outcome refund --out "$X/ruling.json"
 BUYER_BEFORE="$(bal buyer)"
 outcome e-unpaid refund seller "$((COLLATERAL - FEE))" -- --signers arbiter,seller --agree-refund yes --sealed-ruling "$X/ruling.json" --assigned "$X/arbiter.assigned.json"
 [ "$(bal buyer)" -eq "$BUYER_BEFORE" ] || { echo "ERROR: the unpaid buyer received money" >&2; exit 1; }
@@ -342,46 +342,46 @@ echo "e-unpaid: buyer unchanged ($BUYER_BEFORE zat): the collateral went back to
 # (f) D-93: seat-key epochs; the pieces of an open deal are re-sealed and the old keys destroyed (forward secrecy)
 step "f-rotate: the validators publish KEM keys for the next epoch (fresh random keys, kept 0600)"
 E1="$(( $(epoch_now) + 1 ))"; wait_epoch "$E1" # start at an epoch boundary: all three keys target epoch E1+1
-for v in 0 1 2; do zkf escrow seat-key --validator "validator$v" | head -n 1; done
+for v in 0 1 2; do zbond escrow seat-key --validator "validator$v" | head -n 1; done
 wait_epoch "$((E1 + 1))"
-echo "forum epoch $((E1 + 1)) (height $(zkf status | sed -n 's/^height \([0-9]*\).*/\1/p' | head -n 1))"
+echo "forum epoch $((E1 + 1)) (height $(zbond status | sed -n 's/^height \([0-9]*\).*/\1/p' | head -n 1))"
 deal f-rotate
 X="$D/f-rotate/exec"; H="${SH[f-rotate]}"
 step "f-rotate: next epoch's keys; then every validator re-seals its pieces of the open deal and destroys the old key"
 E2="$(( $(epoch_now) + 1 ))"
 expect_fail "destroy keys up to a future epoch (А-39.9)" "past the current epoch" \
-  zkf escrow forget --validator validator0 --before "$((E2 + 1))"
+  zbond escrow forget --validator validator0 --before "$((E2 + 1))"
 wait_epoch "$E2"
-for v in 0 1 2; do zkf escrow seat-key --validator "validator$v" | head -n 1; done
+for v in 0 1 2; do zbond escrow seat-key --validator "validator$v" | head -n 1; done
 wait_epoch "$((E2 + 1))"
 expect_fail "destroy the key still in effect for the last epoch (А-39.9)" "cannot be destroyed yet" \
-  zkf escrow forget --validator validator0 --before "$((E2 + 1))"
+  zbond escrow forget --validator validator0 --before "$((E2 + 1))"
 wait_epoch "$((E2 + 2))"
 expect_fail "destroy the old key while an open deal still needs it" "rotate first" \
-  zkf escrow forget --validator validator0 --before "$((E2 + 1))"
+  zbond escrow forget --validator validator0 --before "$((E2 + 1))"
 for v in 0 1 2; do
-  zkf escrow rotate --validator "validator$v" | grep -E 'SealRotate|ROTATED'
-  zkf escrow forget --validator "validator$v" --before "$((E2 + 1))" | head -n 1
+  zbond escrow rotate --validator "validator$v" | grep -E 'SealRotate|ROTATED'
+  zbond escrow forget --validator "validator$v" --before "$((E2 + 1))" | head -n 1
 done
-zkf escrow status --setup "$H" | grep '^ROTATIONS='
+zbond escrow status --setup "$H" | grep '^ROTATIONS='
 expect_fail "the on-chain seals after the old keys are destroyed" "no own key opens" \
-  zkf escrow open-check --validator validator1 --setup "$H" --from-seals
-zkf escrow open-check --validator validator1 --setup "$H" | head -n 1
+  zbond escrow open-check --validator validator1 --setup "$H" --from-seals
+zbond escrow open-check --validator validator1 --setup "$H" | head -n 1
 step "f-rotate: DisputeOpen by the seller; beacon; releases from the re-sealed pieces; arbiter rules REFUND"
-zkf escrow dispute --user bob --setup "$H"
+zbond escrow dispute --user bob --setup "$H"
 draw "$H" "$D/f-rotate/assigned.txt"
 ARB_F="$(sed -n 's/^ARBITER=//p' "$D/f-rotate/assigned.txt")"
 [ -n "$ARB_F" ] || { echo "ERROR: no arbiter assigned" >&2; exit 1; }
-zkf escrow release --validator validator1 --setup "$H"
-zkf escrow release --validator validator2 --setup "$H"
-zkf escrow collect --arbiter "$ARB_F" --setup-dir "$X"
-zkf escrow rule --arbiter "$ARB_F" --setup-dir "$X" --outcome refund --out "$X/ruling.json"
+zbond escrow release --validator validator1 --setup "$H"
+zbond escrow release --validator validator2 --setup "$H"
+zbond escrow collect --arbiter "$ARB_F" --setup-dir "$X"
+zbond escrow rule --arbiter "$ARB_F" --setup-dir "$X" --outcome refund --out "$X/ruling.json"
 outcome f-rotate refund buyer "$((AMOUNT - FEE))" -- --signers arbiter,buyer --sealed-ruling "$X/ruling.json" --assigned "$X/arbiter.assigned.json"
 
-step "zkf-verify: recompute the forum chain; escrow lifecycle"
-"$BIN_DIR/zkf-verify" --node "$NODE" | tee "$D/verify.txt" | grep -E "escrow|recompute|\[FAIL\]" || true
+step "zbond-verify: recompute the forum chain; escrow lifecycle"
+"$BIN_DIR/zbond-verify" --node "$NODE" | tee "$D/verify.txt" | grep -E "escrow|recompute|\[FAIL\]" || true
 grep -q "escrow lifecycle" "$D/verify.txt" || { echo "ERROR: no escrow lifecycle in the report" >&2; exit 1; }
-grep -q "\[FAIL\]" "$D/verify.txt" && { echo "ERROR: zkf-verify reports a failure" >&2; exit 1; }
+grep -q "\[FAIL\]" "$D/verify.txt" && { echo "ERROR: zbond-verify reports a failure" >&2; exit 1; }
 
 step "summary"
 for k in "a-happy deposit" "a-happy release" "b-dispute deposit" "b-dispute refund" "d-collateral collateral" "d-collateral deposit" "d-collateral compensate:$DAMAGE" "e-unpaid collateral" "e-unpaid refund" "f-rotate deposit" "f-rotate refund"; do
@@ -389,6 +389,6 @@ for k in "a-happy deposit" "a-happy release" "b-dispute deposit" "b-dispute refu
 done
 for k in "a-happy seller" "b-dispute buyer" "d-collateral buyer" "d-collateral seller" "e-unpaid seller" "f-rotate buyer"; do printf '%-22s %s zat\n' "$k" "${BAL[$k]}"; done
 echo "assigned arbiter (b): $ARB; (d): $ARB_D; (e): $ARB_E; (f): $ARB_F"
-echo "final: buyer $(bal buyer) zat, seller $(bal seller) zat; Zcash tip $(tip); forum height $(zkf status | sed -n 's/^height \([0-9]*\).*/\1/p' | head -n 1)"
+echo "final: buyer $(bal buyer) zat, seller $(bal seller) zat; Zcash tip $(tip); forum height $(zbond status | sed -n 's/^height \([0-9]*\).*/\1/p' | head -n 1)"
 echo
 echo "SEALED ESCROW E2E OK"

@@ -1,4 +1,4 @@
-# Локальная сеть Zcash (Regtest) для демо казны ZKF
+# Локальная сеть Zcash (Regtest) для демо казны ZBOND
 
 ## Что это
 
@@ -31,7 +31,7 @@
 
 ```sh
 ./build.sh /path/to/prefix          # zebrad ~10 мин, zingo-cli ~4 мин, lightwalletd ~40 с (4 CPU)
-export ZKF_REGTEST_BIN=/path/to/prefix/bin
+export ZBOND_REGTEST_BIN=/path/to/prefix/bin
 ```
 
 Во время сборки нужно около 4 ГБ (`target-*`, кэш Go). После сборки рабочий каталог можно удалить,
@@ -40,7 +40,7 @@ export ZKF_REGTEST_BIN=/path/to/prefix/bin
 ### Запуск, добыча, оплата, остановка
 
 ```sh
-export ZKF_REGTEST_BIN=...            # каталог с zebrad, lightwalletd, zingo-cli
+export ZBOND_REGTEST_BIN=...            # каталог с zebrad, lightwalletd, zingo-cli
 ./up.sh /path/to/data [110]           # запуск; добывает блоки до высоты 110; печатает ENDPOINTS
 ./mine.sh 10                          # 10 блоков, coinbase -> miner_address (UA кошелька), memo из конфига
 ./mine.sh 5 tmBsTi2x...               # generatetoaddress на любой адрес
@@ -79,31 +79,31 @@ UA этого кошелька содержит только Orchard-получ�
 
 Флаги `lightwalletd`:
 `--no-tls-very-insecure --grpc-bind-addr 127.0.0.1:9067 --http-bind-addr 127.0.0.1:9068
---rpchost 127.0.0.1 --rpcport 18232 --rpcuser zkf --rpcpassword zkf --data-dir $D/lwd --log-file $D/logs/lightwalletd.log`.
+--rpchost 127.0.0.1 --rpcport 18232 --rpcuser zbond --rpcpassword zbond --data-dir $D/lwd --log-file $D/logs/lightwalletd.log`.
 
 ### Сквозной прогон: голосование → настоящая выплата казны
 
 ```sh
-export ZKF_REGTEST_BIN=... ZKF_REGTEST_DATA=...
+export ZBOND_REGTEST_BIN=... ZBOND_REGTEST_DATA=...
 ./e2e.sh /path/to/fresh-dir
 ```
 
 Шаги: ключ казны FROST 2 из 3 → пополнение казны, кошельков участников и кошелька якорей (`pay.sh`) → genesis devnet
 с UFVK казны и UFVK кошелька якорей →
 ID и ники → предложение (залог из кошелька alice, двоичный memo `FeePay`) → зашифрованные голоса → подсчёт →
-`ValidatorConfirm` 2 из 3 → `zkf execute`: PCZT, Halo2, `policy_check` каждого места, FROST 2 из 3, рассылка → блок →
+`ValidatorConfirm` 2 из 3 → `zbond execute`: PCZT, Halo2, `policy_check` каждого места, FROST 2 из 3, рассылка → блок →
 `SpendExecuted` → `getrawtransaction … 1` → баланс получателя по его IVK → ожидание, пока добыты якоря до блока
-`SpendExecuted` и ещё `zc_conf` блоков → `zkf-verify` (VERIFIED, по строке OK на каждый якорь, без WARN `anchors`).
-Якоря (`50-governance.md` §10 п. 4): лидер (`zkf-node --anchor-wallet`) шлёт из кошелька якорей выход 0 zat самому себе с memo
+`SpendExecuted` и ещё `zc_conf` блоков → `zbond-verify` (VERIFIED, по строке OK на каждый якорь, без WARN `anchors`).
+Якоря (`50-governance.md` §10 п. 4): лидер (`zbond-node --anchor-wallet`) шлёт из кошелька якорей выход 0 zat самому себе с memo
 `H("ZKF_Anchor_v1", …)` каждые `ANCHOR_EVERY` (30) блоков devnet и на каждом блоке с событием §9 (итог подсчёта, одобрение,
-`SpendExecuted`); `zkf-verify` находит их своим сканом UFVK кошелька якорей из genesis. Пока работает devnet,
+`SpendExecuted`); `zbond-verify` находит их своим сканом UFVK кошелька якорей из genesis. Пока работает devnet,
 скрипт добывает блок каждые `MINE_EVERY` секунд через `mine.sh` (не `generate`). Каталог должен быть новым.
 Не запускать `cargo` в этом же `forum/target` во время прогона: пересборка без фичи `testnet` подменит бинарники.
 
 ### Эскроу сделки: три сценария
 
 ```sh
-export ZKF_REGTEST_BIN=... ZKF_REGTEST_DATA=...     # regtest уже запущен (up.sh); скрипт его не трогает
+export ZBOND_REGTEST_BIN=... ZBOND_REGTEST_DATA=...     # regtest уже запущен (up.sh); скрипт его не трогает
 ./escrow-e2e.sh /path/to/fresh-dir
 ```
 
@@ -121,15 +121,15 @@ export ZKF_REGTEST_BIN=... ZKF_REGTEST_DATA=...     # regtest уже запущ�
 ### Эскроу с запечатанным местом арбитра (D-84)
 
 ```sh
-export ZKF_REGTEST_BIN=... ZKF_REGTEST_DATA=...     # regtest уже запущен; BIN_DIR — бинарники с фичей testnet
+export ZBOND_REGTEST_BIN=... ZBOND_REGTEST_DATA=...     # regtest уже запущен; BIN_DIR — бинарники с фичей testnet
 RELEASE=1 ./escrow-sealed-e2e.sh /path/to/fresh-dir
 ```
 
 `RELEASE=1` — оптимизированные бинарники (`target/release`). Каждый шаг CLI заново воспроизводит цепочку форума и проверяет
 ML-DSA-сертификат каждого блока; в debug-сборке это ~17 мс на блок, и сделка (f) с ожиданием эпох идёт часы.
 
-Поднимает devnet форума (`zkf genesis --escrow-sealed`, лидер `zkf-node` на `PORT`, по умолчанию 7681; казна — мок, эскроу
-её не касается). Для каждой сделки: DKG двух дилеров (`zkf-testnet escrow sealed-dkg start|reveal|share|finish`) в двух
+Поднимает devnet форума (`zbond genesis --escrow-sealed`, лидер `zbond-node` на `PORT`, по умолчанию 7681; казна — мок, эскроу
+её не касается). Для каждой сделки: DKG двух дилеров (`zbond-testnet escrow sealed-dkg start|reveal|share|finish`) в двух
 РАЗНЫХ каталогах с обменом только файлами commit/reveal и долей для партнёра, повтор при нечётном ỹ; обе стороны получают
 один `setup_hash`; `EscrowSeal` обеих сторон → `SealAck` трёх валидаторов (каждый открывает свои кусочки и сверяет с
 коммитментами по своему воспроизведению) → `check-opened` (шлюз депозита) → депозит. Затем:
@@ -145,13 +145,13 @@ ML-DSA-сертификат каждого блока; в debug-сборке э�
 открытая сделка на старом ключе → ключи следующей эпохи → `rotate` (перепечатывание) и `forget` у каждого →
 `open-check --from-seals` отказывает (старые ключи уничтожены), перепечатанные кусочки открываются → спор продавца →
 маяк → выдача из перепечатанных кусочков → `refund`;
-`zkf-verify` пересчитывает цепочку и жизненный цикл эскроу. В конце — `SEALED ESCROW E2E OK`.
+`zbond-verify` пересчитывает цепочку и жизненный цикл эскроу. В конце — `SEALED ESCROW E2E OK`.
 
 **Демо одной командой (для показа):** `./demo-escrow.sh /path/to/fresh-dir`. Поднимает regtest через `up.sh`, только если он не
 отвечает, всегда собирает бинарники с фичей `testnet` (инкрементально), запускает `escrow-sealed-e2e.sh` (сделки a, b, d, e, f) на release-сборке
 и печатает итог простыми словами: кто сколько получил, номера блоков и txid, список отказанных попыток, число проверок
-`zkf-verify`. Полный вывод — в `run.log`, итог — в `summary.txt`. С `VIDEO=1` (и `VIDEO_LANG=en|ru`) из того же `run.log`
-рендерится запасное видео (`crates/zkfd/video/record-sealed.js`, см. README там).
+`zbond-verify`. Полный вывод — в `run.log`, итог — в `summary.txt`. С `VIDEO=1` (и `VIDEO_LANG=en|ru`) из того же `run.log`
+рендерится запасное видео (`crates/zbondd/video/record-sealed.js`, см. README там).
 
 ## Что проверено (2026-12-13)
 
@@ -165,7 +165,7 @@ ML-DSA-сертификат каждого блока; в debug-сборке э�
     но про memo см. ниже.
 - `lightwalletd` идёт за добычей: `blockHeight` в `GetLightdInfo` равен tip. `consensusBranchId` = `77190ad9`.
 - Кошелёк делает следующее:
-  - видит shielded coinbase в Ironwood (`memos: ["zkf-regtest coinbase"]`) и тратит созревший;
+  - видит shielded coinbase в Ironwood (`memos: ["zbond-regtest coinbase"]`) и тратит созревший;
   - получает transparent coinbase и переводит его в Ironwood через `quickshield` (tx v6, 12 входов → 2 действия Ironwood);
   - **отправляет shielded-платёж Ironwood с memo на произвольный UA.** Платёж — tx v6, без transparent-частей,
     2 действия Ironwood, комиссия 10 000 зат. Второй кошелёк получил его как `pools_received: ["Ironwood"]`

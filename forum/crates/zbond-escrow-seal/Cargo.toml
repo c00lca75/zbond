@@ -1,0 +1,21 @@
+[package]
+name = "zbond-escrow-seal"
+version = "0.1.0"
+edition = "2021"
+description = "D-84 sealed arbiter seat: two-dealer DKG (Feldman + Schnorr PoK, commit-before-reveal), Feldman VSS of seat 3 to the validator committee, PQ-KEM sealing, release to the arbiter, reconstruction"
+license = "MIT"
+
+[dependencies]
+zbond-gov-core = { path = "../zbond-gov-core" }
+zbond-deal-chat = { path = "../zbond-deal-chat" }
+# Same Pallas stack as reddsa 0.5.2 (FROST RedPallas of the escrow) and zbond-gov-core: one curve implementation.
+pasta_curves = "0.5"
+ff = "0.13"
+group = "0.13"
+blake2b_simd = "1"
+rand_core = { version = "0.6", features = ["getrandom"] }
+zeroize = "1"
+
+[dev-dependencies]
+serde_json = "1"
+hex = "0.4"

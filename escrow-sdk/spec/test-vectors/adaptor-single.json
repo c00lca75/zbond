@@ -2,11 +2,11 @@
   "file": "adaptor-single.json",
   "format_version": 1,
   "status": "EP-1 prototype P-1 test vectors. NOT for real money. Unaudited.",
-  "description": "Single-signer Schnorr adaptor signature for RedPallas SpendAuthSig with key re-randomization (zkf-escrow-adaptor::adaptor). rsk = ask + α, rk = ak + [α]G; r = H*_{\"ZKF_EP1_AdaNonce\"}(randomness ‖ enc(rk) ‖ enc(T) ‖ msg); R = [r]G; R' = R + T; c = H*(enc(R') ‖ enc(rk) ‖ msg); ŝ = r + c·rsk; presig = enc(R') ‖ ŝ; sig = enc(R') ‖ (ŝ + t); extract = S − ŝ.",
+  "description": "Single-signer Schnorr adaptor signature for RedPallas SpendAuthSig with key re-randomization (zbond-escrow-adaptor::adaptor). rsk = ask + α, rk = ak + [α]G; r = H*_{\"ZKF_EP1_AdaNonce\"}(randomness ‖ enc(rk) ‖ enc(T) ‖ msg); R = [r]G; R' = R + T; c = H*(enc(R') ‖ enc(rk) ‖ msg); ŝ = r + c·rsk; presig = enc(R') ‖ ŝ; sig = enc(R') ‖ (ŝ + t); extract = S − ŝ.",
   "seed": "5a4b462d4550312d54562f61646170746f722d73696e676c6500000000000000",
-  "seed_ascii": "ZKF-EP1-TV/adaptor-single",
+  "seed_ascii": "ZBOND-EP1-TV/adaptor-single",
   "rng": "rand_chacha 0.3 ChaCha20Rng::from_seed(seed); bytes consumed by crate functions are recorded as `randomness`",
-  "generator": "escrow-sdk/crates/zkf-escrow-vectors (cargo run -p zkf-escrow-vectors --bin gen-vectors)",
+  "generator": "escrow-sdk/crates/zbond-escrow-vectors (cargo run -p zbond-escrow-vectors --bin gen-vectors)",
   "vectors": [
     {
       "id": 0,

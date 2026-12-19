@@ -5,7 +5,7 @@
              .set_nu6_2(Some(1))
              .set_nu6_3(Some(1))
 -            .set_nu7(None)
-+            // zkf-regtest patch: NU7 activation height for regtest from env, so the
++            // zbond-regtest patch: NU7 activation height for regtest from env, so the
 +            // wallet's consensus branch matches a zebrad regtest that activates NU7.
 +            .set_nu7(
 +                std::env::var("ZINGO_REGTEST_NU7")

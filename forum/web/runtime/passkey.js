@@ -1,4 +1,4 @@
-// Passkey (WebAuthn) of the web version: page side (А-36.4, А-36.16). The zkfd Worker refuses an approval (`y <id>`),
+// Passkey (WebAuthn) of the web version: page side (А-36.4, А-36.16). The ZBOND engine refuses an approval (`y <id>`),
 // the seed backup and a new pairing link without an assertion of the account's passkey made with user verification
 // for a challenge the Worker issued for exactly that action. A script on the same origin can ask for a challenge but
 // cannot produce the assertion: the authenticator asks the person (biometrics / PIN) every time.
@@ -18,8 +18,8 @@ export async function create() {
   const rpId = location.hostname;
   const cred = await navigator.credentials.create({
     publicKey: {
-      rp: { name: 'ZKF web (zkfd)', id: rpId },
-      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'zkfd@' + rpId, displayName: 'zkfd in this browser' },
+      rp: { name: 'ZBOND', id: rpId },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'zbond@' + rpId, displayName: 'ZBOND in this browser' },
       challenge: crypto.getRandomValues(new Uint8Array(32)),
       pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
       authenticatorSelection: { userVerification: 'required', residentKey: 'preferred' },

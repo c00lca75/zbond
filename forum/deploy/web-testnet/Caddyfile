@@ -1,4 +1,4 @@
-# HTTPS in front of zkf-webgate. The gateway sets the CSP of the pages itself (Trusted Types, wasm-unsafe-eval only).
+# HTTPS in front of zbond-webgate. The gateway sets the CSP of the pages itself (Trusted Types, wasm-unsafe-eval only).
 @DOMAIN@ {
 	encode zstd gzip
 	request_body {

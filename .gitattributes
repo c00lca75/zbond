@@ -1,9 +1,9 @@
 # Byte-exact files: never convert line endings (Windows checkouts with core.autocrlf=true would otherwise break them).
-# - zkfd UI bundle: embedded with include_bytes! and checked against ui/ui.lock at start; release hash = BLAKE3(ui.lock).
-# - zkfd UI source: the bundle must rebuild bit-for-bit from it on every OS.
+# - zbondd UI bundle: embedded with include_bytes! and checked against ui/ui.lock at start; release hash = BLAKE3(ui.lock).
+# - zbondd UI source: the bundle must rebuild bit-for-bit from it on every OS.
 # - test vectors: compared byte for byte with the implementation (e.g. dc-typed.json).
-forum/crates/zkfd/ui/** -text
-forum/crates/zkfd/ui-src/** -text
+forum/crates/zbondd/ui/** -text
+forum/crates/zbondd/ui-src/** -text
 docs/spec/test-vectors/** -text
 
 # Shell scripts run under bash on every OS (Git Bash / WSL on Windows): LF only.

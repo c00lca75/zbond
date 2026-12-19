@@ -2,11 +2,11 @@
   "file": "grid.json",
   "format_version": 1,
   "status": "EP-1 prototype P-1 test vectors. NOT for real money. Unaudited.",
-  "description": "Deal parameters, locks and CET payouts for every outcome (zkf-escrow-grid; formulas FB §2.2–2.3, outcome_idx DS §14.9; ambiguities resolved as in crates/zkf-escrow-grid/NOTES.md). Integers only. The grid uses no randomness; the seed is recorded for uniformity.",
+  "description": "Deal parameters, locks and CET payouts for every outcome (zbond-escrow-grid; formulas FB §2.2–2.3, outcome_idx DS §14.9; ambiguities resolved as in crates/zbond-escrow-grid/NOTES.md). Integers only. The grid uses no randomness; the seed is recorded for uniformity.",
   "seed": "5a4b462d4550312d54562f677269640000000000000000000000000000000000",
-  "seed_ascii": "ZKF-EP1-TV/grid",
+  "seed_ascii": "ZBOND-EP1-TV/grid",
   "rng": "rand_chacha 0.3 ChaCha20Rng::from_seed(seed); bytes consumed by crate functions are recorded as `randomness`",
-  "generator": "escrow-sdk/crates/zkf-escrow-vectors (cargo run -p zkf-escrow-vectors --bin gen-vectors)",
+  "generator": "escrow-sdk/crates/zbond-escrow-vectors (cargo run -p zbond-escrow-vectors --bin gen-vectors)",
   "sets": [
     {
       "name": "V = 0.01 ZEC, C = V, max_level = 0",

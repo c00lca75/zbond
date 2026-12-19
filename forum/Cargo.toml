@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/zkf-gov-core", "crates/zkf-gov-zcash", "crates/zkf-deal-chat", "crates/zkf-chat", "crates/zkf-devnet", "crates/zkfd", "crates/zkf-testnet", "crates/zkf-escrow-seal", "crates/zkf-host", "crates/zkf-webgate", "crates/zkf-zkrep"]
+members = ["crates/zbond-gov-core", "crates/zbond-gov-zcash", "crates/zbond-deal-chat", "crates/zbond-chat", "crates/zbond-devnet", "crates/zbondd", "crates/zbond-testnet", "crates/zbond-escrow-seal", "crates/zbond-host", "crates/zbond-webgate", "crates/zbond-zkrep"]
 # SPIKE (NU8): vendored escrow crate (path dependency), not ours to lint/test as a member.
-exclude = ["vendor/zkf-zcash-tx"]
+exclude = ["vendor/zbond-zcash-tx"]
 
 # Crypto (ML-DSA, Pallas, BLAKE2/3) is unusably slow unoptimized: independent replay by every signer
 # (А-17.7) must fit in the confirmation window even in debug builds. Our own crates stay debuggable.

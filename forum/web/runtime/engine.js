@@ -1,10 +1,10 @@
-// zkfd in the browser (D-88, docs/architecture/55-web-only-client.md §2): this Worker runs zkfd-web.wasm — the zkfd
+// ZBOND in the browser (D-88, docs/architecture/55-web-only-client.md §2): this Worker runs ZBOND-web.wasm — the ZBOND
 // daemon itself — and is the only place keys exist. A SharedWorker, so the app tab(s) and the trusted window talk to
-// one daemon (as natively: one zkfd process, a browser tab, the console); a dedicated Worker where SharedWorker is
+// one daemon (as natively: one ZBOND process, a browser tab, the console); a dedicated Worker where SharedWorker is
 // missing (then the trusted window is a panel of the same page).
 //
 // Ports: app  → {t:'http', id, req} ⇒ {t:'http', id, resp}      (the UI's api(): same routes, same JSON, same token)
-//        trusted → {t:'create'|'unlock'|'console'|'seed'|'state'} ⇒ {t:'log', line} stream (the zkfd console) + answers
+//        trusted → {t:'create'|'unlock'|'console'|'seed'|'state'} ⇒ {t:'log', line} stream (the ZBOND console) + answers
 // The home (/home) is kept only encrypted at rest: AES-256-GCM under Argon2id(password) (computed in the engine);
 // the key is a non-extractable CryptoKey of this Worker. The relay (/relay) is the gateway's, over HTTP.
 
@@ -25,7 +25,7 @@ const enc = new TextEncoder(), dec = new TextDecoder();
 const isTrusted = (p) => p.role === 'trusted' || p.role === 'both';
 const isApp = (p) => p.role === 'app' || p.role === 'both';
 
-// А-62 (11): zkfd's confirmation blocks as printed (id → the block's lines and, once closed, their SHA-256). A passkey
+// А-62 (11): ZBOND's confirmation blocks as printed (id → the block's lines and, once closed, their SHA-256). A passkey
 // challenge for `y <id>` commits to that hash, so the assertion approves exactly the text the trusted window showed.
 const blocks = new Map();
 let inBlock = null;
@@ -55,7 +55,7 @@ function say(line) {
 
 function db() {
   return new Promise((ok, no) => {
-    const r = indexedDB.open('zkf-web', 1);
+    const r = indexedDB.open('zbond-web', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('kv');
     r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
   });
@@ -72,16 +72,16 @@ const kvPut = (k, v) => kv('readwrite', (s) => { s.put(v, k); });
 
 // ------------------------------------------------------------------------------------------- engine (wasm)
 
-const wasmUrl = new URL('./zkfd_web.wasm', import.meta.url);
+const wasmUrl = new URL('./zbondd_web.wasm', import.meta.url);
 
 // One engine per browser profile. A page of a newer build starts its own worker (the build is in the worker's name);
 // this one then stops, so two builds never write the same vault and a reload always runs the new code. web/build.sh
 // writes the build ("<unix seconds>-<hash>") in place of the placeholder.
-const BUILD = '__ZKF_BUILD__';
+const BUILD = '__ZBOND_BUILD__';
 // newer = later commit time; the same time (uncommitted builds of one commit) = the larger hash, so exactly one wins
 const newer = (a, b) => { const [ta, ha] = String(a).split('-'); const [tb, hb] = String(b).split('-'); return Number(ta) > Number(tb) || (Number(ta) === Number(tb) && ha > hb); };
 try {
-  const bc = new BroadcastChannel('zkfd-engine');
+  const bc = new BroadcastChannel('zbondd-engine');
   bc.onmessage = (e) => {
     const b = e.data && e.data.build;
     if (b && b !== BUILD && newer(b, BUILD)) { bc.close(); self.close(); }
@@ -92,11 +92,11 @@ try {
 
 async function load(gate) {
   const module = await WebAssembly.compileStreaming(fetch(wasmUrl, { cache: 'no-store', credentials: 'omit' }));
-  checkImports(module, { zkf: ['http_call', 'http_take'] });
+  checkImports(module, { zbond: ['http_call', 'http_take'] });
   const relay = gate ? new RemoteFS(gate + '/relay') : new MemFS();
   const wasi = new Wasi([['/home', home], ['/relay', relay]], say);
   let pending = null;
-  const zkf = {
+  const zbond = {
     http_call(p, n) {
       const b = new Uint8Array(wasi.mem.buffer, p, n).slice();
       pending = hostHttp(b);
@@ -104,14 +104,14 @@ async function load(gate) {
     },
     http_take(p) { new Uint8Array(wasi.mem.buffer, p, pending.length).set(pending); pending = null; },
   };
-  const inst = await WebAssembly.instantiate(module, { wasi_snapshot_preview1: wasi.imports(), zkf });
+  const inst = await WebAssembly.instantiate(module, { wasi_snapshot_preview1: wasi.imports(), zbond });
   wasi.mem = inst.exports.memory;
   if (inst.exports._initialize) inst.exports._initialize();
   engine = { ex: inst.exports, wasi };
 }
 
 // ------------------------------------------------------------------------------------------- forum-chain block cache
-// The forum chain's blocks are public, and zkfd checks every one itself (own replay: signatures, heights, state).
+// The forum chain's blocks are public, and ZBOND checks every one itself (own replay: signatures, heights, state).
 // Without a cache each sign-in downloads the whole chain again (~28 KB a block). Kept in IndexedDB per chain
 // (genesis), served only as a contiguous run from height 1; a different genesis at the gateway drops it.
 const bc = { gen: null, list: [] };
@@ -131,7 +131,7 @@ async function blocksLoad(gate) {
       c.blocks.forEach((x, i) => { if (c.from - 1 + i === list.length) list.push(x); });
     }
     bc.gen = gen; bc.list = list;
-    if (list.length) say('zkfd-web: ' + list.length + ' forum blocks from this browser\'s cache (zkfd re-checks each one)');
+    if (list.length) say('ZBOND-web: ' + list.length + ' forum blocks from this browser\'s cache (ZBOND re-checks each one)');
   } catch (_) { bc.gen = null; bc.list = []; }
 }
 async function blocksDrop() {
@@ -161,7 +161,7 @@ function blocksHttp(head, answer) {
   } };
 }
 
-/** `zkf.http_call`: one synchronous XHR. Request/answer framing: crates/zkf-host/src/lib.rs. */
+/** `zbond.http_call`: one synchronous XHR. Request/answer framing: crates/zbond-host/src/lib.rs. */
 /** Network requests of the API call in progress: [what, ms] (timing of slow calls only). */
 let netLog = null;
 function hostHttp(b) {
@@ -212,18 +212,18 @@ function hostHttp(b) {
 function call(name, bytes) {
   if (dead) throw new Error(dead);
   const { ex, wasi } = engine;
-  const p = ex.zkf_alloc(bytes.length);
+  const p = ex.zbond_alloc(bytes.length);
   new Uint8Array(wasi.mem.buffer, p, bytes.length).set(bytes);
   let n;
   try { n = ex[name](p, bytes.length); } catch (e) {
-    dead = 'zkfd stopped (' + (e && e.message) + '): reload the page to restart it';
-    say('zkfd: ' + dead);
+    dead = 'ZBOND stopped (' + (e && e.message) + '): reload the page to restart it';
+    say('ZBOND: ' + dead);
     // tell every page, so a page still waiting for its pairing code stops waiting (api-web.js pair())
     state().then((st) => { for (const q of ports) q.postMessage({ t: 'state', ...st }); }).catch(() => {});
     throw new Error(dead);
-  } finally { try { ex.zkf_free(p, bytes.length); } catch (_) { /* engine dead */ } }
+  } finally { try { ex.zbond_free(p, bytes.length); } catch (_) { /* engine dead */ } }
   const out = new Uint8Array(n);
-  if (n) { const q = ex.zkf_alloc(n); ex.zkf_take(q); out.set(new Uint8Array(wasi.mem.buffer, q, n)); ex.zkf_free(q, n); }
+  if (n) { const q = ex.zbond_alloc(n); ex.zbond_take(q); out.set(new Uint8Array(wasi.mem.buffer, q, n)); ex.zbond_free(q, n); }
   return out;
 }
 const callJson = (name, s) => JSON.parse(dec.decode(call(name, enc.encode(s))));
@@ -232,12 +232,12 @@ const callJson = (name, s) => JSON.parse(dec.decode(call(name, enc.encode(s))));
 
 async function deriveKey(password, s) {
   const pw = enc.encode(password); const b = new Uint8Array(32 + pw.length); b.set(s); b.set(pw, 32);
-  const k = call('zkf_kdf', b); b.fill(0);
+  const k = call('zbond_kdf', b); b.fill(0);
   if (k.length !== 32) throw new Error('key derivation failed');
   const ck = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt', 'decrypt']); k.fill(0);
   return ck;
 }
-const AAD = enc.encode('zkf-web home v1');
+const AAD = enc.encode('zbond-web home v1');
 
 // ------------------------------------------------------------------------------------------- passkey (А-36.4, А-36.16)
 // A port says its own role, so «trusted» proves nothing: a script on this origin can open a port as the trusted window.
@@ -281,14 +281,14 @@ async function challenge(p, purpose) {
   if (!/^(y:\d{1,15}|seed|pair|ask|forget|net)$/.test(purpose || '')) throw new Error('challenge: unknown action');
   if (!passkey || passkey.none) throw new Error('this account has no passkey');
   const r = crypto.getRandomValues(new Uint8Array(32));
-  // y:<id>: c = SHA-256("zkf-approve-v1" ‖ purpose ‖ SHA-256(block) ‖ r) — only for a confirmation zkfd printed
+  // y:<id>: c = SHA-256("zbond-approve-v1" ‖ purpose ‖ SHA-256(block) ‖ r) — only for a confirmation zbondd printed
   let bh = null;
   if (purpose.startsWith('y:')) {
     const b = blocks.get(purpose.slice(2));
     if (!b || !b.hp) throw new Error('challenge: no such confirmation shown');
     bh = await b.hp;
   }
-  const pre = enc.encode('zkf-approve-v1\0' + purpose + '\0');
+  const pre = enc.encode('zbond-approve-v1\0' + purpose + '\0');
   const m = new Uint8Array(pre.length + 64); m.set(pre); if (bh) m.set(bh, pre.length); m.set(r, pre.length + 32);
   const c = new Uint8Array(await crypto.subtle.digest('SHA-256', m));
   p.challenges = p.challenges || new Map();
@@ -352,13 +352,13 @@ function persist() {
     const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: AAD }, key, plain));
     plain.fill(0);
     await kvPut('vault', { v: 1, kdf: 'argon2id-m65536-t3-p1', salt, iv, ct });
-  }).catch((e) => say('zkfd-web: saving the home failed: ' + e));
+  }).catch((e) => say('ZBOND-web: saving the home failed: ' + e));
   return saving;
 }
 
 async function startDaemon(cfg) {
   const g = (cfg.gate || '').replace(/\/$/, '');
-  const argv = ['zkfd', '--home', '/home', '--relay', '/relay'];
+  const argv = ['zbondd', '--home', '/home', '--relay', '/relay'];
   if (g && cfg.node !== false) argv.push('--node', g + '/node');
   // mainnet goes through the gateway's second lightwalletd route (`/main/lwd`); the forum node and relay stay the same
   if (g && cfg.zcash !== false) argv.push('--zcash-lightwalletd', g + (cfg.network === 'main' ? '/main/lwd' : '/lwd'), '--zcash-network', cfg.network || 'regtest');
@@ -367,8 +367,8 @@ async function startDaemon(cfg) {
   if (g && c && cfg.zcash !== false) argv.push('--zcash-lightwalletd-check', c + '/lwd');
   if (g && cfg.node !== false) await blocksLoad(g);
   const t0 = performance.now();
-  const r = callJson('zkf_start', JSON.stringify(argv));
-  say('zkfd-web: zkfd started in ' + Math.round(performance.now() - t0) + ' ms');
+  const r = callJson('zbond_start', JSON.stringify(argv));
+  say('ZBOND-web: ZBOND started in ' + Math.round(performance.now() - t0) + ' ms');
   await persist();
   if (!r.ok) throw new Error(r.error);
   started = { pair: r.pair, port: r.port };
@@ -423,14 +423,14 @@ async function create(m, p) {
   if (m.passkey) await setPasskey({ ...m.passkey, counter: 0 });
   else if (m.nopasskey === true) passkey = { none: true };
   else throw new Error('create: a passkey, or an explicit choice to go without one');
-  step('keys'); const r = callJson('zkf_init', m.seed || '');
+  step('keys'); const r = callJson('zbond_init', m.seed || '');
   // a failed init (e.g. a bad seed) must leave nothing behind: a vault written now would make every later
   // create answer "already has an account" and unlock find no passkey record
   if (!r.ok) { home = null; key = null; salt = null; passkey = null; throw new Error(r.error); }
   step('save'); dirty = true; await persist();
   await savePasskey();
   await kvPut('cfg', m.cfg);
-  say('zkfd-web: identity created ' + r.id + ' — write down the seed now (Backup)');
+  say('ZBOND-web: identity created ' + r.id + ' — write down the seed now (Backup)');
   step('start'); await startDaemon(m.cfg);
   step(null);
 }
@@ -472,18 +472,18 @@ async function onMessage(p, m) {
       case 'state': return reply({ t: 'state', ...(await state(p)) });
       case 'http': {
         if (!isApp(p)) throw new Error('not an app port');
-        if (!started) return reply({ t: 'http', id: m.id, resp: { status: 423, content_type: 'application/json', body: '{"error":"locked: unlock zkfd in the trusted window"}' } });
+        if (!started) return reply({ t: 'http', id: m.id, resp: { status: 423, content_type: 'application/json', body: '{"error":"locked: unlock ZBOND in the trusted window"}' } });
         const t0 = performance.now();
         netLog = [];
-        const resp = callJson('zkf_http', JSON.stringify(m.req));
+        const resp = callJson('zbond_http', JSON.stringify(m.req));
         const ms = performance.now() - t0;
-        // where a slow call spent its time: the network requests it made (by host+path) and the rest (zkfd itself)
+        // where a slow call spent its time: the network requests it made (by host+path) and the rest (ZBOND itself)
         if (ms > 400) {
           const by = {};
           let net = 0;
           for (const [k, d] of netLog) { net += d; const e = by[k] || (by[k] = [0, 0]); e[0]++; e[1] += d; }
           const top = Object.entries(by).sort((x, y) => y[1][1] - x[1][1]).slice(0, 4).map(([k, [n, d]]) => k + ' ×' + n + ' ' + Math.round(d) + 'ms').join(', ');
-          say('zkfd-web: slow ' + m.req.method + ' ' + m.req.path + ' ' + Math.round(ms) + ' ms (network ' + Math.round(net) + ' ms in ' + netLog.length + ' requests' + (top ? ': ' + top : '') + '; zkfd ' + Math.round(ms - net) + ' ms)');
+          say('ZBOND-web: slow ' + m.req.method + ' ' + m.req.path + ' ' + Math.round(ms) + ' ms (network ' + Math.round(net) + ' ms in ' + netLog.length + ' requests' + (top ? ': ' + top : '') + '; ZBOND ' + Math.round(ms - net) + ' ms)');
         }
         netLog = null;
         persist();
@@ -499,7 +499,7 @@ async function onMessage(p, m) {
       case 'console': {
         if (!isTrusted(p)) throw new Error('trusted window only');
         if (!started) throw new Error('locked');
-        // the same split as zkfd::cli::console; only its commands pass, and the money/pairing ones need the passkey
+        // the same split as ZBOND::cli::console; only its commands pass, and the money/pairing ones need the passkey
         const parts = String(m.line || '').trim().split(/\s+/).filter(Boolean);
         if (!parts.length) return reply({ t: 'ok', out: '' });
         if (!['y', 'n', 'pair', 'help', 'ask'].includes(parts[0])) throw new Error('unknown command: y <id> | n <id> | pair | ask all|money | help');
@@ -509,7 +509,7 @@ async function onMessage(p, m) {
         if (parts[0] === 'ask' && parts.length > 1) await verifyPasskey(p, 'ask', m.assertion);
         const line = parts.join(' ');
         say('> ' + line);
-        let out = dec.decode(call('zkf_console', enc.encode(line)));
+        let out = dec.decode(call('zbond_console', enc.encode(line)));
         if (parts[0] === 'pair') out = pairWaiting(out);
         // panic button approved (the home has no seed any more): drop the whole store and stop this engine
         // only an approved panic erase (its own answer, and the seed really gone): never a missing file by itself
@@ -518,7 +518,7 @@ async function onMessage(p, m) {
         if (gone) {
           home = null; key = null; passkey = null; started = false;
           await kv('readwrite', (st) => st.clear()).catch(() => {});   // the records go now, even while a tab holds the db open
-          await new Promise((ok) => { const r = indexedDB.deleteDatabase('zkf-web'); r.onsuccess = r.onerror = r.onblocked = () => ok(); });
+          await new Promise((ok) => { const r = indexedDB.deleteDatabase('zbond-web'); r.onsuccess = r.onerror = r.onblocked = () => ok(); });
           for (const q of ports) try { q.postMessage({ t: 'erased' }); } catch (_) {}
           reply({ t: 'ok', out: out + '\nThis device no longer holds the account.' });
           setTimeout(() => self.close(), 300);
@@ -528,7 +528,7 @@ async function onMessage(p, m) {
         return reply({ t: 'ok', out });
       }
       case 'set-net': {
-        // Zcash network of this account (testnet ↔ mainnet: real ZEC). Same keys and nick; zkfd restarts on the other
+        // Zcash network of this account (testnet ↔ mainnet: real ZEC). Same keys and nick; ZBOND restarts on the other
         // network at the next sign-in. Trusted port only; with a passkey, signed like a payment.
         if (!isTrusted(p)) throw new Error('trusted window only');
         if (!['test', 'main'].includes(m.net)) throw new Error('network: test or main');
@@ -538,7 +538,7 @@ async function onMessage(p, m) {
         cfg.network = m.net;
         await kvPut('cfg', cfg);
         if (home && dirty) await persist().catch(() => {});
-        say('zkfd-web: Zcash network set to ' + (m.net === 'main' ? 'MAINNET (real ZEC)' : 'testnet') + ': sign in again');
+        say('ZBOND-web: Zcash network set to ' + (m.net === 'main' ? 'MAINNET (real ZEC)' : 'testnet') + ': sign in again');
         home = null; key = null; started = false;
         for (const q of ports) try { q.postMessage({ t: 'restart' }); } catch (_) {}
         reply({ t: 'ok' });
@@ -554,7 +554,7 @@ async function onMessage(p, m) {
         if (started && passkey && !passkey.none) await verifyPasskey(p, 'forget', m.assertion);
         home = null; key = null; passkey = null; started = false;
         await kv('readwrite', (st) => st.clear()).catch(() => {});
-        await new Promise((ok) => { const r = indexedDB.deleteDatabase('zkf-web'); r.onsuccess = r.onerror = r.onblocked = () => ok(); });
+        await new Promise((ok) => { const r = indexedDB.deleteDatabase('zbond-web'); r.onsuccess = r.onerror = r.onblocked = () => ok(); });
         for (const q of ports) try { q.postMessage({ t: 'erased' }); } catch (_) {}
         reply({ t: 'ok' });
         setTimeout(() => self.close(), 300);

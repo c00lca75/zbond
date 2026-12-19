@@ -1,5 +1,5 @@
 # Full forum workspace on Linux: clippy + tests of every crate (default features and the real-Zcash features
-# `zkf-devnet/testnet` + `zkfd/zcash`), and the spec test-vector checkers. Live regtest tests stay #[ignore].
+# `zbond-devnet/testnet` + `zbondd/zcash`), and the spec test-vector checkers. Live regtest tests stay #[ignore].
 # Actions are pinned by commit SHA; read-only token; no secrets; no cache.
 name: workspace
 
@@ -41,7 +41,7 @@ jobs:
       matrix:
         features:
           - { name: default, args: "" }
-          - { name: real-zcash, args: "--features zkf-devnet/testnet,zkfd/zcash" }
+          - { name: real-zcash, args: "--features zbond-devnet/testnet,zbondd/zcash" }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     defaults:

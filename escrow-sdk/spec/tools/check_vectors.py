@@ -6,10 +6,10 @@
   * Pallas, RedPallas, GroupHash^P — спецификация Zcash v2026.9.1 (docs/reference/zcash-spec/*.txt):
     §5.4.9.6 (кривая, repr_P/abst_P), §5.4.9.8 (GroupHash^P: hash_to_field XMD:BLAKE2b, SSWU, iso_map),
     §5.4.7 (RedPallas: H*, Validate, RandomizePublic), §5.4.1.2 (BLAKE2b).
-  * Адаптор, FROST 2 из 2, оракул — уравнения в doc-комментариях `zkf-escrow-adaptor` (adaptor.rs, frost2.rs,
+  * Адаптор, FROST 2 из 2, оракул — уравнения в doc-комментариях `zbond-escrow-adaptor` (adaptor.rs, frost2.rs,
     oracle.rs) и SECURITY.md §3.
   * Сетка — docs/functional/b-deals-escrow.md §2.2–2.3 (формулы), индексы — DS §14.9,
-    неоднозначности — crates/zkf-escrow-grid/NOTES.md.
+    неоднозначности — crates/zbond-escrow-grid/NOTES.md.
   * log2_q16 — docs/spec/data-structures.md §14.14.
 
 Запуск:  python3 -I check_vectors.py [DIR]      (DIR по умолчанию ../test-vectors относительно скрипта)
@@ -182,7 +182,7 @@ PERS_RHO = b"ZKF_EP1_AdaptRho"
 PERS_ALPHA = b"ZKF_EP1_AlphaRnd"
 PERS_ORACLE = b"ZKF_EP1_OracleCh"
 PERS_MU = b"ZKF_EP1_OracleMu"
-ORACLE_DOMAIN = b"ZKF EP-1 oracle"
+ORACLE_DOMAIN = b"ZBOND EP-1 oracle"
 
 # ---------------------------------------------------------------- GroupHash^P (§5.4.9.8)
 A_ISO = 0x18354A2EB0EA8C9C49BE2D7258370742B74134581A27A59F92BB4B0B657A014B

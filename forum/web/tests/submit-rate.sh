@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # А-73.8: what reaches the node or Zcash (`/node/submit`, lightwalletd `SendTransaction`) has its own rate per address.
-#   web/tests/submit-rate.sh [path/to/zkf-webgate]   (run from forum/; prints SUBMIT RATE OK)
+#   web/tests/submit-rate.sh [path/to/zbond-webgate]   (run from forum/; prints SUBMIT RATE OK)
 set -euo pipefail
-BIN="${1:-target/debug/zkf-webgate}"; D="$(mktemp -d)"
+BIN="${1:-target/debug/zbond-webgate}"; D="$(mktemp -d)"
 PORT=$((20000 + RANDOM % 20000)); DEAD=$((PORT + 1))   # nothing listens on DEAD: an allowed submit gets 503 (node not running)
 "$BIN" --listen 127.0.0.1:$PORT --relay "$D" --node-port $DEAD --submit-per-min 3 > "$D/log" 2>&1 & G=$!
 trap 'kill $G 2>/dev/null; rm -rf "$D"' EXIT

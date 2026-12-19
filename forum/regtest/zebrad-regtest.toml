@@ -37,8 +37,8 @@ ephemeral = false
 miner_address = "@MINER_ADDRESS@"
 # Memo of a shielded coinbase built by getblocktemplate. `generate*` RPCs
 # replace it with 512 random bytes (see README: zingo-cli rejects those).
-miner_memo = "zkf-regtest coinbase"
-extra_coinbase_data = "zkf-regtest"
+miner_memo = "zbond-regtest coinbase"
+extra_coinbase_data = "zbond-regtest"
 
 [rpc]
 listen_addr = "127.0.0.1:@RPC_PORT@"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reference implementation of STF-50G (docs/spec/state-transition/50-governance.md).
 
-Independent from the Rust crate `forum/crates/zkf-gov-core`. Pure Python 3 standard library.
+Independent from the Rust crate `forum/crates/zbond-gov-core`. Pure Python 3 standard library.
 Used to generate test vectors (gen_gov_vectors.py). Not constant-time; never use with real secrets.
 """
 import copy

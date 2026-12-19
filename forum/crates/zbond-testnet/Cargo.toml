@@ -1,0 +1,76 @@
+[package]
+name = "zbond-testnet"
+version = "0.1.0"
+edition = "2021"
+description = "Real Zcash testnet adapter of the forum (step 1): lightwalletd ChainSource, FROST 2-of-3 treasury keygen, testnet scan feeding the devnet"
+license = "MIT"
+
+[[bin]]
+name = "zbond-testnet"
+path = "src/bin/zbond-testnet.rs"
+
+[dependencies]
+blake3 = "1"
+zbond-gov-core = { path = "../zbond-gov-core" }
+# D-84 sealed arbiter seat: two-dealer DKG, VSS to the validator committee, PQ-KEM seals (feature-free).
+zbond-escrow-seal = { path = "../zbond-escrow-seal" }
+zbond-deal-chat = { path = "../zbond-deal-chat" }
+zbond-gov-zcash = { path = "../zbond-gov-zcash", features = ["escrow"] }
+# Escrow team's Zcash layer: read-only path dependency (same as zbond-gov-zcash/escrow).
+zbond-zcash-tx = { path = "../../vendor/zbond-zcash-tx" }
+# Versions pinned to the coherent set of zbond-zcash-tx (orchard 0.16 / zcash_primitives 0.31 / zcash_protocol 0.11):
+# zcash_client_backend 0.25 / zcash_keys 0.17 / zcash_address 0.14 are the releases built on exactly that set,
+# so the graph holds one orchard.
+orchard = "=0.17.0-pre.0"
+zcash_note_encryption = "0.5.1"
+# `non-standard-fees`: fixed 5 000 zat/action (spend.rs::fee_rule), not the ZIP 2009 1 000 the standard rule now uses.
+zcash_primitives = { version = "=0.32.0-pre.1", features = ["non-standard-fees"] }
+zcash_protocol = { version = "=0.12.0-pre.1", features = ["local-consensus"] }
+zcash_keys = { version = "=0.18.0-pre.1", features = ["unstable-frost"] }
+zcash_address = "=0.15.0-pre.1"
+# Only the generated lightwalletd protobuf types + gRPC client are used (no wallet/sync code). Feature
+# `orchard` must match zcash_keys/orchard, or the crate does not compile (cfg mismatch inside it).
+zcash_client_backend = { version = "0.25.0", default-features = false, features = ["orchard"] }
+prost = "0.14"
+reddsa = { version = "0.5.1", features = ["frost"] }
+rand = "0.8"
+serde_json = "1"
+hex = "0.4"
+# Step 2 (spending): PCZT roles (build → IO-finalize → prove → sign → extract), Merkle witnesses, rand_core 0.10 RNG
+# for orchard/pczt, ff 0.14 to read the spend randomizer `alpha` from orchard's PCZT types.
+pczt = { version = "0.10.0", features = ["zcp-builder", "io-finalizer", "prover", "signer", "tx-extractor"] }
+incrementalmerkletree = { version = "0.9", features = ["legacy-api"] }
+rand_chacha_010 = { package = "rand_chacha", version = "0.10" }
+ff014 = { package = "ff", version = "0.14" }
+# Deal escrow (`escrow.rs`): BLAKE2b-256 for the escrow hash domains, Ed25519 for the arbiter's ruling (demo).
+blake2b_simd = "1"
+ed25519-dalek = "2"
+# Hybrid ruling of a sealed escrow (D-84): ML-DSA-87 signing with the arbiter's forum key.
+ml-dsa = "0.1"
+# Arbiter stake on Zcash (D-87, `stake.rs`): transparent v5 spends of a P2SH with CLTV, ECDSA secp256k1 (forced by
+# Zcash scripts, D-72 В-3), HASH160 + Base58Check for the P2SH address, the consensus script interpreter for offline checks.
+transparent = { package = "zcash_transparent", version = "=0.13.0-pre.1", features = ["transparent-inputs"] }
+zcash_script = "=0.7.0-pre.0"
+secp256k1 = "0.33"
+ripemd = "0.1"
+sha2 = "0.10"
+bs58 = { version = "0.5", features = ["check"] }
+
+# Native transport to lightwalletd (gRPC over HTTP/2, `net.rs`, `rpc.rs`). The web build (wasm32-wasip1, D-88) has no
+# sockets: it speaks gRPC-web through the browser host (`zbond-host`) instead, with the same protobuf types.
+[target.'cfg(not(target_os = "wasi"))'.dependencies]
+zcash_client_backend = { version = "0.25.0", default-features = false, features = ["lightwalletd-tonic", "orchard"] }
+tonic = { version = "0.14", default-features = false, features = ["channel", "codegen", "tls-ring", "tls-webpki-roots"] }
+tokio = { version = "1", features = ["rt", "net", "io-util", "time"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+tower-service = "0.3"
+http = "1"
+
+[target.'cfg(target_os = "wasi")'.dependencies]
+zbond-host = { path = "../zbond-host" }
+
+[dev-dependencies]
+# Independent RedPallas SpendAuth verifier in tests (spec §5.4.7), written from the spec formulas and cross-checked
+# against the FROST aggregate: a second implementation next to reddsa / orchard (idea from zbond-zcash-tx 7ee48d7, А-26).
+pasta_curves = "0.6"
+group014 = { package = "group", version = "0.14" }

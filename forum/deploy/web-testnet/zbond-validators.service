@@ -1,0 +1,21 @@
+[Unit]
+Description=ZBOND forum chain validators (testnet demo)
+After=zbond-node.service
+Requires=zbond-node.service
+
+[Service]
+User=zbondweb
+Group=zbondweb
+Environment=LWD=@LWD@
+Environment=NETWORK=@NET@
+ExecStart=/opt/zbond-web/bin/zbond-validators.sh
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/zbond-web/chain
+
+[Install]
+WantedBy=multi-user.target

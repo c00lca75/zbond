@@ -3,9 +3,9 @@
 # root, made folders, and renamed one file over another (which replaced it and removed the first) with no account,
 # because every plain name outside `b/` went to the folder on disk as it was. All of that is 404 now, what such a
 # report left in the folder is not served either, and `b/` answers as before.
-#   web/tests/relay-namespace.sh [path/to/zkf-webgate]   (run from forum/; prints NAMESPACE OK)
+#   web/tests/relay-namespace.sh [path/to/zbond-webgate]   (run from forum/; prints NAMESPACE OK)
 set -euo pipefail
-BIN="${1:-target/debug/zkf-webgate}"; D="$(mktemp -d)"; mkdir -p "$D/relay/b" "$D/relay/i1107_test/sub1"
+BIN="${1:-target/debug/zbond-webgate}"; D="$(mktemp -d)"; mkdir -p "$D/relay/b" "$D/relay/i1107_test/sub1"
 printf 'root-level-test' > "$D/relay/I1107_ROOT_TEST.txt"
 printf 'AAAA-original' > "$D/relay/i1107_test/a.bin"; printf 'BBBB-original' > "$D/relay/i1107_test/b.bin"
 PORT=$((20000 + RANDOM % 20000))

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reference implementation of DC-1, the deal chat (docs/spec/deal-chat/DC-1.md).
 
-Independent from the Rust crate `forum/crates/zkf-deal-chat`. Needs (pinned for vectors):
+Independent from the Rust crate `forum/crates/zbond-deal-chat`. Needs (pinned for vectors):
   blake3==1.0.12  kyber-py==1.2.0  dilithium-py==1.5.1  cryptography>=44
 Not constant-time; never use with real secrets.
 """

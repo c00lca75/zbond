@@ -1,5 +1,5 @@
 // Smoke of the web version against the PUBLIC Zcash testnet (D-88 deployment, docs/architecture/55-web-only-client.md §7):
-// zkfd in Chromium creates an account, a Zcash wallet, and reads its balance through the gateway's gRPC-web → testnet
+// zbondd in Chromium creates an account, a Zcash wallet, and reads its balance through the gateway's gRPC-web → testnet
 // lightwalletd. No money moves. Run by web/tests/testnet-smoke.sh.
 //   node testnet-smoke.js <gate URL>
 const { chromium } = require('playwright');
@@ -30,7 +30,7 @@ const HARNESS = require('fs').readFileSync(__dirname + '/mixed-escrow.js', 'utf8
   must(bad.t === 'error', 'create with a bad seed must fail: ' + JSON.stringify(bad));
   say('create with a bad seed refused:', bad.error);
   await page.evaluate((cfg) => zk.init(cfg), { gate: GATE, network: hint.network });
-  say('zkfd in Chromium started on', hint.network);
+  say('zbondd in Chromium started on', hint.network);
   const call = (m, p, x) => page.evaluate(([m, p, x]) => zk.call(m, p, x === null ? undefined : x), [m, p, x === undefined ? null : x]);
   const r = await call('POST', '/api/wallet/new', {});
   must(r.status === 200 && typeof r.body.pending === 'number', 'wallet/new: ' + JSON.stringify(r));

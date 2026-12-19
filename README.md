@@ -6,7 +6,7 @@ from a future Zcash block hash, and only then receives the key share it needs. W
 learns that it exists.
 
 - **Live:** https://zbond.cc (public Zcash **testnet**, free test coins).
-- **Everything runs in your browser:** the app is the `zkfd` daemon compiled to WebAssembly. Your keys never leave
+- **Everything runs in your browser:** the app is the ZBOND engine compiled to WebAssembly. Your keys never leave
   the browser and sit encrypted under your password (Argon2id → AES-256-GCM). Every action that moves money or
   speaks in your name waits for your approval in a separate **secure window**.
 - **Status:** a working prototype on the public testnet, not audited by anyone outside the team. Read
@@ -42,7 +42,7 @@ Each line below runs on https://zbond.cc or in the scripts named in [docs/BUILD-
 Five escrow deals ran end to end on the public testnet. Check one yourself (Rust needed, no Zcash node):
 
 ```bash
-cd forum && cargo run -q --release -p zkf-testnet -- tx --txid 59a99f33964597b070c5d6ce2dade0ca07563b65c36ac70d2cd50be95c1475b8
+cd forum && cargo run -q --release -p zbond-testnet -- tx --txid 59a99f33964597b070c5d6ce2dade0ca07563b65c36ac70d2cd50be95c1475b8
 ```
 
 It prints `verdict  fully shielded: no address, amount, party or escrow is visible on chain`. That transaction is a
@@ -72,22 +72,22 @@ Details, tests and server deployment: [docs/BUILD-AND-RUN.md](docs/BUILD-AND-RUN
 
 ```
 forum/                    Rust workspace (the product)
-  crates/zkfd/            the app daemon: keys, deals, safe, approvals; its Vue UI in ui-src/
-  crates/zkf-deal-chat/   post-quantum deal chat protocol (DC-1)
-  crates/zkf-chat/        chat transport over the relay, directory, CLI
-  crates/zkf-escrow-seal/ sealed arbiter seat: two-dealer DKG, sub-sharing to validators, release
-  crates/zkf-gov-core/    forum chain state transition: members, names, escrow registry, lottery, stakes, ballots
-  crates/zkf-gov-zcash/   forum chain ↔ Zcash: treasury observation, validator re-check
-  crates/zkf-devnet/      forum chain node (zkf-node), CLI (zkf), signer, verifier (zkf-verify)
-  crates/zkf-testnet/     real Zcash adapter: lightwalletd, wallets, FROST spends, stakes, receipts
-  crates/zkf-zkrep/       zero-knowledge reputation proofs (STARK) for arbiter elections
-  crates/zkf-webgate/     server gateway for the web app: static files, relay, node reads, lightwalletd gRPC-web
-  crates/zkf-host/        the browser host interface (HTTP from WebAssembly)
-  web/                    browser build: engine (zkfd → wasm32-wasip1), secure window, tests
-  vendor/zkf-zcash-tx/    Zcash transaction layer (PCZT, scanning) on the NU8 library stack
+  crates/zbondd/            the app daemon: keys, deals, safe, approvals; its Vue UI in ui-src/
+  crates/zbond-deal-chat/   post-quantum deal chat protocol (DC-1)
+  crates/zbond-chat/        chat transport over the relay, directory, CLI
+  crates/zbond-escrow-seal/ sealed arbiter seat: two-dealer DKG, sub-sharing to validators, release
+  crates/zbond-gov-core/    forum chain state transition: members, names, escrow registry, lottery, stakes, ballots
+  crates/zbond-gov-zcash/   forum chain ↔ Zcash: treasury observation, validator re-check
+  crates/zbond-devnet/      forum chain node (zbond-node), CLI (zbond), signer, verifier (zbond-verify)
+  crates/zbond-testnet/     real Zcash adapter: lightwalletd, wallets, FROST spends, stakes, receipts
+  crates/zbond-zkrep/       zero-knowledge reputation proofs (STARK) for arbiter elections
+  crates/zbond-webgate/     server gateway for the web app: static files, relay, node reads, lightwalletd gRPC-web
+  crates/zbond-host/        the browser host interface (HTTP from WebAssembly)
+  web/                    browser build: engine (zbondd → wasm32-wasip1), secure window, tests
+  vendor/zbond-zcash-tx/    Zcash transaction layer (PCZT, scanning) on the NU8 library stack
   deploy/                 local-up.sh (one computer), web-testnet/ (server package: zbond.cc)
   regtest/                local Zcash regtest and end-to-end scripts
-escrow-sdk/               escrow fee grid and adaptor-signature SDK (the fee grid is used by vendor/zkf-zcash-tx)
+escrow-sdk/               escrow fee grid and adaptor-signature SDK (the fee grid is used by vendor/zbond-zcash-tx)
 docs/spec/test-vectors/   test vectors the Rust tests and the Python reference models check
 ```
 

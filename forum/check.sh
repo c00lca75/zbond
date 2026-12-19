@@ -22,10 +22,10 @@ step() { # name, command...
 step "cargo fmt --check" cargo fmt --all --check
 [[ -z "${QUICK:-}" ]] && step "cargo clippy (all features, tests, -D warnings)" cargo clippy -q --workspace --all-features --tests -- -D warnings
 step "cargo test (workspace, all features)" cargo test -q --workspace --all-features
-# the live scripts need zkfd WITH the zcash feature; a workspace test build can leave target/debug/zkfd without it
-step "build zkfd --features zcash (for the live scripts)" cargo build -q -p zkfd --features zcash
-step "gateway limits, relay namespace and proxy (relay-quota.sh, relay-namespace.sh, submit-rate.sh, proxy.sh)" bash -c "cargo build -q -p zkf-webgate -p zkf-chat && bash web/tests/relay-quota.sh && bash web/tests/relay-namespace.sh && bash web/tests/submit-rate.sh && bash web/tests/proxy.sh"
-step "UI unit tests (node --test ui-src/tests)" node --test crates/zkfd/ui-src/tests/util.test.mjs
+# the live scripts need zbondd WITH the zcash feature; a workspace test build can leave target/debug/zbondd without it
+step "build zbondd --features zcash (for the live scripts)" cargo build -q -p zbondd --features zcash
+step "gateway limits, relay namespace and proxy (relay-quota.sh, relay-namespace.sh, submit-rate.sh, proxy.sh)" bash -c "cargo build -q -p zbond-webgate -p zbond-chat && bash web/tests/relay-quota.sh && bash web/tests/relay-namespace.sh && bash web/tests/submit-rate.sh && bash web/tests/proxy.sh"
+step "UI unit tests (node --test ui-src/tests)" node --test crates/zbondd/ui-src/tests/util.test.mjs
 for f in check_created_window check_dc_escrow check_dc_typed check_escrow_sealed check_escrow_stake check_escrow_epochs check_arb_elect; do
   step "vectors: $f.py" bash -c "cd '$root/docs/spec/tools' && python3 $f.py"
 done
@@ -33,9 +33,9 @@ printf '\n%s\n' "${summary[@]}"
 cat <<'TXT'
 
 Live checks (Zcash regtest, see forum/regtest/README.md):
-  regtest/demo-escrow.sh DIR          escrow deals (a)–(e), 25 refusals, zkf-verify
+  regtest/demo-escrow.sh DIR          escrow deals (a)–(e), 25 refusals, zbond-verify
   regtest/escrow-stake-e2e.sh DIR     arbiter stake, fee, slash, CLTV refund, parties' arbiter (g)
-  web/tests/mixed-escrow.sh DIR       zkfd in Chromium (passkey) + native seller/arbiter: DKG → FUNDED → RELEASED
-  web/tests/testnet-smoke.sh DIR      zkfd in Chromium against the PUBLIC testnet lightwalletd
+  web/tests/mixed-escrow.sh DIR       zbondd in Chromium (passkey) + native seller/arbiter: DKG → FUNDED → RELEASED
+  web/tests/testnet-smoke.sh DIR      zbondd in Chromium against the PUBLIC testnet lightwalletd
 TXT
 exit $fail

@@ -1,6 +1,6 @@
 // Parity e2e of the web version (D-88, docs/architecture/55-web-only-client.md §6): one deal with a FROST 2-of-3
-// escrow on a live regtest, where the BUYER is zkfd in Chromium (web/dist, zkfd_web.wasm in a SharedWorker) and the
-// SELLER and the ARBITER are native zkfd daemons. All three use the same relay (the gateway's directory) and the same
+// escrow on a live regtest, where the BUYER is zbondd in Chromium (web/dist, zbondd_web.wasm in a SharedWorker) and the
+// SELLER and the ARBITER are native zbondd daemons. All three use the same relay (the gateway's directory) and the same
 // /api/* calls with the same trusted-window approvals; the buyer's deposit and payout proofs (Halo 2) are built in
 // the browser. Run by web/tests/mixed-escrow.sh (it starts the gateway and the native daemons).
 //
@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
 const [GATE, SPORT, APORT, SLOG, ALOG] = process.argv.slice(2);
 const REGTEST = process.env.REGTEST_DIR;
 // NET=test: the public Zcash testnet (real ~75 s blocks, no mining). The buyer is funded from FUNDER_WALLET
-// (a zkf-testnet member wallet holding testnet ZEC); the deal is DEAL_ZEC (default 0.01).
+// (a zbond-testnet member wallet holding testnet ZEC); the deal is DEAL_ZEC (default 0.01).
 const NET = process.env.NET || 'regtest';
 const TESTNET = NET === 'test';
 const DEAL_ZEC = process.env.DEAL_ZEC || (TESTNET ? '0.01' : '1');
@@ -31,7 +31,7 @@ const say = (...a) => console.log(`[${((Date.now() - T0) / 1000).toFixed(1).padS
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function must(c, m) { if (!c) throw new Error('CHECK FAILED: ' + m); }
 
-// ------------------------------------------------------------------------------------------- native zkfd
+// ------------------------------------------------------------------------------------------- native zbondd
 
 class Native {
   constructor(name, port, log) { this.name = name; this.port = port; this.log = log; this.token = null; this.fifo = fs.openSync(log + '.in', 'w'); }
@@ -48,7 +48,7 @@ class Native {
     const headers = { Host: host, 'Sec-Fetch-Site': 'same-origin' };
     const data = body === undefined ? null : JSON.stringify(body);
     if (method === 'POST') { headers.Origin = 'http://' + host; headers['Content-Type'] = 'application/json'; }
-    headers['Content-Length'] = data ? Buffer.byteLength(data) : 0;   // zkfd refuses chunked bodies (FE-1 §2 p. 5)
+    headers['Content-Length'] = data ? Buffer.byteLength(data) : 0;   // zbondd refuses chunked bodies (FE-1 §2 p. 5)
     if (this.token) headers.Authorization = 'Bearer ' + this.token;
     return new Promise((ok, no) => {
       const r = http.request({ host: '127.0.0.1', port: this.port, method, path, headers }, (res) => {
@@ -71,13 +71,13 @@ class Native {
   }
 }
 
-// ------------------------------------------------------------------------------------------- web zkfd (buyer)
+// ------------------------------------------------------------------------------------------- web zbondd (buyer)
 
 // A same-origin test page that speaks the engine's port protocol (as api-web.js and trusted.js do), with no UI.
 // Approvals are signed with the account's passkey (a CDP virtual authenticator with user verification), as in trusted.js.
 const HARNESS = `<!DOCTYPE html><meta charset="utf-8"><script type="module">
 import * as pk from './passkey.js';
-const mk = (role) => { const w = new SharedWorker('./engine.js', { type: 'module', name: 'zkfd' }); const p = w.port; p.start();
+const mk = (role) => { const w = new SharedWorker('./engine.js', { type: 'module', name: 'zbondd' }); const p = w.port; p.start();
   const wait = new Map(); let seq = 0; let code = null; let codeW = null;
   p.onmessage = (e) => { const m = e.data || {};
     if (m.t === 'pair') { code = m.code; if (codeW) codeW(code); }
@@ -178,9 +178,9 @@ function mine(n) { if (!TESTNET) execFileSync(REGTEST + '/mine.sh', [String(n)],
   const S = new Native('seller', SPORT, SLOG), A = new Native('arbiter', APORT, ALOG);
   await S.pair(); await A.pair();
   const ids = { b: (await ok(B, 'GET', '/api/info')).id, s: (await ok(S, 'GET', '/api/info')).id, a: (await ok(A, 'GET', '/api/info')).id };
-  say(`buyer   = zkfd in Chromium (WASM), unlocked in ${Date.now() - tInit} ms, id ${ids.b.slice(0, 16)}…`);
-  say(`seller  = native zkfd :${SPORT}, id ${ids.s.slice(0, 16)}…`);
-  say(`arbiter = native zkfd :${APORT}, id ${ids.a.slice(0, 16)}…`);
+  say(`buyer   = zbondd in Chromium (WASM), unlocked in ${Date.now() - tInit} ms, id ${ids.b.slice(0, 16)}…`);
+  say(`seller  = native zbondd :${SPORT}, id ${ids.s.slice(0, 16)}…`);
+  say(`arbiter = native zbondd :${APORT}, id ${ids.a.slice(0, 16)}…`);
   const info = await ok(B, 'GET', '/api/info');
   must(info.escrow && info.escrow.available, 'web escrow available: ' + JSON.stringify(info.escrow));
 
@@ -194,7 +194,7 @@ function mine(n) { if (!TESTNET) execFileSync(REGTEST + '/mine.sh', [String(n)],
     const seed = await page.evaluate(() => zk.seedBare());
     must(/passkey/.test(seed), 'seed without a passkey must be refused: ' + seed);
     const unk = await page.evaluate(() => zk.unknown());
-    must(/no such confirmation shown/.test(unk), 'a challenge for a confirmation zkfd never showed must be refused: ' + unk);
+    must(/no such confirmation shown/.test(unk), 'a challenge for a confirmation zbondd never showed must be refused: ' + unk);
     say('refused without the passkey: approval, stale assertion, seed backup; no challenge for an unshown confirmation (А-62.16)');
     const late = await page.evaluate(() => zk.lateTab());
     must(/^ok: .*passkey/.test(late), 'a later app tab must wait for a passkey-signed pair: ' + late);
@@ -205,9 +205,9 @@ function mine(n) { if (!TESTNET) execFileSync(REGTEST + '/mine.sh', [String(n)],
   }
   // wallets (window actions), buyer funded (regtest: the miner's wallet; testnet: FUNDER_WALLET)
   await approve(S, '/api/wallet/new', {});
-  if (COLL_ZAT) {   // the seller pays the collateral from its own zkfd wallet
+  if (COLL_ZAT) {   // the seller pays the collateral from its own zbondd wallet
     const ws = await ok(S, 'GET', '/api/wallet');
-    if (TESTNET) execFileSync(process.env.ZKF_TESTNET_BIN, ['--network', 'test', 'wallet', 'send', '--wallet', process.env.FUNDER_WALLET,
+    if (TESTNET) execFileSync(process.env.ZBOND_TESTNET_BIN, ['--network', 'test', 'wallet', 'send', '--wallet', process.env.FUNDER_WALLET,
       '--to', ws.ua, '--zat', String(COLL_ZAT + 100000)]);
     else execFileSync(REGTEST + '/pay.sh', [ws.ua, String(COLL_ZAT + 100000), '-'], { stdio: 'ignore' });
   }
@@ -247,7 +247,7 @@ function mine(n) { if (!TESTNET) execFileSync(REGTEST + '/mine.sh', [String(n)],
   const wb = await ok(B, 'GET', '/api/wallet');
   must(wb.exists && wb.ua.startsWith(TESTNET ? 'utest1' : 'uregtest'), 'web wallet UA');
   if (TESTNET) {
-    const out = execFileSync(process.env.ZKF_TESTNET_BIN, ['--network', 'test', 'wallet', 'send', '--wallet', process.env.FUNDER_WALLET,
+    const out = execFileSync(process.env.ZBOND_TESTNET_BIN, ['--network', 'test', 'wallet', 'send', '--wallet', process.env.FUNDER_WALLET,
       '--to', wb.ua, '--zat', String(FUND_ZAT)]).toString();
     say('funding tx: ' + ((/txid\s*[:=]?\s*([0-9a-f]{64})/.exec(out) || [])[1] || out.trim().split('\n').pop()));
   } else execFileSync(REGTEST + '/pay.sh', [wb.ua, String(FUND_ZAT), '-'], { stdio: 'ignore' });

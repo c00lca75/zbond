@@ -11,16 +11,16 @@
 #      that pays the arbiter's fee, (g) an arbiter both parties chose (§15.12), a double ruling slashed into the
 #      court pool, a CLTV refund; log WORK/stake.log;
 #   4. writes WORK/run.log (the full captured output) and WORK/summary.txt;
-#   5. with VIDEO=1 renders the backup video from that log (crates/zkfd/video/record-sealed.js; needs Playwright,
+#   5. with VIDEO=1 renders the backup video from that log (crates/zbondd/video/record-sealed.js; needs Playwright,
 #      Chromium and ffmpeg).
 #
 # Usage: demo-escrow.sh [WORK_DIR]   (a fresh dir; key files land in it: never commit them)
-# Env:   ZKF_REGTEST_BIN, ZKF_REGTEST_DATA (see env.sh); BIN_DIR; AMOUNT; PORT; STAKE=0|1; VIDEO=1; VIDEO_LANG=en|ru.
+# Env:   ZBOND_REGTEST_BIN, ZBOND_REGTEST_DATA (see env.sh); BIN_DIR; AMOUNT; PORT; STAKE=0|1; VIDEO=1; VIDEO_LANG=en|ru.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 FORUM="$(cd "$HERE/.." && pwd)"
 . "$HERE/env.sh"
-WORK="${1:-$ZKF_REGTEST_DATA/demo-escrow-$(date +%Y%m%d-%H%M%S)}"
+WORK="${1:-$ZBOND_REGTEST_DATA/demo-escrow-$(date +%Y%m%d-%H%M%S)}"
 mkdir -p "$WORK"; WORK="$(cd "$WORK" && pwd)"
 [ -e "$WORK/run.log" ] && { echo "work dir $WORK already used; give a fresh one" >&2; exit 2; }
 umask 077
@@ -35,9 +35,9 @@ fi
 
 export RELEASE="${RELEASE:-1}" # optimized binaries: every CLI step replays the chain (see escrow-sealed-e2e.sh)
 if [ -z "${BIN_DIR:-}" ]; then
-  # always (incremental): a zkf built without the testnet feature by another cargo run would refuse the escrow commands
-  echo "building zkf, zkf-node, zkf-testnet (feature testnet$([ "$RELEASE" = 1 ] && echo ', release'))"
-  (cd "$FORUM" && cargo build -q $([ "$RELEASE" = 1 ] && echo --release) -p zkf-devnet -p zkf-testnet --features zkf-devnet/testnet)
+  # always (incremental): a zbond built without the testnet feature by another cargo run would refuse the escrow commands
+  echo "building zbond, zbond-node, zbond-testnet (feature testnet$([ "$RELEASE" = 1 ] && echo ', release'))"
+  (cd "$FORUM" && cargo build -q $([ "$RELEASE" = 1 ] && echo --release) -p zbond-devnet -p zbond-testnet --features zbond-devnet/testnet)
 fi
 echo "running the five deals; full output -> $WORK/run.log (a few minutes: every payout is a real Halo 2 proof)"
 set +e
@@ -95,7 +95,7 @@ for l in refused:
     m = re.match(r"^refused as expected \((.*?)\): ", l)
     print(f"  ✗ {m[1] if m else l}")
 ok = [l for l in log if l.startswith("[OK  ]")]
-print(f"\nindependent re-verification (zkf-verify): {len(ok)} checks OK")
+print(f"\nindependent re-verification (zbond-verify): {len(ok)} checks OK")
 print("SEALED ESCROW E2E OK" if any(l == "SEALED ESCROW E2E OK" for l in log) else "E2E DID NOT FINISH")
 PY
 if [ -f "$WORK/stake.log" ]; then
@@ -143,5 +143,5 @@ echo; cat "$WORK/summary.txt"
 
 if [ "${VIDEO:-0}" = 1 ]; then
   echo; echo "rendering the backup video from $WORK/run.log"
-  node "$FORUM/crates/zkfd/video/record-sealed.js" "$WORK/run.log" "$WORK/video" "${VIDEO_LANG:-en}"
+  node "$FORUM/crates/zbondd/video/record-sealed.js" "$WORK/run.log" "$WORK/video" "${VIDEO_LANG:-en}"
 fi

@@ -4,7 +4,7 @@
 # 1. tools: build-essential, git, Node 20, Rust + wasm32-wasip1, zig (pip ziglang); 4 GB swap when RAM is under 8 GB
 # 2. builds the package (deploy/web-testnet/package.sh) and installs it (install.sh: Caddy + HTTPS, gateway unit)
 # 3. the forum chain (chain-init.sh): asks for the public keys of the arbiter accounts (one or more) you make in the browser
-#    (My profile → Copy my arbiter keys) and starts zkf-node with three validators.
+#    (My profile → Copy my arbiter keys) and starts zbond-node with three validators.
 # Env: NETWORK=test|main (main: real ZEC, deals capped at 0.1 ZEC, D-100), DOMAIN (default <public-ip-with-dashes>.sslip.io), LWD, MIRRORS (as install.sh), ARBITERS="a.json b.json c.json"
 #      (skip the questions), CHAIN=0 (web only, no forum chain).
 set -euo pipefail
@@ -46,8 +46,8 @@ fi
 say "2/4 build (about 15 minutes the first time)"
 out="$forum/target/deploy"
 "$here/package.sh" "$out"
-rel=/root/zkf-web-release; rm -rf "$rel"; mkdir -p "$rel"
-tar xzf "$out/zkf-web-testnet.tar.gz" -C "$rel"
+rel=/root/zbond-web-release; rm -rf "$rel"; mkdir -p "$rel"
+tar xzf "$out/zbond-web-testnet.tar.gz" -C "$rel"
 
 say "3/4 install"
 if [ -z "${DOMAIN:-}" ]; then
@@ -55,19 +55,19 @@ if [ -z "${DOMAIN:-}" ]; then
   DOMAIN="$(printf '%s' "$ip" | tr . -).sslip.io"
 fi
 export DOMAIN
-(cd "$rel/zkf-web" && ./install.sh)
+(cd "$rel/zbond-web" && ./install.sh)
 
 say "4/4 forum chain"
 if [ "${CHAIN:-1}" = 0 ]; then
   echo "skipped (CHAIN=0)"
-elif [ -e /var/lib/zkf-web/chain/demo/genesis.cbor ]; then
-  echo "already running (a new one: FORCE=1 $rel/zkf-web/chain-init.sh …)"
+elif [ -e /var/lib/zbond-web/chain/demo/genesis.cbor ]; then
+  echo "already running (a new one: FORCE=1 $rel/zbond-web/chain-init.sh …)"
 else
   files=()
   if [ -n "${ARBITERS:-}" ]; then
     read -r -a files <<< "$ARBITERS"
   else
-    kd=/root/zkf-arbiters; mkdir -p -m 0700 "$kd"
+    kd=/root/zbond-arbiters; mkdir -p -m 0700 "$kd"
     cat <<EOF
 The chain needs at least one arbiter. Open https://$DOMAIN/, press Get started and create an account (the secure
 window pops up), then in the app: My profile → "Copy my arbiter keys". Paste it here and press Enter. More arbiters:
@@ -84,10 +84,10 @@ EOF
       done
     done
   fi
-  (cd "$rel/zkf-web" && ./chain-init.sh "${files[@]}")
+  (cd "$rel/zbond-web" && ./chain-init.sh "${files[@]}")
 fi
 
 say "done"
 echo "site:    https://$DOMAIN/            (Get started: the secure window pops up)"
-echo "logs:    journalctl -u zkf-webgate -u zkf-node -u zkf-validators -f"
+echo "logs:    journalctl -u zbond-webgate -u zbond-node -u zbond-validators -f"
 echo "update:  cd $forum && git pull && $here/bootstrap.sh"

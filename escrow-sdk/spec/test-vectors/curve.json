@@ -4,7 +4,7 @@
   "status": "EP-1 prototype P-1 test vectors. NOT for real money. Unaudited.",
   "description": "Pallas group for SpendAuthSig^Orchard/Ironwood: generator G = GroupHash^P(\"z.cash:Orchard\", \"G\") (§5.4.7.1), H* = BLAKE2b-512(\"Zcash_RedPallasH\", ·) mod q (§5.4.7, §5.4.1.2), RandomizePublic rk = ak + [α]G, point encoding repr_P/abst_P (§5.4.9.6, ZIP-216).",
   "seed": "5a4b462d4550312d54562f637572766500000000000000000000000000000000",
-  "seed_ascii": "ZKF-EP1-TV/curve",
+  "seed_ascii": "ZBOND-EP1-TV/curve",
   "rng": "rand_chacha 0.3 ChaCha20Rng::from_seed(seed); bytes consumed by crate functions are recorded as `randomness`",
   "generator": {
     "group_hash_domain": "z.cash:Orchard",

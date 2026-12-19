@@ -4,13 +4,13 @@
 #   the treasury UFVK -> IDs + nicks -> proposal with a bond paid from alice's member wallet (binary FeePay memo)
 #   -> encrypted votes with fees paid the same way -> tally -> ValidatorConfirm 2-of-3 -> real payout: PCZT,
 #   Halo2 proof, policy_check by each seat, FROST 2-of-3 (rerandomized), broadcast, mined -> SpendExecuted
-#   -> zkf-verify (own lightwalletd scan, payout recovered with the treasury OVK) -> VERIFIED.
+#   -> zbond-verify (own lightwalletd scan, payout recovered with the treasury OVK) -> VERIFIED.
 #   Anchors (spec §10 p. 4): the leader publishes H("ZKF_Anchor_v1", chain_id, height, block_hash, state_root) from a
 #   single-key anchor wallet (UFVK in genesis) every ANCHOR_EVERY devnet blocks and at every §9 event (tally result,
-#   SpendApproved, SpendExecuted); zkf-verify finds them by its own scan of that UFVK and checks them.
+#   SpendApproved, SpendExecuted); zbond-verify finds them by its own scan of that UFVK and checks them.
 #
 # Usage: e2e.sh [WORK_DIR]
-# Env:   ZKF_REGTEST_BIN, ZKF_REGTEST_DATA (as for up.sh); BIN_DIR (default <forum>/target/debug, built if missing);
+# Env:   ZBOND_REGTEST_BIN, ZBOND_REGTEST_DATA (as for up.sh); BIN_DIR (default <forum>/target/debug, built if missing);
 #        PORT (devnet API, 7660), BLOCK_MS (devnet block interval, 1000), MINE_EVERY (seconds between regtest
 #        blocks while the devnet runs, 2), PAYOUT_ZAT (100000000), TREASURY_ZAT (1000000000), KEEP=1 keeps the node,
 #        ANCHOR_EVERY (devnet blocks between periodic anchors, 30), ANCHOR_ZAT (anchor wallet funding, 2000000).
@@ -19,7 +19,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 FORUM="$(cd "$HERE/.." && pwd)"
 . "$HERE/env.sh"
-D="${1:-$ZKF_REGTEST_DATA/e2e-$(date +%Y%m%d-%H%M%S)}"
+D="${1:-$ZBOND_REGTEST_DATA/e2e-$(date +%Y%m%d-%H%M%S)}"
 BIN_DIR="${BIN_DIR:-$FORUM/target/debug}"
 PORT="${PORT:-7660}"
 BLOCK_MS="${BLOCK_MS:-1000}"
@@ -42,18 +42,18 @@ cleanup() { for p in "${PIDS[@]}"; do kill "$p" 2>/dev/null || true; wait "$p" 2
 trap cleanup EXIT
 par() { local ps=() rc=0; for c in "$@"; do bash -c "$c" & ps+=($!); done; for p in "${ps[@]}"; do wait "$p" || rc=1; done; return $rc; }
 
-if [ ! -x "$BIN_DIR/zkf" ] || [ ! -x "$BIN_DIR/zkf-testnet" ] || [ "${BUILD:-1}" = 1 ]; then
+if [ ! -x "$BIN_DIR/zbond" ] || [ ! -x "$BIN_DIR/zbond-testnet" ] || [ "${BUILD:-1}" = 1 ]; then
   step "build (feature testnet)"
-  (cd "$FORUM" && cargo build -q -p zkf-devnet -p zkf-testnet --features zkf-devnet/testnet)
+  (cd "$FORUM" && cargo build -q -p zbond-devnet -p zbond-testnet --features zbond-devnet/testnet)
 fi
-ZT() { "$BIN_DIR/zkf-testnet" --network regtest --lightwalletd "$LWD" "$@"; }
-zkf() { "$BIN_DIR/zkf" --demo "$D/demo" --node "$NODE" "$@"; }
-export -f zkf ZT
+ZT() { "$BIN_DIR/zbond-testnet" --network regtest --lightwalletd "$LWD" "$@"; }
+zbond() { "$BIN_DIR/zbond" --demo "$D/demo" --node "$NODE" "$@"; }
+export -f zbond ZT
 export BIN_DIR D NODE LWD
 
 step "1. regtest up (zebrad + lightwalletd + zingo wallet; idempotent)"
 "$HERE/up.sh" >"$D/up.log" 2>&1 || { cat "$D/up.log"; exit 1; }
-grep -E '^(lightwalletd|tip_height|nu7)=' "$ZKF_REGTEST_DATA/ENDPOINTS"
+grep -E '^(lightwalletd|tip_height|nu7)=' "$ZBOND_REGTEST_DATA/ENDPOINTS"
 ZT info
 
 step "2. treasury: FROST 2-of-3 (local DKG), regtest UA; shares 0600 in $D/treasury"
@@ -63,60 +63,60 @@ TUA="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["ua"])
 step "3. member wallets (single key, binary memo), the grant recipient and the operator's anchor wallet"
 mkdir -p "$D/demo/wallets"
 for u in alice bob carol grantee anchor; do ZT wallet new --out "$D/demo/wallets/$u.wallet.json" | tail -n 1 | sed "s/^/$u: /"; done
-ua() { "$BIN_DIR/zkf-testnet" wallet address --wallet "$D/demo/wallets/$1.wallet.json"; }
+ua() { "$BIN_DIR/zbond-testnet" wallet address --wallet "$D/demo/wallets/$1.wallet.json"; }
 
 step "4. fund from the zingo wallet: treasury deposit (text memo = plain donation) and the members"
-"$HERE/pay.sh" "$TUA" "$TREASURY_ZAT" "$(printf 'zkf treasury deposit' | od -An -tx1 | tr -d ' \n')"
+"$HERE/pay.sh" "$TUA" "$TREASURY_ZAT" "$(printf 'zbond treasury deposit' | od -An -tx1 | tr -d ' \n')"
 for u in alice bob carol; do "$HERE/pay.sh" "$(ua "$u")" "$MEMBER_ZAT" "$(printf "member $u" | od -An -tx1 | tr -d ' \n')"; done
-"$HERE/pay.sh" "$(ua anchor)" "$ANCHOR_ZAT" "$(printf 'zkf anchor wallet funding' | od -An -tx1 | tr -d ' \n')"
+"$HERE/pay.sh" "$(ua anchor)" "$ANCHOR_ZAT" "$(printf 'zbond anchor wallet funding' | od -An -tx1 | tr -d ' \n')"
 "$HERE/mine.sh" 3 >/dev/null
 for u in alice bob carol grantee anchor; do ZT wallet balance --wallet "$D/demo/wallets/$u.wallet.json" | tail -n 1 | sed "s/^/$u: /"; done
 ZT scan --keys "$D/treasury" | tail -n 1
 
 step "5. devnet genesis bound to the real treasury UFVK and the anchor wallet UFVK; leader with its own scan, anchoring"
-zkf genesis --seed "zkf-e2e-$(date +%s)" --treasury-public "$D/treasury/treasury.public.json" --lightwalletd "$LWD" \
+zbond genesis --seed "zbond-e2e-$(date +%s)" --treasury-public "$D/treasury/treasury.public.json" --lightwalletd "$LWD" \
   --anchor-wallet "$D/demo/wallets/anchor.wallet.json"
-"$BIN_DIR/zkf-node" --data "$D/node" --genesis "$D/demo/genesis.cbor" --keys "$D/demo" --port "$PORT" --block-ms "$BLOCK_MS" \
+"$BIN_DIR/zbond-node" --data "$D/node" --genesis "$D/demo/genesis.cbor" --keys "$D/demo" --port "$PORT" --block-ms "$BLOCK_MS" \
   --zcash "lightwalletd=$LWD" --treasury-keys "$D/treasury" \
   --anchor-wallet "$D/demo/wallets/anchor.wallet.json" --anchor-every "$ANCHOR_EVERY" >"$D/node.log" 2>&1 &
 NODE_PID=$!
 [ "$KEEP" = 1 ] || PIDS+=($NODE_PID)
-for _ in $(seq 200); do zkf status >/dev/null 2>&1 && break; sleep 0.2; done
-zkf status | head -n 2
+for _ in $(seq 200); do zbond status >/dev/null 2>&1 && break; sleep 0.2; done
+zbond status | head -n 2
 # Zcash blocks keep coming while the devnet runs (payments need zc_conf confirmations)
 ( while kill -0 "$NODE_PID" 2>/dev/null; do "$HERE/mine.sh" 1 >/dev/null 2>&1 || true; sleep "$MINE_EVERY"; done ) &
 PIDS+=($!)
 
 step "6. identities and nicks"
-par "zkf id register --user alice && zkf name commit --user alice --name alice && zkf name reveal --user alice" \
-    "zkf id register --user bob   && zkf name commit --user bob   --name bob   && zkf name reveal --user bob" \
-    "zkf id register --user carol && zkf name commit --user carol --name carol && zkf name reveal --user carol"
-zkf wait --blocks 3
+par "zbond id register --user alice && zbond name commit --user alice --name alice && zbond name reveal --user alice" \
+    "zbond id register --user bob   && zbond name commit --user bob   --name bob   && zbond name reveal --user bob" \
+    "zbond id register --user carol && zbond name commit --user carol --name carol && zbond name reveal --user carol"
+zbond wait --blocks 3
 
 step "7. alice proposes a grant of $PAYOUT_ZAT zat to the grantee's UA; bond paid from her member wallet (bound memo)"
-OUT="$(zkf propose --user alice --amount "$PAYOUT_ZAT" --to "$(ua grantee)" --title "Regtest grant" --body "Real payout on regtest" --method 3)"
+OUT="$(zbond propose --user alice --amount "$PAYOUT_ZAT" --to "$(ua grantee)" --title "Regtest grant" --body "Real payout on regtest" --method 3)"
 echo "$OUT"
 PID="$(echo "$OUT" | sed -n 's/^PID=//p')"
 
 step "8. encrypted votes, fees f_v paid from member wallets (bound memo)"
-par "zkf vote --user alice --proposal $PID --choice yes" \
-    "zkf vote --user bob   --proposal $PID --choice yes" \
-    "zkf vote --user carol --proposal $PID --choice no"
+par "zbond vote --user alice --proposal $PID --choice yes" \
+    "zbond vote --user bob   --proposal $PID --choice yes" \
+    "zbond vote --user carol --proposal $PID --choice no"
 
 step "9. tally (2-of-3 decryption shares) and ValidatorConfirm 2-of-3 (each on its own replay)"
-par "zkf tally-share --member validator0 --proposal $PID" "zkf tally-share --member validator2 --proposal $PID"
-zkf wait --proposal "$PID" --phase decided
-par "zkf confirm --validator validator0 --proposal $PID" "zkf confirm --validator validator1 --proposal $PID"
-zkf wait --proposal "$PID" --phase approved
-zkf status --proposal "$PID"
+par "zbond tally-share --member validator0 --proposal $PID" "zbond tally-share --member validator2 --proposal $PID"
+zbond wait --proposal "$PID" --phase decided
+par "zbond confirm --validator validator0 --proposal $PID" "zbond confirm --validator validator1 --proposal $PID"
+zbond wait --proposal "$PID" --phase approved
+zbond status --proposal "$PID"
 BEFORE="$(ZT wallet balance --wallet "$D/demo/wallets/grantee.wallet.json" | sed -n 's/^balance \([0-9]*\) zat.*/\1/p')"
 
 step "10. REAL payout: PCZT + Halo2 proof; seats validator0 and validator2 run policy_check, FROST 2-of-3; broadcast"
-OUT="$(zkf execute --proposal "$PID" --signers validator0,validator2 --submitter validator0)"
+OUT="$(zbond execute --proposal "$PID" --signers validator0,validator2 --submitter validator0)"
 echo "$OUT"
 TXID="$(echo "$OUT" | sed -n 's/^PAYOUT_TXID=//p')"
-zkf wait --proposal "$PID" --phase executed >/dev/null
-zkf status --proposal "$PID"
+zbond wait --proposal "$PID" --phase executed >/dev/null
+zbond status --proposal "$PID"
 
 step "11. payout transaction as zebrad sees it (getrawtransaction … 1)"
 rpc getrawtransaction "[\"$TXID\", 1]" | python3 -I -c '
@@ -159,10 +159,10 @@ done
 [ -z "$Q" ] || [ "$HEAD" -gt "$H_EXEC" ] || { echo "ERROR: anchors up to $H_EXEC not mined in time" >&2; grep 'anchor' "$D/node.log" | tail >&2; exit 1; }
 "$HERE/mine.sh" 3 >/dev/null
 sleep 4
-grep 'zkf-node: anchor' "$D/node.log" | tail -n 20
+grep 'zbond-node: anchor' "$D/node.log" | tail -n 20
 
-step "13. zkf-verify: recompute the devnet, own lightwalletd scan of the treasury, payout and anchors on the real chain"
-"$BIN_DIR/zkf-verify" --node "$NODE" --zcash "lightwalletd=$LWD" --treasury-public "$D/treasury/treasury.public.json" \
+step "13. zbond-verify: recompute the devnet, own lightwalletd scan of the treasury, payout and anchors on the real chain"
+"$BIN_DIR/zbond-verify" --node "$NODE" --zcash "lightwalletd=$LWD" --treasury-public "$D/treasury/treasury.public.json" \
   --anchor-every "$ANCHOR_EVERY" --html "$D/verify.html" | tee "$D/verify.txt"
 grep -q 'VERIFIED' "$D/verify.html" || { echo "ERROR: report is not VERIFIED" >&2; exit 1; }
 grep -q '^\[OK  \] anchors:' "$D/verify.txt" || { echo "ERROR: no anchors OK line" >&2; exit 1; }

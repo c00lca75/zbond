@@ -3,7 +3,7 @@
   "format_version": 1,
   "seed": "5a4b462d4550312d54562f76362d736967686173680000000000000000000000",
   "rng": "детерминированный поток BLAKE2b(b\"ZKF test vector key\", label[i]) (ПР-36), не ChaCha",
-  "status": "vector до кода (п.3 HANDOFF, D-79); Rust-реализация в zkf-escrow-cet обязана совпасть побайтно",
+  "status": "vector до кода (п.3 HANDOFF, D-79); Rust-реализация в zbond-escrow-cet обязана совпасть побайтно",
   "spec": [
     "ZIP-229 (v6, Final): digest-дерево, anchor → authorizing data",
     "ZIP-244",
@@ -103,6 +103,6 @@
   "notes": [
     "anchor в векторе — placeholder: при предподписи он ещё не выбран (ZIP-229 выносит anchor в авторизующие данные); в авторизующих данных он появляется при финализации, не меняя txid и подписи",
     "empty-компоненты (transparent/sapling/orchard) — хэш пустого входа под персонализацией узла",
-    "вторая реализация — Rust в zkf-escrow-cet; Python-функции v6_sighash.py — транскрипция текста ZIP"
+    "вторая реализация — Rust в zbond-escrow-cet; Python-функции v6_sighash.py — транскрипция текста ZIP"
   ]
 }

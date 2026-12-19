@@ -6,7 +6,7 @@
    D_i0 = C_i0 + 3·C_i1, every piece check, Lagrange reconstruction and the AD byte strings of the KEM seals.
    The generator G (RedPallas SpendAuth base) is taken from the file: Python cannot run hash-to-curve without a
    lot of code, so only "G is a point of Pallas, not O" is checked here; its equality with reddsa's FROST
-   generator is a Rust test (zkf-testnet `sealed_generator_is_reddsa`).
+   generator is a Rust test (zbond-testnet `sealed_generator_is_reddsa`).
 2. `50-governance/stf-04-escrow.json` (STF-50G §15): replays every block with an independent model of the escrow
    rules on top of gov_ref.py (envelope, replay, header), checks each message's result code, the lottery
    (arbiter = registry[LE64(H(ZKF_EscArbLot_v1, prev ‖ setup_hash))[0..8] mod |eligible|]), the canonical

@@ -3,9 +3,9 @@
 # writer could pump the counter to "quota exceeded" (507 for everyone) with nothing stored.
 # The files are staging names in `b/` (`*.tmp`): since А-111 the relay is the blob folder and nothing else, and a
 # plain write can put arbitrary bytes there only under a staging name.
-#   web/tests/relay-quota.sh [path/to/zkf-webgate]   (run from forum/; prints QUOTA OK)
+#   web/tests/relay-quota.sh [path/to/zbond-webgate]   (run from forum/; prints QUOTA OK)
 set -euo pipefail
-BIN="${1:-target/debug/zkf-webgate}"; D="$(mktemp -d)"; mkdir -p "$D/relay/b"
+BIN="${1:-target/debug/zbond-webgate}"; D="$(mktemp -d)"; mkdir -p "$D/relay/b"
 PORT=$((20000 + RANDOM % 20000))
 "$BIN" --listen 127.0.0.1:$PORT --relay "$D/relay" --relay-quota-mb 1 --write-per-min 0 > "$D/log" 2>&1 & G=$!
 trap 'kill $G 2>/dev/null; rm -rf "$D"' EXIT

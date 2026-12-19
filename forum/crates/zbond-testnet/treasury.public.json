@@ -1,0 +1,15 @@
+{
+  "birthday": 4741513,
+  "format": "zbond-testnet-treasury-v1",
+  "frost": {
+    "ciphersuite": "FROST(Pallas, BLAKE2b-512) / RedPallas SpendAuth",
+    "dkg": "local (one process)",
+    "min_signers": 2,
+    "participants": 3
+  },
+  "group_vk": "48f08d83891dd19a2642082fb67d299c07b4bb04ecfd3467f2eec26c50b28819",
+  "network": "test",
+  "note": "public: UA, UFVK (viewing key, published in the devnet genesis), birthday. Key shares are NOT here.",
+  "ua": "utest1dvkxv4gdz4sc44ra3y0g2k32v2998rlyx0zmr952k4f829xj9aqkyjrkp9uqxwcynp8djm3s84knp8yygcjltesw09dprt4zr5p4kg0p",
+  "ufvk": "uviewtest1nl3nsmy8cakdy0wcsu5lzrdrjhmjersa6mqfexg8fcu8am7467h8pdf5c2jj59ktalmh6pnm7g2lu88e4vk93s9fm76dkdh9dt8gqnvvytsxwwga7nqr3j3zsne0hpgjmgd36a20qe257uu00gwlqhjp9pc74phmd62da9pf67u9ecatr4z267gggat3v"
+}

@@ -2,11 +2,11 @@
   "file": "log2_q16.json",
   "format_version": 1,
   "status": "EP-1 prototype P-1 test vectors. NOT for real money. Unaudited.",
-  "description": "Consensus log2_q16 (DS §14.14, zkf-escrow-grid::log2_q16) and deal_weight_milli. Integers are decimal strings (u64 does not fit a JSON double). x < 2^16 → error Log2Domain; k = 0 → error InvalidParam. No randomness.",
+  "description": "Consensus log2_q16 (DS §14.14, zbond-escrow-grid::log2_q16) and deal_weight_milli. Integers are decimal strings (u64 does not fit a JSON double). x < 2^16 → error Log2Domain; k = 0 → error InvalidParam. No randomness.",
   "seed": "5a4b462d4550312d54562f6c6f67325f71313600000000000000000000000000",
-  "seed_ascii": "ZKF-EP1-TV/log2_q16",
+  "seed_ascii": "ZBOND-EP1-TV/log2_q16",
   "rng": "rand_chacha 0.3 ChaCha20Rng::from_seed(seed); bytes consumed by crate functions are recorded as `randomness`",
-  "generator": "escrow-sdk/crates/zkf-escrow-vectors (cargo run -p zkf-escrow-vectors --bin gen-vectors)",
+  "generator": "escrow-sdk/crates/zbond-escrow-vectors (cargo run -p zbond-escrow-vectors --bin gen-vectors)",
   "ds_log2": [
     {
       "x": "65536",

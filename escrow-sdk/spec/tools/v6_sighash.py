@@ -4,7 +4,7 @@
 Единственный источник — текст ZIP. Используется двумя способами:
   1) gen_v6_sighash.py строит spec/test-vectors/v6-sighash.json (до кода, правило HANDOFF §4);
   2) check_vectors.py (check_v6_sighash) пересчитывает дайджесты из сырых полей и сверяет.
-Когда появится крейт `zkf-escrow-cet`, Rust-реализация станет второй независимой стороной:
+Когда появится крейт `zbond-escrow-cet`, Rust-реализация станет второй независимой стороной:
 вектор проверяется «Python-транскрипция ↔ Rust» побайтно.
 """
 
@@ -26,14 +26,14 @@ def branch_bytes(branch: int) -> bytes:
 def stream(label: str, n: int) -> bytes:
     """Детерминированный поток байтов для тест-векторов.
 
-    Ключ потока — 16-байтовая персонализация `ZKFTestVecKey_1`, соответствующая домену
+    Ключ потока — 16-байтовая персонализация `ZBONDTestVecKey_1`, соответствующая домену
     «ZKF test vector key» (ПР-36, DS §14.13: только тесты, в сети запрещён) — сам домен
     19 байт и персонализацией BLAKE2b быть не может.
     """
     out = b""
     i = 0
     while len(out) < n:
-        out += bl(b"ZKFTestVecKey_1", label.encode() + b"[" + str(i).encode() + b"]")
+        out += bl(b"ZBONDTestVecKey_1", label.encode() + b"[" + str(i).encode() + b"]")
         i += 1
     return out[:n]
 

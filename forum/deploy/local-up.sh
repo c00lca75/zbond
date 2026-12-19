@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # The whole thing on your own computer, on the public Zcash testnet: the web app at http://localhost:8790 and the forum
-# chain (zkf-node + three demo validators). No root, no systemd: everything runs in this terminal; Ctrl-C stops it.
-#   deploy/local-up.sh            (from forum/; data in ~/.zkf-local; the first run builds for ~15 minutes)
+# chain (zbond-node + three demo validators). No root, no systemd: everything runs in this terminal; Ctrl-C stops it.
+#   deploy/local-up.sh            (from forum/; data in ~/.zbond-local; the first run builds for ~15 minutes)
 # One command starts everything: web app, gateway, forum chain node, validators. The first run asks for one arbiter
 # account's keys (My profile → "Copy my arbiter keys"); just Enter = demo arbiters.
 # Later runs ask whether to start from scratch ([y/N]); FORCE=1 = yes without asking. Web only: CHAIN=0.
 # Arbiters stake ZEC (D-87) on a new chain; STAKE=0 = a chain without stakes, STAKE_MIN = minimal stake in zat.
-# NETWORK=main: the Zcash mainnet, real ZEC, deals capped at 0.1 ZEC (D-100); data in ~/.zkf-local-main.
+# NETWORK=main: the Zcash mainnet, real ZEC, deals capped at 0.1 ZEC (D-100); data in ~/.zbond-local-main.
 # Needs: Rust with wasm32-wasip1, Node.js 20+, zig (pip install ziglang), python3, curl (see deploy/web-testnet/README.md).
 # Listens on 0.0.0.0 (LISTEN=127.0.0.1 to keep it to this computer). Passkeys need localhost or a secure origin: from
 # another computer use HTTPS (bootstrap.sh on a server) or the browser flag in deploy/web-testnet/README.md.
 set -euo pipefail
+. "$(dirname "$0")/legacy-env.sh"
+zbond_legacy_env ZBOND_LOCAL ZBOND_EXTRA_ARBITERS ZBOND_ONLY_EXTRA_ARBITERS ZBOND_DEMO_STAKE_MIN ZBOND_DEMO_ELECT_COLD ZBOND_DEMO_EPOCH_LEN ZBOND_DEMO_BEACON_K ZBOND_DEMO_ANCHOR_EVERY
 # A keys JSON is ~7 200 characters; a terminal in line mode cuts a typed line at 4 095, so read it with the
 # line editor off (-icanon). A path to a file with the JSON works too.
 read_long() {  # read_long VAR [TTY]
@@ -23,14 +25,14 @@ read_long() {  # read_long VAR [TTY]
   printf -v "$1" '%s' "$_v"
 }
 forum="$(cd "$(dirname "$0")/.." && pwd)"; cd "$forum"
-D="${ZKF_LOCAL:-$HOME/.zkf-local}"; PORT="${PORT:-8790}"; NPORT="${NODE_PORT:-7691}"
+D="${ZBOND_LOCAL:-$HOME/.zbond-local}"; PORT="${PORT:-8790}"; NPORT="${NODE_PORT:-7691}"
 LISTEN="${LISTEN:-0.0.0.0}"   # all interfaces, so others in your network reach it; LISTEN=127.0.0.1 for this computer only
 LWD="${LWD:-}"; BIN="$forum/target/release"
 NETWORK="${NETWORK:-test}"   # test | main (D-100: real ZEC, deals capped at 0.1 ZEC; only when asked for)
 case "$NETWORK" in test) DEF_LWD=https://testnet.zec.rocks:443;; main) DEF_LWD=https://zec.rocks:443;; *) echo "NETWORK: test or main" >&2; exit 2;; esac
 LWD="${LWD:-$DEF_LWD}"
 if [ "$NETWORK" = main ]; then
-  D="${ZKF_LOCAL:-$HOME/.zkf-local-main}"   # its own data: a mainnet chain never mixes with a testnet one
+  D="${ZBOND_LOCAL:-$HOME/.zbond-local-main}"   # its own data: a mainnet chain never mixes with a testnet one
   echo "== MAINNET: real ZEC. Unaudited software; every deal holds at most 0.1 ZEC (D-100). Keep small amounts only."
 fi
 # Start over: everything this script keeps (forum chain, relay messages, logs) goes; then a new genesis. The
@@ -51,16 +53,16 @@ python3 -c 'import ziglang' 2>/dev/null || command -v zig >/dev/null || { echo "
 
 echo "== build (the first time about 15 minutes)"
 web/build.sh
-cargo build -q --release --locked -p zkf-webgate -p zkf-testnet
-cargo build -q --release --locked -p zkf-devnet --features testnet
+cargo build -q --release --locked -p zbond-webgate -p zbond-testnet
+cargo build -q --release --locked -p zbond-devnet --features testnet
 
 mkdir -p "$D/relay"; chmod 700 "$D"
 if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$PORT/"; then
-  echo "port $PORT is already taken (an older zkf-webgate? stop it: pkill -f zkf-webgate), or use PORT=8791" >&2; exit 2
+  echo "port $PORT is already taken (an older zbond-webgate? stop it: pkill -f zbond-webgate), or use PORT=8791" >&2; exit 2
 fi
 pids=(); trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT INT TERM
 nodep=(); [ "${CHAIN:-1}" = 0 ] || nodep=(--node-port "$NPORT")
-"$BIN/zkf-webgate" --listen "$LISTEN:$PORT" --relay "$D/relay" --static "$forum/web/dist" \
+"$BIN/zbond-webgate" --listen "$LISTEN:$PORT" --relay "$D/relay" --static "$forum/web/dist" \
   --lightwalletd "$LWD" --network "$NETWORK" "${nodep[@]}" > "$D/gate.log" 2>&1 & pids+=($!)
 for _ in $(seq 40); do curl -sf -o /dev/null "http://127.0.0.1:$PORT/gate.json" && break; sleep 0.5; done
 curl -sf -o /dev/null "http://127.0.0.1:$PORT/gate.json" || { echo "the gateway did not start: $D/gate.log" >&2; exit 1; }
@@ -83,7 +85,7 @@ if [ "${CHAIN:-1}" != 0 ]; then
     if [ -n "${ARBITER_KEYS:-}" ] && [ -f "$ARBITER_KEYS" ]; then
       cp "$ARBITER_KEYS" "$C/extra-arbiters.json.in"
       if python3 -I -c 'import json,sys; k=json.load(open(sys.argv[1])); k=k if isinstance(k,list) else [k]; print(json.dumps([{x: a[x] for x in ("ed_pk","mldsa_pk","ek","x_pk")} for a in k]))' "$C/extra-arbiters.json.in" > "$C/extra-arbiters.json" 2>/dev/null; then
-        extra=(ZKF_EXTRA_ARBITERS="$C/extra-arbiters.json"); echo "   arbiter keys from $ARBITER_KEYS"
+        extra=(ZBOND_EXTRA_ARBITERS="$C/extra-arbiters.json"); echo "   arbiter keys from $ARBITER_KEYS"
       fi
       rm -f "$C/extra-arbiters.json.in"
     fi
@@ -92,21 +94,21 @@ if [ "${CHAIN:-1}" != 0 ]; then
       [ -z "$line" ] && { echo "   demo arbiters run by this script"; break; }
       if printf '%s' "$line" | python3 -I -c 'import json,re,sys; k=json.load(sys.stdin); assert all(isinstance(k.get(x),str) and re.fullmatch("[0-9a-f]+",k[x]) for x in ("ed_pk","mldsa_pk","ek","x_pk")); print(json.dumps([{x: k[x] for x in ("ed_pk","mldsa_pk","ek","x_pk")}]))' > "$C/extra-arbiters.json" 2>/dev/null; then
         # a local chain: yours joins the three demo arbiters run by this script (a server chain: chain-init.sh, yours only)
-        extra=(ZKF_EXTRA_ARBITERS="$C/extra-arbiters.json"); break
+        extra=(ZBOND_EXTRA_ARBITERS="$C/extra-arbiters.json"); break
       fi
       echo "  not the keys JSON from 'Copy my arbiter keys'; try again"
     done
-    tip="$("$BIN/zkf-testnet" --network "$NETWORK" --lightwalletd "$LWD" info | awk '$1=="tip"{print $2}')"
+    tip="$("$BIN/zbond-testnet" --network "$NETWORK" --lightwalletd "$LWD" info | awk '$1=="tip"{print $2}')"
     [[ "$tip" =~ ^[0-9]+$ ]] || { echo "cannot read the Zcash tip from $LWD" >&2; exit 1; }
     echo "$tip" > "$C/start-tip"
     # D-86/D-87: arbiters set a fee and stake ZEC on Zcash (My profile → "My arbiter fee and stake"); the minimal
     # stake is small for faucet coins (STAKE_MIN zat, default 0.01 ZEC). STAKE=0: the older chain without stakes.
     escrow_flag=--escrow-stake; [ "${STAKE:-1}" = 0 ] && escrow_flag=--escrow-sealed
-    export ZKF_DEMO_STAKE_MIN="${STAKE_MIN:-1000000}"
+    export ZBOND_DEMO_STAKE_MIN="${STAKE_MIN:-1000000}"
     # Real Zcash anchors (§10 p. 4): with a treasury key set and a funded anchor wallet in $ZC_DIR, the chain is bound
     # to the real Zcash network: its blocks are anchored in Zcash memos every ANCHOR_EVERY blocks (default 200 = 10 min,
     # one small fee each). Make them once:  deploy/zc-setup.sh   ZC=mock: the older chain with a mock Zcash view.
-    ZC_DIR="${ZC_DIR:-$HOME/.zkf-local-zc${NETWORK/test/}}"; real=()
+    ZC_DIR="${ZC_DIR:-$HOME/.zbond-local-zc${NETWORK/test/}}"; real=()
     if [ "${ZC:-auto}" != mock ] && [ -f "$ZC_DIR/anchor.wallet.json" ] && [ -f "$ZC_DIR/treasury/treasury.public.json" ]; then
       real=(--treasury-public "$ZC_DIR/treasury/treasury.public.json" --lightwalletd "$LWD" --anchor-wallet "$ZC_DIR/anchor.wallet.json")
       echo "$ZC_DIR" > "$C/zc-real"; echo "   Zcash: REAL $NETWORK anchors from $ZC_DIR (every ${ANCHOR_EVERY:-200} blocks)"
@@ -115,8 +117,8 @@ if [ "${CHAIN:-1}" != 0 ]; then
     fi
     gen() {
       rm -rf "$C/demo"
-      env "$@" ZKF_DEMO_ELECT_COLD=1 ZKF_DEMO_EPOCH_LEN=100000 ZKF_DEMO_BEACON_K=12 ZKF_DEMO_ANCHOR_EVERY="${ANCHOR_EVERY:-200}" \
-        "$BIN/zkf" --demo "$C/demo" genesis --seed "zkf-local-$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" "$escrow_flag" "${real[@]}"
+      env "$@" ZBOND_DEMO_ELECT_COLD=1 ZBOND_DEMO_EPOCH_LEN=100000 ZBOND_DEMO_BEACON_K=12 ZBOND_DEMO_ANCHOR_EVERY="${ANCHOR_EVERY:-200}" \
+        "$BIN/zbond" --demo "$C/demo" genesis --seed "zbond-local-$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" "$escrow_flag" "${real[@]}"
     }
     if ! gen "${extra[@]}" > "$C/genesis.log" 2>&1; then
       echo "   genesis with your arbiter failed ($(tail -n 1 "$C/genesis.log")); going on with the demo arbiters only"
@@ -130,11 +132,11 @@ if [ "${CHAIN:-1}" != 0 ]; then
   else
     zcflags=(--zc-mine-per-block 0 --zc-start-tip "$(cat "$C/start-tip")")
   fi
-  "$BIN/zkf-node" --data "$C/node" --genesis "$C/demo/genesis.cbor" --keys "$C/demo" --port "$NPORT" --block-ms 3000 \
+  "$BIN/zbond-node" --data "$C/node" --genesis "$C/demo/genesis.cbor" --keys "$C/demo" --port "$NPORT" --block-ms 3000 \
     "${zcflags[@]}" > "$C/node.log" 2>&1 & pids+=($!)
   for _ in $(seq 60); do curl -sf -o /dev/null "http://127.0.0.1:$NPORT/status" && break; sleep 0.5; done
-  curl -sf -o /dev/null "http://127.0.0.1:$NPORT/status" || { echo "zkf-node did not start: $C/node.log" >&2; exit 1; }
-  CHAIN_DIR="$C" BIN_DIR="$BIN" NODE_PORT="$NPORT" LWD="$LWD" NETWORK="$NETWORK" "$forum/deploy/web-testnet/zkf-validators.sh" \
+  curl -sf -o /dev/null "http://127.0.0.1:$NPORT/status" || { echo "zbond-node did not start: $C/node.log" >&2; exit 1; }
+  CHAIN_DIR="$C" BIN_DIR="$BIN" NODE_PORT="$NPORT" LWD="$LWD" NETWORK="$NETWORK" "$forum/deploy/web-testnet/zbond-validators.sh" \
     > "$C/validators.log" 2>&1 & pids+=($!)
   echo "== forum chain up (node 127.0.0.1:$NPORT, logs in $C)"
 fi

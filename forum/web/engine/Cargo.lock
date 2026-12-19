@@ -3846,7 +3846,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zkf-chat"
+name = "zbond-chat"
 version = "0.1.0"
 dependencies = [
  "blake3",
@@ -3855,11 +3855,11 @@ dependencies = [
  "serde",
  "serde_json",
  "windows-sys 0.61.2",
- "zkf-deal-chat",
+ "zbond-deal-chat",
 ]
 
 [[package]]
-name = "zkf-deal-chat"
+name = "zbond-deal-chat"
 version = "0.1.0"
 dependencies = [
  "blake2b_simd",
@@ -3874,7 +3874,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zkf-devnet"
+name = "zbond-devnet"
 version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
@@ -3883,22 +3883,22 @@ dependencies = [
  "ml-dsa",
  "rand_core 0.6.4",
  "serde_json",
- "zkf-deal-chat",
- "zkf-escrow-seal",
- "zkf-gov-core",
- "zkf-gov-zcash",
- "zkf-zkrep",
+ "zbond-deal-chat",
+ "zbond-escrow-seal",
+ "zbond-gov-core",
+ "zbond-gov-zcash",
+ "zbond-zkrep",
 ]
 
 [[package]]
-name = "zkf-escrow-grid"
+name = "zbond-escrow-grid"
 version = "0.1.0"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
-name = "zkf-escrow-seal"
+name = "zbond-escrow-seal"
 version = "0.1.0"
 dependencies = [
  "blake2b_simd",
@@ -3907,12 +3907,12 @@ dependencies = [
  "pasta_curves 0.5.2",
  "rand_core 0.6.4",
  "zeroize",
- "zkf-deal-chat",
- "zkf-gov-core",
+ "zbond-deal-chat",
+ "zbond-gov-core",
 ]
 
 [[package]]
-name = "zkf-gov-core"
+name = "zbond-gov-core"
 version = "0.1.0"
 dependencies = [
  "blake2b_simd",
@@ -3922,11 +3922,11 @@ dependencies = [
  "ml-dsa",
  "pasta_curves 0.5.2",
  "rand_core 0.6.4",
- "zkf-zkrep",
+ "zbond-zkrep",
 ]
 
 [[package]]
-name = "zkf-gov-zcash"
+name = "zbond-gov-zcash"
 version = "0.1.0"
 dependencies = [
  "orchard",
@@ -3935,19 +3935,19 @@ dependencies = [
  "rand_core 0.10.1",
  "zcash_note_encryption",
  "zcash_protocol",
- "zkf-gov-core",
- "zkf-zcash-tx",
+ "zbond-gov-core",
+ "zbond-zcash-tx",
 ]
 
 [[package]]
-name = "zkf-host"
+name = "zbond-host"
 version = "0.1.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
-name = "zkf-testnet"
+name = "zbond-testnet"
 version = "0.1.0"
 dependencies = [
  "blake2b_simd",
@@ -3981,16 +3981,16 @@ dependencies = [
  "zcash_protocol",
  "zcash_script",
  "zcash_transparent",
- "zkf-deal-chat",
- "zkf-escrow-seal",
- "zkf-gov-core",
- "zkf-gov-zcash",
- "zkf-host",
- "zkf-zcash-tx",
+ "zbond-deal-chat",
+ "zbond-escrow-seal",
+ "zbond-gov-core",
+ "zbond-gov-zcash",
+ "zbond-host",
+ "zbond-zcash-tx",
 ]
 
 [[package]]
-name = "zkf-zcash-tx"
+name = "zbond-zcash-tx"
 version = "0.1.0"
 dependencies = [
  "orchard",
@@ -4003,11 +4003,11 @@ dependencies = [
  "zcash_note_encryption",
  "zcash_primitives",
  "zcash_protocol",
- "zkf-escrow-grid",
+ "zbond-escrow-grid",
 ]
 
 [[package]]
-name = "zkf-zkrep"
+name = "zbond-zkrep"
 version = "0.1.0"
 dependencies = [
  "blake2b_simd",
@@ -4030,7 +4030,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zkfd"
+name = "zbondd"
 version = "0.1.0"
 dependencies = [
  "blake2b_simd",
@@ -4044,25 +4044,25 @@ dependencies = [
  "serde_json",
  "subtle",
  "zeroize",
- "zkf-chat",
- "zkf-deal-chat",
- "zkf-devnet",
- "zkf-escrow-seal",
- "zkf-gov-core",
- "zkf-host",
- "zkf-testnet",
- "zkf-zkrep",
+ "zbond-chat",
+ "zbond-deal-chat",
+ "zbond-devnet",
+ "zbond-escrow-seal",
+ "zbond-gov-core",
+ "zbond-host",
+ "zbond-testnet",
+ "zbond-zkrep",
 ]
 
 [[package]]
-name = "zkfd-web"
+name = "zbondd-web"
 version = "0.1.0"
 dependencies = [
  "argon2",
  "hex",
  "serde_json",
- "zkf-chat",
- "zkfd",
+ "zbond-chat",
+ "zbondd",
 ]
 
 [[package]]
