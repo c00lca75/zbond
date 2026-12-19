@@ -28,6 +28,9 @@ done
 sed -e "s|@LWD@|$(esc "$LWD")|" -e "s|@NET@|$NETWORK|" -e "s|@MIRRORS@|$(esc "$mir")|" "$here/zkf-webgate.service" > /etc/systemd/system/zkf-webgate.service
 # a forum chain started by chain-init.sh stays connected when install.sh runs again (an update)
 if [ -e /var/lib/zkf-web/chain/demo/genesis.cbor ]; then
+  # a node unit written by an older chain-init.sh: empty blocks at most once a minute (every client checks each block)
+  u=/etc/systemd/system/zkf-node.service
+  [ -e "$u" ] && ! grep -q -- '--empty-ms' "$u" && sed -i 's|--block-ms 3000 |--block-ms 3000 --empty-ms 60000 |' "$u" && systemctl daemon-reload
   sed -i "s|--network $NETWORK|--network $NETWORK --node-port 7691|" /etc/systemd/system/zkf-webgate.service
   install -m 0755 "$here/zkf-validators.sh" /opt/zkf-web/bin/
   systemctl restart zkf-node zkf-validators 2>/dev/null || true
