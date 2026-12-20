@@ -32,9 +32,6 @@ pub const MAX_ITEMS: usize = 64;
 pub const MAX_REASON: usize = 500;
 /// `21·10^14` zatoshi.
 pub const MAX_ZAT: u64 = 2_100_000_000_000_000;
-/// D-100: the most a mainnet deal may hold (amount + the seller's collateral): 0.1 ZEC. Real money runs on code that
-/// had no outside audit, so a deal can only lose this much. Every party checks it on the invite.
-pub const MAINNET_DEAL_CAP_ZAT: u64 = 10_000_000;
 
 pub const SEAT_BUYER: u8 = 1;
 pub const SEAT_SELLER: u8 = 2;
@@ -368,9 +365,6 @@ impl Invite {
                 .checked_add(self.collateral_zat)
                 .is_none_or(|t| t > MAX_ZAT)
             || !matches!(self.network.as_str(), "regtest" | "test" | "main")
-            // D-100: on the mainnet a deal is capped (amount + collateral)
-            || (self.network == "main"
-                && self.amount_zat.saturating_add(self.collateral_zat) > MAINNET_DEAL_CAP_ZAT)
             || !ua_ok(&self.buyer_ua)
             || ids[0] == ids[1]
             || ids[0] == ids[2]
@@ -1321,7 +1315,7 @@ mod tests {
     }
 
     #[test]
-    fn mainnet_invite_is_capped() {
+    fn mainnet_invite_has_no_cap() {
         let main = |amount_zat, collateral_zat| Invite {
             network: "main".into(),
             buyer_ua: "u1abc".into(),
@@ -1330,19 +1324,7 @@ mod tests {
             collateral_zat,
             ..invite()
         };
-        assert!(main(MAINNET_DEAL_CAP_ZAT, 0).check().is_ok());
-        assert!(main(MAINNET_DEAL_CAP_ZAT - 1_000_000, 1_000_000)
-            .check()
-            .is_ok());
-        assert!(main(MAINNET_DEAL_CAP_ZAT + 1, 0).check().is_err());
-        assert!(main(MAINNET_DEAL_CAP_ZAT, 1).check().is_err());
-        // the cap is for the mainnet only
-        assert!(Invite {
-            amount_zat: MAINNET_DEAL_CAP_ZAT * 100,
-            ..invite()
-        }
-        .check()
-        .is_ok());
+        assert!(main(100_000_000_000, 50_000_000_000).check().is_ok());
         assert!(Invite {
             network: "mainnet".into(),
             ..invite()
@@ -1377,10 +1359,6 @@ mod tests {
             },
             Invite {
                 fee_cap: 100_000_001,
-                ..invite()
-            },
-            Invite {
-                network: "main".into(),
                 ..invite()
             },
             Invite {

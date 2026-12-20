@@ -1,6 +1,6 @@
 //! Which Zcash network the adapter runs on: the public **testnet**, or a local **regtest** (zebrad + lightwalletd on
-//! loopback, NU7/Ironwood active from a configured height), or the **mainnet** when chosen explicitly (D-100: real ZEC,
-//! deals capped by `MAINNET_DEAL_CAP_ZAT`; NU7 since 3 543 405, NU8 since 3 685 000).
+//! loopback, NU7/Ironwood active from a configured height), or the **mainnet** when chosen explicitly (D-100: real ZEC;
+//! NU7 since 3 543 405, NU8 since 3 685 000).
 //!
 //! - mainnet: lightwalletd over TLS, `chainName = "main"`, Sapling at 419 200, addresses `u1…`, viewing keys `uview1…`;
 //!
@@ -19,8 +19,7 @@ use crate::Error;
 /// Network of the adapter (also a `zcash_protocol::consensus::Parameters` for address/key encoding).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ZNet {
-    /// The Zcash mainnet: real ZEC (D-100). Only when chosen explicitly (`--network main`); deals are capped
-    /// ([`crate::MAINNET_DEAL_CAP_ZAT`]).
+    /// The Zcash mainnet: real ZEC (D-100). Only when chosen explicitly (`--network main`).
     Main,
     Test,
     Regtest(LocalNetwork),

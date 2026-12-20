@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use crate::node::NodeCfg;
 use crate::Daemon;
 
-pub const USAGE: &str = "zbondd [--home DIR] [--relay DIR] [--port 8787] [--node http://127.0.0.1:7650[/node]] [--plain]   (listens on 127.0.0.1 only; --plain: line console instead of the clickable window)\n     [--zcash-lightwalletd 127.0.0.1:9067 [--zcash-lightwalletd-check HOST:PORT] --zcash-network regtest]   (deal escrow; build with --features zcash)\n     [--tor | --proxy socks5h://HOST:PORT | --proxy http://HOST:PORT]   (lightwalletd and the USD rate through Tor or a proxy; the node and relay are local)\n     [--price-url URL | --no-price-feed]   (USD rate for the price helper: CoinGecko by default, or a gateway's /rate.json)\n     [--faucet-url https://zbond.cc]   (the \"free test coins\" button through that gateway's faucet; it learns your address)";
+pub const USAGE: &str = "zbondd [--home DIR] [--relay DIR] [--port 8787] [--node http://127.0.0.1:7650[/node]] [--node-main URL] [--plain]   (listens on 127.0.0.1 only; --node: the testnet forum chain, --node-main: the mainnet one, used on mainnet; --plain: line console instead of the clickable window)\n     [--zcash-lightwalletd 127.0.0.1:9067 [--zcash-lightwalletd-check HOST:PORT] --zcash-network regtest]   (deal escrow; build with --features zcash)\n     [--tor | --proxy socks5h://HOST:PORT | --proxy http://HOST:PORT]   (lightwalletd and the USD rate through Tor or a proxy; the node and relay are local)\n     [--price-url URL | --no-price-feed]   (USD rate for the price helper: CoinGecko by default, or a gateway's /rate.json)\n     [--faucet-url https://zbond.cc]   (the \"free test coins\" button through that gateway's faucet; it learns your address)";
 
 pub fn arg(a: &[String], name: &str) -> Option<String> {
     a.iter()
@@ -145,15 +145,23 @@ pub fn build(a: &[String]) -> Result<(Daemon, PathBuf), (i32, String)> {
     let port: u16 = arg(a, "--port")
         .and_then(|p| p.parse().ok())
         .unwrap_or(8787);
-    let node = match arg(a, "--node").map(|u| node_arg(&u)) {
+    // An arbiter keeps two separate deposits: its testnet stake on the testnet forum chain (`--node`) and its mainnet
+    // stake on the mainnet forum chain (`--node-main`). Each forum chain watches one Zcash network, so the node is
+    // picked by the network this run uses.
+    let flag = if run_is_mainnet(a, &home) && a.iter().any(|x| x == "--node-main") {
+        "--node-main"
+    } else {
+        "--node"
+    };
+    let node = match arg(a, flag).map(|u| node_arg(&u)) {
         None => None,
         Some(Ok(n)) => Some(n),
-        Some(Err(e)) => return Err((2, format!("zbondd: {e}"))),
+        Some(Err(e)) => return Err((2, format!("zbondd: {flag}: {e}"))),
     };
-    if a.iter().any(|x| x == "--node") && node.is_none() {
+    if a.iter().any(|x| x == flag) && node.is_none() {
         return Err((
             2,
-            "zbondd: --node needs a value: http://127.0.0.1:PORT".into(),
+            format!("zbondd: {flag} needs a value: http://127.0.0.1:PORT"),
         ));
     }
     let d = Daemon::new(&home, &relay, port).and_then(|d| match node {
@@ -257,6 +265,22 @@ pub fn default_lwd(net: &str) -> &'static str {
 /// `network.json` in the home: `{"network": "test"|"main", "lightwalletd": URL}`, written by `net`.
 #[cfg(not(target_os = "wasi"))]
 pub const NET_FILE: &str = "network.json";
+
+/// Does this run use the Zcash mainnet (`--zcash-network main`, or `net main` saved in the home)?
+fn run_is_mainnet(a: &[String], home: &Path) -> bool {
+    if arg(a, "--zcash-lightwalletd").is_some() {
+        return arg(a, "--zcash-network").as_deref() == Some("main");
+    }
+    #[cfg(not(target_os = "wasi"))]
+    {
+        saved_net(home).is_some_and(|(n, _)| n == "main")
+    }
+    #[cfg(target_os = "wasi")]
+    {
+        let _ = home;
+        false
+    }
+}
 
 #[cfg(not(target_os = "wasi"))]
 fn saved_net(home: &Path) -> Option<(String, String)> {

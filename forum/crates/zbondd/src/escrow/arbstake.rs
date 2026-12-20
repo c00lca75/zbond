@@ -218,6 +218,8 @@ impl Daemon {
         });
         Ok(json!({
             "available": true,
+            // the testnet and the mainnet stake are two separate deposits, each on its own network's forum chain
+            "network": self.forum_zc_network(),
             "arbiter": m.arbiter,
             "rules": { "s_min_zat": m.sc.s_min, "s_min": fmt_zec(m.sc.s_min), "rho_bp": m.sc.rho, "fee_max_bp": m.sc.fee_max,
                        "min_lock": m.sc.min_lock, "committee": m.sc.committee.len(), "t": m.t },

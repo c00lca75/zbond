@@ -244,8 +244,9 @@ const others = (n) => n + ' other identit' + (n === 1 ? 'y' : 'ies');
             </div>
           </section>
           <section v-if="stk && stk.available" id="profile-stake" class="card">
-            <div class="card-head"><Icon name="coin" /><h3>My arbiter fee and stake</h3></div>
+            <div class="card-head"><Icon name="coin" /><h3>My arbiter fee and stake</h3><Badge id="stake-net" :text="stk.network === 'main' ? 'Mainnet stake · real ZEC' : 'Testnet stake'" :cls="stk.network === 'main' ? 'badge-warn' : 'badge-quiet'" /></div>
             <div class="card-body">
+              <p class="card-note">Your testnet stake and your mainnet stake are two separate deposits: each lives on its own network’s forum chain and covers only that network’s deals. Switch the network to see or deposit the other one.</p>
               <p v-if="!stk.arbiter" class="hint">You are not an arbiter on this forum chain yet. Stand in Network → Elections first; then set your fee and deposit your stake here.</p>
               <template v-else>
                 <p class="hint">The lottery draws you only for deals your free stake covers ({{ stk.rules.rho_bp / 100 }} % of your open cases must stay covered) and only if your fee fits the deal. Signing two different rulings on one deal burns your stake.</p>

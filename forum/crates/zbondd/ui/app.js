@@ -10714,9 +10714,6 @@ var _sfc_main$21 = {
 		}
 		const curTerms = computed(() => st.dstate && st.dstate.terms && st.dstate.terms.current || null);
 		const termsZat = computed(() => curTerms.value ? zatOf(curTerms.value.amount) : 0);
-		const isMain = computed(() => !!(st.info && st.info.escrow && st.info.escrow.network === "main"));
-		const dealCapZat = computed(() => st.info && st.info.escrow && st.info.escrow.deal_cap_zat || 0);
-		const capLeft = computed(() => dealCapZat.value ? Math.max(0, dealCapZat.value - termsZat.value) / 1e8 : 0);
 		const covered = (amt) => sealed.value && cover.value.staked && cover.value.best_zat >= amt;
 		function create() {
 			const a = arbiter.value.trim().replace(/^@/, "").toLowerCase();
@@ -10732,10 +10729,6 @@ var _sfc_main$21 = {
 					arbErr.value = "Collateral: an amount in ZEC, like 0.5 (up to 8 decimals).";
 					return;
 				}
-			}
-			if (isMain.value && dealCapZat.value && termsZat.value + c > dealCapZat.value) {
-				arbErr.value = "On the Zcash mainnet a deal holds at most " + dealCapZat.value / 1e8 + " ZEC together with the seller’s guarantee: the price is " + (curTerms.value ? curTerms.value.amount : "?") + " ZEC, so the guarantee can be at most " + capLeft.value + " ZEC.";
-				return;
 			}
 			arbErr.value = "";
 			request("/api/escrow/create", {
@@ -11076,11 +11069,7 @@ var _sfc_main$21 = {
 								autocomplete: "off",
 								placeholder: "0 = none"
 							}, null, 512), [[vModelText, collateral.value]]),
-							createBaseVNode("span", { class: "card-note" }, "The seller puts it into the same safe before you pay. It goes back to the seller unless the arbiter gives you part of it for damage."),
-							isMain.value && dealCapZat.value ? (openBlock(), createElementBlock("p", {
-								key: 0,
-								class: "card-note"
-							}, "Mainnet: the price plus the guarantee stays at or below " + toDisplayString(dealCapZat.value / 1e8) + " ZEC, so this guarantee can be at most " + toDisplayString(capLeft.value) + " ZEC.", 1)) : createCommentVNode("", true)
+							createBaseVNode("span", { class: "card-note" }, "The seller puts it into the same safe before you pay. It goes back to the seller unless the arbiter gives you part of it for damage.")
 						])]),
 						covered(termsZat.value) ? (openBlock(), createElementBlock("div", {
 							key: 4,
@@ -15817,7 +15806,15 @@ var _sfc_main$10 = {
 					key: 7,
 					id: "profile-stake",
 					class: "card"
-				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$68, { name: "coin" }), createBaseVNode("h3", null, "My arbiter fee and stake")]), createBaseVNode("div", { class: "card-body" }, [!stk.value.arbiter ? (openBlock(), createElementBlock("p", {
+				}, [createBaseVNode("div", { class: "card-head" }, [
+					createVNode(_sfc_main$68, { name: "coin" }),
+					createBaseVNode("h3", null, "My arbiter fee and stake"),
+					createVNode(_sfc_main$31, {
+						id: "stake-net",
+						text: stk.value.network === "main" ? "Mainnet stake · real ZEC" : "Testnet stake",
+						cls: stk.value.network === "main" ? "badge-warn" : "badge-quiet"
+					}, null, 8, ["text", "cls"])
+				]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "card-note" }, "Your testnet stake and your mainnet stake are two separate deposits: each lives on its own network’s forum chain and covers only that network’s deals. Switch the network to see or deposit the other one."), !stk.value.arbiter ? (openBlock(), createElementBlock("p", {
 					key: 0,
 					class: "hint"
 				}, "You are not an arbiter on this forum chain yet. Stand in Network → Elections first; then set your fee and deposit your stake here.")) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [
@@ -16476,10 +16473,6 @@ var _sfc_main$3 = {
 		const next = /* @__PURE__ */ ref(1);
 		const usdBox = /* @__PURE__ */ ref(null);
 		const heading = computed(() => next.value > 1 ? "Propose terms · revision " + next.value : "Propose terms");
-		const escNet = computed(() => st.info && st.info.escrow && st.info.escrow.network || "");
-		const mainnet = computed(() => escNet.value === "main");
-		const capZat = computed(() => st.info && st.info.escrow && st.info.escrow.deal_cap_zat || 0);
-		const capZec = computed(() => capZat.value ? capZat.value / 1e8 : 0);
 		function zatOf(txt) {
 			const m = /^(\d{1,8})(?:\.(\d{1,8}))?$/.exec(String(txt).trim());
 			if (!m) return null;
@@ -16515,11 +16508,7 @@ var _sfc_main$3 = {
 				error.value = "Pick a deadline date.";
 				return;
 			}
-			const z = zatOf(a);
-			if (mainnet.value && capZat.value && z > capZat.value) {
-				error.value = "On the Zcash mainnet a deal holds at most " + capZec.value + " ZEC together with the seller’s guarantee. Lower the price.";
-				return;
-			}
+			zatOf(a);
 			const ts = Math.floor(Date.UTC(+dl[1], +dl[2] - 1, +dl[3], 23, 59, 59) / 1e3);
 			if (await request("/api/terms", {
 				deal: st.current,
@@ -16568,12 +16557,7 @@ var _sfc_main$3 = {
 						modelValue: amount.value,
 						"onUpdate:modelValue": _cache[1] || (_cache[1] = ($event) => amount.value = $event),
 						idp: "t"
-					}, null, 8, ["modelValue"]),
-					mainnet.value && capZat.value ? (openBlock(), createElementBlock("p", {
-						key: 0,
-						id: "t-cap",
-						class: "card-note"
-					}, "Mainnet: the price plus the seller’s guarantee stays at or below " + toDisplayString(capZec.value) + " ZEC.", 1)) : createCommentVNode("", true)
+					}, null, 8, ["modelValue"])
 				]), createBaseVNode("div", { class: "field" }, [createBaseVNode("label", { for: "t-deadline" }, [createTextVNode("Deadline "), createBaseVNode("span", { class: "opt" }, "UTC")]), withDirectives(createBaseVNode("input", {
 					id: "t-deadline",
 					"onUpdate:modelValue": _cache[2] || (_cache[2] = ($event) => deadline.value = $event),

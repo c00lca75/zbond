@@ -481,10 +481,7 @@ impl Daemon {
         {
             match &self.esc {
                 Some(e) => {
-                    // D-100: the most a deal may hold on the mainnet (price + the seller's guarantee), so the app
-                    // can say no while the price is typed instead of at the safe's setup
-                    json!({ "available": true, "network": e.chain.net().name(), "chain": e.chain.describe(),
-                            "deal_cap_zat": zbond_deal_chat::escrow::MAINNET_DEAL_CAP_ZAT })
+                    json!({ "available": true, "network": e.chain.net().name(), "chain": e.chain.describe() })
                 }
                 None => {
                     json!({ "available": false, "reason": "built with escrow, but started without --zcash-lightwalletd" })

@@ -76,7 +76,8 @@ Each line below runs on https://zbond.cc or in the scripts named in [docs/BUILD-
 | Mobile layout, desktop layout, "More" sheet on phones | works |
 | Wallet in the profile: balance, address, add money (QR), **send ZEC out** | works |
 | **Mainnet wallet:** switch an account to the Zcash mainnet in the secure window; same keys and nickname, separate wallet | works (wallet only) |
-| Deals and stakes on mainnet | **refused** while the forum chain's validators watch the testnet (they could never pay a mainnet safe out); protocol cap 0.1 ZEC per mainnet deal |
+| Deals on mainnet | a deal that names its arbiter works on mainnet, with no amount cap; the arbiter drawn by lot, arbiter stakes and appeals need a forum chain that watches the mainnet (`zbondd --node-main`) |
+| **Two arbiter deposits:** a testnet stake and a mainnet stake, each on its own network's forum chain, each covering only that network's deals | built; only the testnet forum chain runs today |
 | Validators run by independent operators, consensus between machines | **not built** (see SECURITY.md §1) |
 | Appeal after a ruling: secret vote of members; if upheld, the arbiter's whole stake is slashed, the arbiter is removed, the appellant is paid back from the court pool, and the winner's reputation is reversed. The arbiter stake covers 100 % of the deal, or 50 % with both parties' consent | built and covered by tests; no live appeal on the testnet yet |
 
@@ -209,8 +210,9 @@ The regtest scripts need `export ZBOND_REGTEST_BIN=PREFIX/bin` (see `forum/regte
   majority of validators together with one party of a deal could take that deal's money. This is the main trust
   assumption; read [docs/SECURITY.md §1](docs/SECURITY.md) first.
 - **One arbiter on zbond.cc** (the operator's account), so the lottery has one name until more are elected.
-- **Mainnet deals name their arbiter** and are capped at 0.1 ZEC: the sealed seat (arbiter drawn by lot), arbiter
-  stakes and appeals stay testnet-only while the forum chain watches the testnet. No mainnet deal has run live yet.
+- **Mainnet deals name their arbiter** until a mainnet forum chain runs: the arbiter drawn by lot, the mainnet arbiter
+  stake and appeals need one (`zbondd --node-main URL`). There is no amount cap. No mainnet deal has run live yet, and
+  the code has had no outside audit: on mainnet you risk real money.
 - **Appeals** are built and covered by tests, but no live appeal has run on the testnet.
 - **Desktop app:** its terminal window is the whole app as well (the page's screens, a full deal with the mouse;
   `--plain` for the line console), approvals there, with a passkey in the page (set up once with `passkey yes` in the ZBOND window) or

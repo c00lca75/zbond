@@ -82,7 +82,7 @@ only amounts you would trust that operator with.
 | Validator stakes larger than the money they could steal, slashed on proof | not built (arbiter stakes are built, validator stakes are not) |
 | Validator elections by members | not built (arbiter elections by secret ballot are built) |
 | Forced inclusion and checkpoints through Zcash, so a stalled or censoring majority can be bypassed | designed, not built |
-| A cap per deal under the committee's total stake | only the fixed cap of 0.1 ZEC per mainnet deal |
+| A cap per deal under the committee's total stake | not built: mainnet deals have no cap |
 
 Until independent validators exist, the sealed seat protects you from a dishonest **arbiter**, not from a dishonest
 **operator** colluding with your counterparty.
@@ -154,13 +154,16 @@ Until independent validators exist, the sealed seat protects you from a dishones
 - **The wallet works on mainnet**, with no amount limit: switch in the secure window (Profile → Network), confirm
   "real ZEC", and you get a separate mainnet wallet from the same seed. The nickname and the chat keys stay the same.
   The wallet talks to a mainnet lightwalletd (`zec.rocks`) through `/main/lwd` on the gateway.
-- **Mainnet deals name their arbiter.** The forum chain on zbond.cc watches the testnet, so its validators could never
-  sign a mainnet payout from a sealed safe. On a mainnet wallet a deal therefore names the arbiter both people agreed
-  on: the safe is the three people's FROST 2-of-3 alone and needs no forum chain. The sealed seat (an arbiter drawn by
-  lot), arbiter stakes and appeals are refused on mainnet until a forum chain watches it, instead of taking a deposit
-  they could not release.
-- **A mainnet deal is capped** at 0.1 ZEC (amount plus the seller's guarantee). Both
-  parties check the cap in the deal invite (`zbond-deal-chat`, `MAINNET_DEAL_CAP_ZAT`).
+- **Mainnet deals name their arbiter** while zbondd is connected to a forum chain that watches the testnet: those
+  validators could never sign a mainnet payout from a sealed safe. The safe is then the three people's FROST 2-of-3
+  alone and needs no forum chain. The sealed seat, arbiter stakes and appeals are refused on mainnet until zbondd runs
+  with `--node-main`, a forum chain whose treasury and stakes are on the mainnet.
+- **An arbiter has two separate deposits.** Each forum chain watches one Zcash network, so the testnet stake (on the
+  testnet forum chain) and the mainnet stake (on the mainnet forum chain) are separate locks, slashed separately; a
+  testnet stake never stands behind a mainnet deal. zbondd picks the node by the network of the run (`--node` /
+  `--node-main`).
+- **No amount cap on mainnet.** The earlier 0.1 ZEC cap per deal was removed: with unaudited code, the parties decide
+  how much they risk.
 - **We have not run a deal with real ZEC.**
 
 ## 5. Cryptography in use
