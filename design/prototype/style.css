@@ -133,16 +133,16 @@ h1[tabindex="-1"]:focus, h2[tabindex="-1"]:focus { outline: none; }
 }
 .btn:hover { border-color: var(--zk-ink-muted); }
 .btn-primary { background: var(--zk-paper); color: var(--zk-on-paper); border-color: var(--zk-paper); }
-.btn-primary:hover { background: #fff; border-color: #fff; }
+.btn-primary:hover { border-color: var(--zk-ink-2); }
 .btn-quiet { border-color: transparent; color: var(--zk-ink-2); padding: 0 10px; }
 .btn-quiet:hover { color: var(--zk-ink); }
 .btn-danger { background: var(--zk-danger-fill); border-color: var(--zk-danger-fill); color: var(--zk-on-danger); }
-.btn-danger:hover { background: #9c322d; border-color: #9c322d; }
+.btn-danger:hover { filter: brightness(1.08); }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .btn-block { width: 100%; }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--zk-s2); }
 .link { color: var(--zk-ink); text-decoration: underline; text-underline-offset: 2px; }
-.link:hover { color: #fff; }
+.link:hover { text-decoration: none; }
 
 /* -------------------------------------------------------------------------- landing (A1) */
 .landing-wrap { max-width: var(--zk-content); margin: 0 auto; padding: clamp(32px, 10vh, 96px) var(--zk-s4) var(--zk-s7); }
@@ -326,3 +326,19 @@ input:focus, textarea:focus { outline: none; border-color: var(--zk-ink-muted); 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* small layout helpers used by the screens (no inline styles in index.html) */
+.home-head { margin-bottom: var(--zk-s4); }
+.cap-top { margin-top: var(--zk-s1); }
+.cap-top2 { margin-top: 6px; }
+.cap-top3 { margin-top: var(--zk-s3); }
+.mt3 { margin-top: var(--zk-s3); }
+.mt4 { margin-top: var(--zk-s4); }
+.body-note { font-size: var(--zk-body); }
+.page-h { margin-bottom: var(--zk-s3); }
+.field-first { margin-top: 0; }
+.find-count { margin: var(--zk-s3) 0 var(--zk-s1); }
+.card-list { padding: 4px 8px; }
+.money-row { font-size: 16px; }
+.bd-plain { border-top: 0; padding-top: 0; }
+.home-head b, .cap-top b { color: var(--zk-ink); }
