@@ -82,10 +82,15 @@ The desktop app without a browser:
 target/release/zbondd --home ~/zbond-home --relay ~/zbond-relay --zcash-lightwalletd https://testnet.zec.rocks:443 --zcash-network test
 ```
 
-It prints a one-time link to its UI. In a terminal, its window is clickable (mouse or arrow keys): waiting requests on
-the left, the selected one's full text and check words on the right with **Approve** / **Decline** (a click arms,
-a second click or Enter confirms), the log below and a command line for `seed`, `net …`, `passkey …`, `pair`.
-`--plain`, or a stdin that is not a terminal, gives the line console (`y <id>`), which scripts and the tests use.
+It prints a one-time link to its UI, and in a terminal its window **is the whole app too**: the page's screens and words
+(Home, My deals, Approvals, My profile) in the page's monochrome look, clickable with the mouse or driven with the keys
+(Tab moves, Enter presses, `1`–`4` switch screens, `:` types a console command, Ctrl-C quits). A whole deal runs there:
+set a name, start a deal or open a private request, agree the price, chat, set up the safe, pay into it, say the item is
+sent, pay the seller, or open a dispute / agree to a refund; an arbiter accepts a case and decides it. It calls the page's
+own API in-process, so the browser page and the terminal show the same deal. Anything that signs or moves money opens
+the approval box with its full text and check words: a click (or `y` / `n`) arms it, a second click (or Enter)
+confirms it. `--plain`, or a stdin that is not a terminal, gives the line console (`y <id>`), which scripts and the
+tests use.
 The USD → ZEC price helper gets its rate from `zbondd` (polled every 5 minutes; `--tor` / `--proxy` apply;
 `--price-url URL` for another source such as a gateway's `/rate.json`; `--no-price-feed` to turn it off).
 In the desktop window: `seed` shows the 64-character recovery key (restore with `zbond-chat --home DIR init --seed KEY`
