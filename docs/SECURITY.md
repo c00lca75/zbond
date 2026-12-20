@@ -82,7 +82,7 @@ only amounts you would trust that operator with.
 | Validator stakes larger than the money they could steal, slashed on proof | not built (arbiter stakes are built, validator stakes are not) |
 | Validator elections by members | not built (arbiter elections by secret ballot are built) |
 | Forced inclusion and checkpoints through Zcash, so a stalled or censoring majority can be bypassed | designed, not built |
-| A cap per deal under the committee's total stake | not built: mainnet deals have no cap |
+| A cap per deal under the committee's total stake | only the fixed cap of 0.1 ZEC per mainnet deal |
 
 Until independent validators exist, the sealed seat protects you from a dishonest **arbiter**, not from a dishonest
 **operator** colluding with your counterparty.
@@ -162,8 +162,8 @@ Until independent validators exist, the sealed seat protects you from a dishones
   testnet forum chain) and the mainnet stake (on the mainnet forum chain) are separate locks, slashed separately; a
   testnet stake never stands behind a mainnet deal. zbondd picks the node by the network of the run (`--node` /
   `--node-main`).
-- **No amount cap on mainnet.** The earlier 0.1 ZEC cap per deal was removed: with unaudited code, the parties decide
-  how much they risk.
+- **A mainnet deal is capped** at 0.1 ZEC (amount plus the seller's guarantee): the code has had no outside audit.
+  Both parties check the cap in the deal invite (`zbond-deal-chat`, `MAINNET_DEAL_CAP_ZAT`).
 - **We have not run a deal with real ZEC.**
 
 ## 5. Cryptography in use

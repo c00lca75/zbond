@@ -2781,6 +2781,17 @@ impl Daemon {
                     h.peer_public(&arbiter)
                         .map_err(|e| format!("arbiter: {e}"))?;
                 }
+                // D-100: a mainnet deal holds at most MAINNET_DEAL_CAP_ZAT (amount + collateral); say so plainly
+                // instead of the invite's generic refusal
+                if e.chain.net() == ZNet::Main
+                    && t.amount_zat.saturating_add(collateral)
+                        > zbond_deal_chat::escrow::MAINNET_DEAL_CAP_ZAT
+                {
+                    return Err(format!(
+                        "on the Zcash mainnet a deal holds at most {} ZEC with the seller's guarantee (unaudited code, D-100)",
+                        zbond_deal_chat::escrow::MAINNET_DEAL_CAP_ZAT as f64 / 1e8
+                    ));
+                }
                 let inv = Invite {
                     deal32: hex32(deal)?,
                     terms_hash: *th,
