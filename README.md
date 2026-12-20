@@ -21,7 +21,7 @@ learns that it exists.
 | Name | Role |
 |---|---|
 | Nikita (GitHub `c00lca75`) | idea, design, part of the implementation, deployment of zbond.cc |
-| Сахал | testing: end-to-end deals on the public testnet, bug reports, UI checks |
+| Сахал | QA and testing: end-to-end deals on the public testnet (web and terminal app), bug reports, UI and UX checks; demo video and presentation; submission and community post |
 
 ## 2. Project Description
 
@@ -167,6 +167,14 @@ deploy/local-up.sh          # web app on http://localhost:8790 + forum chain on 
 The first run builds for about 15 minutes. Open `http://localhost:8790` (use `localhost`, not `127.0.0.1`: passkeys
 need a host name).
 
+**The terminal app, one command** (connects to zbond.cc; a running copy is replaced, a busy port is skipped):
+
+```bash
+cd zbond
+forum/zbond-tui.sh             # first run: the account is created by itself; pick a nickname on Home
+forum/zbond-tui.sh --restore   # sign in with the 64-character recovery key of an existing account
+```
+
 **Configuration.** No secrets or API keys are needed. On the first run `local-up.sh` asks for the arbiter keys of
 three accounts (Profile → **Copy my arbiter keys**); press Enter to use demo arbiters. Options: `CHAIN=0` (web app
 only), `LISTEN=127.0.0.1`. The gateway's flags: `--network test`, `--lightwalletd https://testnet.zec.rocks:443`,
@@ -245,8 +253,9 @@ Full list: [docs/SECURITY.md](docs/SECURITY.md).
   app's parity with the web (logo, network switch, recovery key, faucet, hide-your-IP card, **passkey approvals**, a **terminal app with the whole deal** in the page's look),
   the web's onion card, and the **mixed mode**: a desktop app on the forum chain of zbond.cc through a local gateway
   (`--node-upstream`, [docs/SELF-HOST.md](docs/SELF-HOST.md)); this README and the license files.
-- **Team contributions.** Nikita: idea, protocol design, implementation (with AI help), deployment. Сахал: testing
-  on the public testnet and bug reports.
+- **Team contributions.** Nikita: idea, protocol design, implementation (with AI help), deployment. Сахал: QA and
+  testing on the public testnet (web and terminal app), bug reports, UI and UX feedback, the demo video and
+  presentation, the submission and community post.
 - **AI assistance.** A significant part of the code and the documentation was written with AI assistance (Claude),
   directed, reviewed and tested by the team.
 - **Third-party components** (all open source): librustzcash crates `orchard`, `zcash_primitives`, `pczt` and others
