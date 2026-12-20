@@ -209,8 +209,8 @@ The regtest scripts need `export ZBOND_REGTEST_BIN=PREFIX/bin` (see `forum/regte
   majority of validators together with one party of a deal could take that deal's money. This is the main trust
   assumption; read [docs/SECURITY.md §1](docs/SECURITY.md) first.
 - **One arbiter on zbond.cc** (the operator's account), so the lottery has one name until more are elected.
-- **Deals on mainnet are refused** while the forum chain watches the testnet; the wallet alone works on mainnet.
-  A mainnet deal would be capped at 0.1 ZEC.
+- **Mainnet deals name their arbiter** and are capped at 0.1 ZEC: the sealed seat (arbiter drawn by lot), arbiter
+  stakes and appeals stay testnet-only while the forum chain watches the testnet. No mainnet deal has run live yet.
 - **Appeals** are built and covered by tests, but no live appeal has run on the testnet.
 - **Desktop app:** its terminal window is the whole app as well (the page's screens, a full deal with the mouse;
   `--plain` for the line console), approvals there, with a passkey in the page (set up once with `passkey yes` in the ZBOND window) or

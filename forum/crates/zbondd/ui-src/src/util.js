@@ -184,6 +184,8 @@ export function plainDetail(detail, what) {
 export function isSealed(x, info) {
   if (x && x.sealed) return true;
   if (x && x.invite && typeof x.invite.arbiter === 'string' && /^0+$/.test(x.invite.arbiter)) return true;
+  // a mainnet wallet while the forum chain watches the testnet: no sealed seat, the deal names its arbiter
+  if (info && info.sealed_ok === false) return false;
   return !!(!(x && x.invite) && info && info.node);
 }
 /** The sealed seat's progress, as a list of plain lines ({ id, text, state: done | now | todo }), from the escrow

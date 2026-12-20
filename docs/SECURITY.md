@@ -154,9 +154,12 @@ Until independent validators exist, the sealed seat protects you from a dishones
 - **The wallet works on mainnet**, with no amount limit: switch in the secure window (Profile → Network), confirm
   "real ZEC", and you get a separate mainnet wallet from the same seed. The nickname and the chat keys stay the same.
   The wallet talks to a mainnet lightwalletd (`zec.rocks`) through `/main/lwd` on the gateway.
-- **Deals and stakes are refused on mainnet today.** The forum chain on zbond.cc watches the testnet: its validators
-  could never sign a mainnet payout. The app says so instead of taking a deposit it could not release.
-- **When a mainnet forum chain exists**, a mainnet deal is capped at 0.1 ZEC (amount plus the seller's guarantee). Both
+- **Mainnet deals name their arbiter.** The forum chain on zbond.cc watches the testnet, so its validators could never
+  sign a mainnet payout from a sealed safe. On a mainnet wallet a deal therefore names the arbiter both people agreed
+  on: the safe is the three people's FROST 2-of-3 alone and needs no forum chain. The sealed seat (an arbiter drawn by
+  lot), arbiter stakes and appeals are refused on mainnet until a forum chain watches it, instead of taking a deposit
+  they could not release.
+- **A mainnet deal is capped** at 0.1 ZEC (amount plus the seller's guarantee). Both
   parties check the cap in the deal invite (`zbond-deal-chat`, `MAINNET_DEAL_CAP_ZAT`).
 - **We have not run a deal with real ZEC.**
 

@@ -469,6 +469,13 @@ impl Daemon {
         self.escrow_info()
     }
 
+    fn sealed_ok_info(&self) -> bool {
+        #[cfg(feature = "zcash")]
+        return self.sealed_ok();
+        #[cfg(not(feature = "zcash"))]
+        true
+    }
+
     fn escrow_info(&self) -> Value {
         #[cfg(feature = "zcash")]
         {
@@ -943,7 +950,9 @@ impl Daemon {
         Ok(
             json!({ "id": self.my_id(), "release": self.release, "chain_id": hex::encode(zbond_chat::chain_id()),
                    "node": node, "node_url": node.as_ref().map(|a| format!("http://{a}")), "escrow": self.escrow_info(),
-                   "proxied": PROXIED.load(std::sync::atomic::Ordering::Relaxed) }),
+                   "proxied": PROXIED.load(std::sync::atomic::Ordering::Relaxed),
+                   // false on a mainnet wallet while the forum chain watches the testnet: name the arbiter instead
+                   "sealed_ok": self.sealed_ok_info() }),
         )
     }
 

@@ -593,6 +593,12 @@ pub fn set_mainnet(main: bool) {
 }
 pub const WALLET_FILE_MAIN: &str = "zcash.wallet.main.json";
 impl Daemon {
+    /// Can a safe use the sealed arbiter seat here? Not on a mainnet wallet while the forum chain watches another
+    /// network (then a deal names its arbiter: see the gate in `escrow_route`).
+    pub fn sealed_ok(&self) -> bool {
+        !is_mainnet() || self.forum_zc_network().as_deref() == Some("main")
+    }
+
     /// The Zcash network the forum chain's validators watch (`/status` → `zc_mode.network`), if the node says.
     fn forum_zc_network(&self) -> Option<String> {
         let cfg = self.node?;
@@ -1321,16 +1327,35 @@ impl Daemon {
                     .map(|(_, v)| v.to_string())
             })
         };
-        // A deal's safe, its stakes and its rulings are watched by the forum chain's validators on the forum chain's
-        // own Zcash network. Real ZEC put into a safe that the validators cannot see could never be paid out: on a
-        // mainnet wallet, deals and stakes need a forum chain that watches mainnet.
+        // A sealed arbiter seat, arbiter stakes and appeals are watched by the forum chain's validators on the forum
+        // chain's own Zcash network: real ZEC put into a sealed safe that the validators cannot see could never be paid
+        // out. A deal with a named arbiter is the three people's FROST 2-of-3 alone and needs no forum chain, so on a
+        // mainnet wallet it runs (capped, D-100); only the forum-chain parts wait for a forum chain that watches mainnet.
         if MAINNET.get() == Some(&true)
             && method == "POST"
-            && path != "/api/wallet/new"
-            && path != "/api/wallet/send"
             && self.forum_zc_network().as_deref() != Some("main")
         {
-            return Err("deals and arbiter stakes on mainnet need a forum network whose validators watch the Zcash mainnet; this forum network watches the testnet. Your mainnet wallet works; switch back to testnet for deals".into());
+            const CHAIN_ONLY: [&str; 8] = [
+                "/api/escrow/seal",
+                "/api/escrow/stake",
+                "/api/escrow/stake-refund",
+                "/api/escrow/arb-register",
+                "/api/escrow/appeal",
+                "/api/escrow/cover",
+                "/api/escrow/sealed-case",
+                "/api/escrow/verify-ruling",
+            ];
+            let named = ["arbiter", "arbiter_nick"].iter().any(|k| {
+                body.get(*k)
+                    .and_then(Value::as_str)
+                    .is_some_and(|x| !x.trim().is_empty())
+            });
+            if CHAIN_ONLY.contains(&path) {
+                return Err("on mainnet this needs a forum network whose validators watch the Zcash mainnet (this one watches the testnet): a sealed arbiter seat, arbiter stakes and appeals are testnet-only for now. Deals with a named arbiter work on mainnet".into());
+            }
+            if path == "/api/escrow/create" && !named {
+                return Err("on mainnet, name the arbiter you both agreed on: an arbiter drawn by lot is watched by the forum chain, which watches the testnet".into());
+            }
         }
         match (method, path) {
             ("GET", "/api/escrow") => self.escrow_view(&q("deal").unwrap_or_default()),
