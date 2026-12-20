@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cuts the demo video from a recording of web/tests/demo-live.sh.
 
-   demo-edit.py REC_DIR OUT.mp4 [--tts PIPER_BIN --voice MODEL.onnx] [--max 175]
+   demo-edit.py REC_DIR OUT.mp4 [--tts PIPER_BIN --voice MODEL.onnx] [--max 175] [--no-titles]
 
 Each caption of the timeline starts a slot; its narration (Piper, offline) sets the slot's length. Inside a slot the
 waits for a Zcash block are squeezed to a short piece with a "real time" badge, the rest plays sped up to fit. The
@@ -28,6 +28,10 @@ ev = [dict(e, s=(e['t'] - rec0) / 1000.0) for e in tl['tl']]
 start = next(e['s'] for e in ev if e.get('start'))
 end = next((e['s'] for e in ev if e.get('end')), ev[-1]['s'] + 3)
 caps = [e for e in ev if 'cap' in e]
+if '--no-titles' in args:   # the opening and closing title cards come from a separate intro / outro
+    caps = [c for c in caps if not c['cap'].startswith('ZBOND \u00b7')]
+    start = caps[0]['s']
+    end = next((e['s'] for e in ev if 'cap' in e and e['s'] > caps[-1]['s']), end)
 waits = []
 for i, e in enumerate(ev):
     if 'wait' in e:

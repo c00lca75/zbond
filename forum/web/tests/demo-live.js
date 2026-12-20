@@ -125,8 +125,9 @@ class Person {
     await this.tw.click('#go');
     await this.tw.waitForSelector('#backupcard:not([hidden])', { timeout: 90000 });
     await sleep(1800);   // the recovery key on screen (a demo account, never used again)
+    if (await this.tw.locator('#seedsaved').count()) await this.tw.click('#seedsaved');   // "Hide the key" waits for this tick
     await this.tw.click('#hide');
-    await this.tw.click('#askyes');
+    if (await this.tw.locator('#askyes').isVisible().catch(() => false)) await this.tw.click('#askyes');
     await this.app.waitForSelector('#home-nick', { timeout: 90000 });
   }
   async approve(expect) {
@@ -199,9 +200,9 @@ class Person {
   await A.app.waitForSelector('#q', { timeout: 30000 });
   await type(A.app, '#q', '@' + SELLER);
   const res = A.app.locator('article.res').filter({ has: A.app.locator('.res-name strong', { hasText: new RegExp('^@' + SELLER + '$') }) });
-  await res.locator('.res-actions .btn-primary').waitFor({ timeout: 120000 });
+  await res.locator('.res-actions .btn-primary').last().waitFor({ timeout: 120000 });
   await sleep(800);
-  await res.locator('.res-actions .btn-primary').click();
+  await res.locator('.res-actions .btn-primary').last().click();
   await A.app.waitForSelector('#start-seller', { timeout: 30000 });
   await type(A.app, '#start-what', ITEM);
   await type(A.app, '#start-price', PRICE);

@@ -164,6 +164,12 @@ pub fn build(a: &[String]) -> Result<(Daemon, PathBuf), (i32, String)> {
             format!("zbondd: {flag} needs a value: http://127.0.0.1:PORT"),
         ));
     }
+    // First run of the native app: no identity yet → make one here (the same as `zbond-chat init`), so one command
+    // opens the app. The web build never does this: its secure window creates or restores the account.
+    #[cfg(not(target_family = "wasm"))]
+    if !home.join("seed").exists() {
+        zbond_chat::init(&home, &relay, None).map_err(|e| (1, format!("zbondd: first run: {e}")))?;
+    }
     let d = Daemon::new(&home, &relay, port).and_then(|d| match node {
         Some(n) => d.with_node(n),
         None => Ok(d),
