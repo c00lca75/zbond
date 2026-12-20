@@ -42,7 +42,8 @@
       <p class="prog-note">Everything happens on this device; nothing is sent anywhere until it is done.</p></div>
   </div>
   <p id="err" class="err" role="alert"></p>
-  <p id="other-row" class="other-row"><button id="other" type="button" class="ghost">Remove the account from this browser</button></p>
+  <p id="haskey-row" class="other-row"><button id="haskey" type="button" class="ghost">I already have an account: sign in with my recovery key</button></p>
+  <p id="other-row" class="other-row"><button id="other" type="button" class="ghost">Use another account (recovery key)</button></p>
   <details id="advset" class="adv"><summary>Advanced</summary>
     <label>Gateway (relay, node, lightwalletd) <input id="gate" type="url" autocomplete="off" spellcheck="false"></label>
     <label>Second gateway to double-check payments <span class="opt">optional, run by someone else</span> <input id="check" type="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label>
@@ -91,7 +92,7 @@
       <h2 id="account-h">Account &amp; recovery</h2>
       <p class="mute">If this browser is lost, only your recovery key brings the account back.</p>
       <p><button id="backup" type="button" class="ghost">Show my recovery key</button></p>
-      <p><button id="other2" type="button" class="ghost">Remove the account from this browser</button></p>
+      <p><button id="other2" type="button" class="ghost">Use another account (recovery key)</button></p>
     </section>
     <details id="askcard" class="adv"><summary>How often to ask me</summary>
       <label class="check"><input id="ask-all" type="radio" name="askmode" value="all"> <span><b>Every step</b> — safest: nothing happens in your name without Approve.</span></label>

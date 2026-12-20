@@ -360,7 +360,7 @@ function showSetup(st) {
             throw new Error('This device did not confirm a fingerprint, face or PIN. The account was not created. Untick the passkey box and press Create account to use your password only.');
           }
         }
-        await send({ t: 'create', password: $('pw').value, cfg: cfg2, seed: $('seed').value.trim(), ...(passkey ? { passkey } : { nopasskey: true }) });
+        await send({ t: 'create', password: $('pw').value, cfg: cfg2, seed: $('seed').value.replace(/[\s-]+/g, ''), ...(passkey ? { passkey } : { nopasskey: true }) });
       } else await send({ t: 'unlock', password: $('pw').value, cfg: cfg2 });
       const st2 = await send({ t: 'state' }); hasPasskey = !!st2.passkey;
       const pw = $('pw').value;
@@ -536,17 +536,20 @@ async function forget() {
 }
 function askForget() { $('forgetcard').hidden = false; $('forgetcard').scrollIntoView({ block: 'center' }); need(true); }
 function restoreForm() {
-  $('advset').open = true; $('seed-row').hidden = false; $('seed').focus();
+  $('advset').open = true; $('seed-row').hidden = false; $('haskey-row').hidden = true; $('seed').focus();
+  $('seed-row').scrollIntoView({ block: 'center' });
   $('setup-title').textContent = 'Sign in with your recovery key';
   $('setup-lead').textContent = 'Paste the 64-character recovery key of your account, then choose a password for this device.';
 }
+let ready = null, wantRestore = false;   // "I already have an account" may arrive before the setup form is drawn
 window.addEventListener('message', (e) => {
   if (e.origin === location.origin && e.source === window.parent && e.data && e.data.t === 'zbond-net') {
     if (!$('console').hidden) { $('netcard').open = true; $('netcard').scrollIntoView({ block: 'center' }); need(true); }
     return;
   }
   if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.t !== 'zbond-restore') return;
-  if (!$('setup').hidden && $('go').textContent === 'Create account') restoreForm(); else askForget();
+  if (!ready) { wantRestore = true; return; }
+  if (ready.vault === 'none') restoreForm(); else askForget();
 });
 (async () => {
   const st = await send({ t: 'hello', role: 'trusted' });
@@ -557,5 +560,10 @@ window.addEventListener('message', (e) => {
   $('other').onclick = $('other2').onclick = () => (st.vault === 'none' ? restoreForm() : askForget());
   $('forgetyes').onclick = forget; $('forgetno').onclick = () => { $('forgetcard').hidden = true; syncIdle(); };
   $('other-row').hidden = st.vault === 'none';
-  if (location.hash === '#restore' && st.vault === 'none') restoreForm();
+  $('haskey').onclick = restoreForm;
+  $('haskey-row').hidden = st.vault !== 'none';
+  ready = st;
+  if ((location.hash === '#restore' || wantRestore) && st.vault === 'none') restoreForm();
+  else if (wantRestore) askForget();
+  wantRestore = false;
 })();
