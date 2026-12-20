@@ -390,6 +390,10 @@ pub(crate) fn rand<const N: usize>() -> [u8; N] {
 }
 
 /// Binds the daemon socket: loopback only (FE-1 §2 p. 1).
+/// The TUI's in-process API token (`Daemon::local_call`); random per run, never sent anywhere.
+#[cfg(not(target_os = "wasi"))]
+static LOCAL_TOKEN: std::sync::OnceLock<[u8; 32]> = std::sync::OnceLock::new();
+
 pub fn bind(port: u16) -> std::io::Result<TcpListener> {
     TcpListener::bind(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port))
 }
@@ -733,10 +737,66 @@ impl Daemon {
             return false;
         };
         let Ok(t) = hex::decode(t) else { return false };
+        #[cfg(not(target_os = "wasi"))]
+        if let Some(l) = LOCAL_TOKEN.get() {
+            if t.len() == 32 && bool::from(t.as_slice().ct_eq(l)) {
+                return true;
+            }
+        }
         let s = self.sec.lock().unwrap();
         match &s.token {
             Some(tok) => t.len() == 32 && bool::from(t.as_slice().ct_eq(tok)),
             None => false,
+        }
+    }
+
+    /// The console's TUI calls the page's own API in-process, through every guard, with a token of its own: it never
+    /// leaves the process, and pairing a browser (which revokes the page token) leaves the TUI working.
+    /// `target` is a path with an optional `?query`; answers `Ok(json)` for 200, else `Err(error text)`.
+    #[cfg(not(target_os = "wasi"))]
+    pub fn local_call(
+        &self,
+        method: &str,
+        target: &str,
+        body: Option<&Value>,
+    ) -> Result<Value, String> {
+        let tok = LOCAL_TOKEN.get_or_init(|| {
+            let mut b = [0u8; 32];
+            getrandom::getrandom(&mut b).expect("OS RNG");
+            b
+        });
+        let (path, query) = target.split_once('?').unwrap_or((target, ""));
+        let host = format!("127.0.0.1:{}", self.port);
+        let mut headers = vec![
+            ("host".to_string(), host.clone()),
+            (
+                "authorization".to_string(),
+                format!("Bearer {}", hex::encode(tok)),
+            ),
+        ];
+        if method == "POST" {
+            headers.push(("origin".to_string(), format!("http://{host}")));
+            headers.push(("content-type".to_string(), "application/json".to_string()));
+        }
+        let req = Request {
+            method: method.to_string(),
+            path: path.to_string(),
+            query: query.to_string(),
+            headers,
+            body: body
+                .map(|b| serde_json::to_vec(b).unwrap_or_default())
+                .unwrap_or_default(),
+        };
+        let r = self.handle(&req);
+        let v: Value = serde_json::from_slice(&r.body).unwrap_or(Value::Null);
+        if r.status == 200 {
+            Ok(v)
+        } else {
+            Err(v
+                .get("error")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("HTTP {}", r.status)))
         }
     }
 

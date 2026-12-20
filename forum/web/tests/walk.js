@@ -411,6 +411,7 @@ async function ruleNative(X, deal) {
     await J.tw.click('#go');
     await J.tw.waitForSelector('#backupcard:not([hidden])', { timeout: 60000 });
     await J.tw.click('#hide');
+    await J.tw.click('#askyes');   // "Is the recovery key saved somewhere safe?"
     await J.app.bringToFront();
     await J.app.waitForSelector('#home-nick', { timeout: 60000 });
     await type(J.app, '#home-nick', 'judge');
@@ -474,6 +475,7 @@ async function ruleNative(X, deal) {
   scene('backup');
   await shot(A.tw, 'alice-secure-backup');
   await A.tw.click('#hide');
+  await A.tw.click('#askyes');   // "Is the recovery key saved somewhere safe?"
   await A.app.bringToFront();
   await A.app.waitForSelector('#view-home', { timeout: 60000 });
   await shot(A.app, 'alice-home-first');
@@ -533,6 +535,7 @@ async function ruleNative(X, deal) {
   await B.tw.click('#go');
   await B.tw.waitForSelector('#backupcard:not([hidden])', { timeout: 60000 });
   await B.tw.click('#hide');
+  await B.tw.click('#askyes');   // "Is the recovery key saved somewhere safe?"
   await B.app.bringToFront();
   await B.app.waitForSelector('#home-nick', { timeout: 60000 });
   await type(B.app, '#home-nick', 'bob');
@@ -565,6 +568,7 @@ async function ruleNative(X, deal) {
     await M.tw.click('#go');
     await M.tw.waitForSelector('#backupcard:not([hidden])', { timeout: 60000 });
     await M.tw.click('#hide');
+    await M.tw.click('#askyes');   // "Is the recovery key saved somewhere safe?"
     await M.app.bringToFront();
     await M.app.waitForSelector('#home-nick', { timeout: 60000 });
     await type(M.app, '#home-nick', 'alice');
