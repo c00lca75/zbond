@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use crate::node::NodeCfg;
 use crate::Daemon;
 
-pub const USAGE: &str = "zbondd [--home DIR] [--relay DIR] [--port 8787] [--node http://127.0.0.1:7650]   (listens on 127.0.0.1 only)\n     [--zcash-lightwalletd 127.0.0.1:9067 [--zcash-lightwalletd-check HOST:PORT] --zcash-network regtest]   (deal escrow; build with --features zcash)\n     [--tor | --proxy socks5h://HOST:PORT | --proxy http://HOST:PORT]   (lightwalletd and the USD rate through Tor or a proxy; the node and relay are local)\n     [--price-url URL | --no-price-feed]   (USD rate for the price helper: CoinGecko by default, or a gateway's /rate.json)\n     [--faucet-url https://zbond.cc]   (the \"free test coins\" button through that gateway's faucet; it learns your address)";
+pub const USAGE: &str = "zbondd [--home DIR] [--relay DIR] [--port 8787] [--node http://127.0.0.1:7650[/node]] [--plain]   (listens on 127.0.0.1 only; --plain: line console instead of the clickable window)\n     [--zcash-lightwalletd 127.0.0.1:9067 [--zcash-lightwalletd-check HOST:PORT] --zcash-network regtest]   (deal escrow; build with --features zcash)\n     [--tor | --proxy socks5h://HOST:PORT | --proxy http://HOST:PORT]   (lightwalletd and the USD rate through Tor or a proxy; the node and relay are local)\n     [--price-url URL | --no-price-feed]   (USD rate for the price helper: CoinGecko by default, or a gateway's /rate.json)\n     [--faucet-url https://zbond.cc]   (the \"free test coins\" button through that gateway's faucet; it learns your address)";
 
 pub fn arg(a: &[String], name: &str) -> Option<String> {
     a.iter()

@@ -82,7 +82,10 @@ The desktop app without a browser:
 target/release/zbondd --home ~/zbond-home --relay ~/zbond-relay --zcash-lightwalletd https://testnet.zec.rocks:443 --zcash-network test
 ```
 
-It prints a one-time link to its UI. Approvals are typed in its console (`y <id>`).
+It prints a one-time link to its UI. In a terminal, its window is clickable (mouse or arrow keys): waiting requests on
+the left, the selected one's full text and check words on the right with **Approve** / **Decline** (a click arms,
+a second click or Enter confirms), the log below and a command line for `seed`, `net …`, `passkey …`, `pair`.
+`--plain`, or a stdin that is not a terminal, gives the line console (`y <id>`), which scripts and the tests use.
 The USD → ZEC price helper gets its rate from `zbondd` (polled every 5 minutes; `--tor` / `--proxy` apply;
 `--price-url URL` for another source such as a gateway's `/rate.json`; `--no-price-feed` to turn it off).
 In the desktop window: `seed` shows the 64-character recovery key (restore with `zbond-chat --home DIR init --seed KEY`

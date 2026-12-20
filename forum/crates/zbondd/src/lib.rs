@@ -663,6 +663,23 @@ impl Daemon {
         }
     }
 
+    /// For the console's TUI: every request as `/api/pending` lists it.
+    pub fn pending_view(&self) -> Value {
+        self.pending_list()
+    }
+
+    /// For the console's TUI: the full text and check words of request `id`, and whether it still waits.
+    pub fn pending_text(&self, id: u64) -> Option<(String, String, bool)> {
+        let s = self.sec.lock().unwrap_or_else(|e| e.into_inner());
+        s.pending.get(&id).map(|p| {
+            (
+                p.display.clone(),
+                p.fp.clone(),
+                p.state == PendingState::Waiting && p.created.elapsed() <= PENDING_TTL,
+            )
+        })
+    }
+
     /// The account's home directory (`--home`).
     pub fn home_dir(&self) -> PathBuf {
         self.home

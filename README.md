@@ -212,7 +212,8 @@ The regtest scripts need `export ZBOND_REGTEST_BIN=PREFIX/bin` (see `forum/regte
 - **Deals on mainnet are refused** while the forum chain watches the testnet; the wallet alone works on mainnet.
   A mainnet deal would be capped at 0.1 ZEC.
 - **Appeals** are built and covered by tests, but no live appeal has run on the testnet.
-- **Desktop app:** approvals with a passkey in the page (set up once with `passkey yes` in the ZBOND window) or
+- **Desktop app:** approvals in its clickable terminal window (Approve / Decline buttons; `--plain` for the line
+  console), with a passkey in the page (set up once with `passkey yes` in the ZBOND window) or
   `y <id>` in that window; the recovery key (`seed`) and the network switch (`net main real-zec` / `net test`,
   applied at the next start) are typed in the ZBOND window, which the page cannot reach. The desktop app keeps its keys in its home folder,
   protected by your operating system's account, not by a ZBOND password.
@@ -239,7 +240,7 @@ Full list: [docs/SECURITY.md](docs/SECURITY.md).
   blob folder (security report fix); faster sign-in and sync; secure-window fixes (a forged CONFIRM block, the hidden
   "I saved it" question); recovery-key and mainnet-cap safety rails; the ZBOND rebrand with migration of old
   deployments; the **USD → ZEC price helper with the server-side cached rate** (web and desktop); the desktop
-  app's parity with the web (logo, network switch, recovery key, faucet, hide-your-IP card, **passkey approvals**),
+  app's parity with the web (logo, network switch, recovery key, faucet, hide-your-IP card, **passkey approvals**, a **clickable terminal window**),
   the web's onion card, and the **mixed mode**: a desktop app on the forum chain of zbond.cc through a local gateway
   (`--node-upstream`, [docs/SELF-HOST.md](docs/SELF-HOST.md)); this README and the license files.
 - **Team contributions.** Nikita: idea, protocol design, implementation (with AI help), deployment. Сахал: testing

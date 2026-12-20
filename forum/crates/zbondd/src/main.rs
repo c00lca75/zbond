@@ -8,6 +8,9 @@ use std::sync::Arc;
 use zbondd::http::{read_request, write_response, Response, READ_TIMEOUT};
 use zbondd::{bind, cli, compute_ui_lock};
 
+#[cfg(unix)]
+mod tui;
+
 /// Connections handled at once; more are answered 503 (a slow node must not stall the chat, FE-1 §8b).
 const MAX_CONNS: usize = 16;
 
@@ -25,15 +28,29 @@ fn main() {
         }
     };
     let d = Arc::new(d);
-    let port = d.port;
-    let listener = match bind(port) {
+    // bind before the banner: a port in use is reported on a plain screen
+    let listener = match bind(d.port) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("zbondd: cannot listen on 127.0.0.1:{port}: {e}");
+            eprintln!("zbondd: cannot listen on 127.0.0.1:{}: {e}", d.port);
             std::process::exit(1);
         }
     };
-    eprintln!("{}", cli::banner(&d, &home, &d.new_pairing()));
+    let banner = cli::banner(&d, &home, &d.new_pairing());
+    // the clickable window when this is a terminal; `--plain` (or a script's stdin) keeps the line console
+    #[cfg(unix)]
+    {
+        use std::io::IsTerminal;
+        if !args.iter().any(|a| a == "--plain")
+            && std::io::stdin().is_terminal()
+            && std::io::stdout().is_terminal()
+        {
+            let dt = Arc::clone(&d);
+            std::thread::spawn(move || serve(d, listener));
+            tui::run(dt, banner);
+        }
+    }
+    eprintln!("{banner}");
 
     let dc = Arc::clone(&d);
     std::thread::spawn(move || {
@@ -56,6 +73,11 @@ fn main() {
         eprintln!("zbondd: trusted window input closed — pending actions can no longer be approved (restart zbondd)");
     });
 
+    serve(d, listener);
+}
+
+/// The HTTP side: the page's API on 127.0.0.1, one bounded thread per connection.
+fn serve(d: Arc<zbondd::Daemon>, listener: std::net::TcpListener) {
     let active = Arc::new(AtomicUsize::new(0));
     for stream in listener.incoming() {
         let Ok(mut s) = stream else { continue };
