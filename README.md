@@ -1,6 +1,6 @@
 # ZBOND — private person-to-person deals on Zcash
 
-**Zcash Build Weekend 2026 · Primary challenge: I. Payments, Finance & Commerce**
+**Zcash Build Weekend 2026 · Primary category: I. Payments, Finance & Commerce**
 
 ZBOND is an escrow for deals between two people who do not trust each other. The buyer's ZEC waits in a shielded
 Zcash safe (a FROST 2-of-3 key) until the buyer gets what they paid for. If they disagree, an arbiter is drawn by lot
@@ -21,7 +21,7 @@ learns that it exists.
 | Name | Role |
 |---|---|
 | Nikita (GitHub `c00lca75`) | idea, design, part of the implementation, deployment of zbond.cc |
-| Сахал | QA and testing: end-to-end deals on the public testnet (web and terminal app), bug reports, UI and UX checks; demo video and presentation; submission and community post |
+| Салохиддин | QA and testing: end-to-end deals on the public testnet (web and terminal app), bug reports, UI and UX checks; demo video and presentation; submission and community post |
 
 ## 2. Project Description
 
@@ -253,7 +253,7 @@ Full list: [docs/SECURITY.md](docs/SECURITY.md).
   app's parity with the web (logo, network switch, recovery key, faucet, hide-your-IP card, **passkey approvals**, a **terminal app with the whole deal** in the page's look),
   the web's onion card, and the **mixed mode**: a desktop app on the forum chain of zbond.cc through a local gateway
   (`--node-upstream`, [docs/SELF-HOST.md](docs/SELF-HOST.md)); this README and the license files.
-- **Team contributions.** Nikita: idea, protocol design, implementation (with AI help), deployment. Сахал: QA and
+- **Team contributions.** Nikita: idea, protocol design, implementation (with AI help), deployment. Салохиддин: QA and
   testing on the public testnet (web and terminal app), bug reports, UI and UX feedback, the demo video and
   presentation, the submission and community post.
 - **AI assistance.** A significant part of the code and the documentation was written with AI assistance (Claude),
