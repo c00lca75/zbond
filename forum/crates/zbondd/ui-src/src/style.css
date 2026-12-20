@@ -1432,7 +1432,7 @@ a { color: inherit; text-decoration: none; }
 .menu-ask { display: grid; gap: var(--s2); }
 .menu-ask strong { color: var(--red, #e5484d); }
 .menu-ask .row { display: flex; gap: var(--s2); }
-.btn-danger { background: var(--red, #e5484d); border-color: var(--red, #e5484d); color: #fff; }
+.btn-danger { background: #c0363a; border-color: #c0363a; color: #fff; }
 .danger-card { border-color: color-mix(in srgb, var(--red, #e5484d) 45%, var(--line)); }
 
 /* approval toast: springs in, the waiting one breathes, its icon pulses; a done one pops a check */
@@ -1500,7 +1500,7 @@ a { color: inherit; text-decoration: none; }
 :root {
   --bg: #0f1012; --bg-1: #121315; --bg-2: #17181b; --bg-3: #1c1d20; --bg-4: #232428;
   --line: #1d1e21; --line-2: #26272b; --line-3: #34353a;
-  --fg: #f2f2ee; --fg-2: #c3c4c8; --fg-3: #8c8d92; --fg-4: #5f6065;
+  --fg: #f2f2ee; --fg-2: #c3c4c8; --fg-3: #a2a3a9; --fg-4: #8b8c92;
   --inv: #f2f2ee; --inv-ink: #111214;
   --shadow: 0 24px 60px -20px rgba(0, 0, 0, .85), 0 0 0 1px var(--line-2);
 }
@@ -1673,4 +1673,14 @@ img.onb-mark { width: 26px; height: 26px; background: none; border-radius: 0; }
   /* the tab bar marks the open tab by its colour: the rail's side bar does not belong here */
   .nav-item[aria-current="page"]::before { display: none; }
   .gsearch input::placeholder { font-size: 13px; }
+}
+
+/* ---------------------------------------------------------------- phones: the desktop restyle above must not shrink the touch targets */
+@media (max-width: 760px) {
+  .nav-item { height: 56px; }
+  .nav-item .nav-label { font-size: 11.5px; }
+  input, textarea, select, .gsearch input, .search-box input { font-size: 16px; }
+  .icon-btn, .head-actions .btn-sm { min-width: 44px; min-height: 44px; height: 44px; }
+  .head-actions .btn-sm { padding: 0; }
+  .approve { bottom: calc(56px + 76px + env(safe-area-inset-bottom, 0px)); }
 }
