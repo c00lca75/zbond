@@ -11061,6 +11061,11 @@ var _sfc_main$21 = {
 							}), 128))])) : createCommentVNode("", true),
 							createBaseVNode("span", { class: "card-note" }, "Type the name of someone you both trust. Don’t know anyone? Ask the seller in the chat whom they would accept.")
 						])) : createCommentVNode("", true),
+						!collateral.value.trim() ? (openBlock(), createElementBlock("p", {
+							key: 3,
+							id: "esc-no-guarantee",
+							class: "card-note"
+						}, [createBaseVNode("strong", null, "No guarantee from the seller."), createTextVNode(" If the seller cheats, nothing of the seller’s can compensate you: ask for one below.")])) : createCommentVNode("", true),
 						createBaseVNode("details", { class: "esc-opt" }, [createBaseVNode("summary", null, "Ask the seller for a guarantee (optional)"), createBaseVNode("div", { class: "field" }, [
 							createBaseVNode("label", { for: "esc-collateral" }, [createTextVNode("Seller’s guarantee "), createBaseVNode("span", { class: "opt" }, "ZEC")]),
 							withDirectives(createBaseVNode("input", {
@@ -11078,7 +11083,7 @@ var _sfc_main$21 = {
 							}, "Mainnet: the price plus the guarantee stays at or below " + toDisplayString(dealCapZat.value / 1e8) + " ZEC, so this guarantee can be at most " + toDisplayString(capLeft.value) + " ZEC.", 1)) : createCommentVNode("", true)
 						])]),
 						covered(termsZat.value) ? (openBlock(), createElementBlock("div", {
-							key: 3,
+							key: 4,
 							class: "esc-cover ok",
 							"data-test": "arb-cover"
 						}, [
@@ -11086,7 +11091,7 @@ var _sfc_main$21 = {
 							createBaseVNode("span", null, "If you two argue, an arbiter is drawn by lot to decide. Only one who has locked up at least this deal’s amount can be drawn. If they decide unfairly, that money pays you back."),
 							createBaseVNode("span", null, "Their fee, at most " + toDisplayString(cover.value.fee_max_bp / 100) + " % of the deal, is paid only if there is a dispute.", 1)
 						])) : (openBlock(), createElementBlock("div", {
-							key: 4,
+							key: 5,
 							class: "esc-cover",
 							role: "alert",
 							"data-test": "arb-cover"

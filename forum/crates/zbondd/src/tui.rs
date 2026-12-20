@@ -75,6 +75,7 @@ enum Act {
     CreateSafe,
     Escrow(String, Value),
     Disputing(bool),
+    StartAgain,
     OpenDispute,
     Arm(u64, bool),
     Confirm,
@@ -264,9 +265,20 @@ fn refresher(d: Arc<Daemon>, sh: Arc<Shared>) {
                 }
             }
         }
-        s.deals = arr(&get("/api/deals"), None);
+        // the page's hiddenLink: a buyer's / seller's side of the arbiter link chat, and a sealed case's link
+        s.deals = arr(&get("/api/deals"), None)
+            .into_iter()
+            .filter(|d| {
+                let link = d.get("link").filter(|l| !l.is_null());
+                !(link.is_some_and(|l| !tb(l, "arbiter"))
+                    || (link.is_none() && st(d, "title") == "escrow link: sealed case"))
+            })
+            .collect();
         s.invitations = arr(&get("/api/invitations"), None);
         s.cases = arr(&get("/api/escrow/cases"), Some("cases"));
+        // a case I have not accepted yet is answered on Home ("Be the arbiter for …?"), not opened as a chat
+        let cases: Vec<String> = s.cases.iter().map(|c| st(c, "link")).collect();
+        s.deals.retain(|d| !cases.contains(&st(d, "deal")));
         let want = lock(&sh.want).clone();
         if let Some(deal) = want {
             if s.sel.as_deref() != Some(deal.as_str()) {
@@ -339,6 +351,8 @@ struct App {
     chat_area: Rect,
     /// an escrow action just sent: its button rests while the request waits (the page's maskCan)
     cooling: HashMap<String, Instant>,
+    /// the newest request already shown: a newer waiting one opens the box by itself (the page's secure window)
+    seen: u64,
 }
 
 /// Runs the app until Ctrl-C; then the process exits (the daemon stops with its window, as with the line console).
@@ -385,6 +399,7 @@ pub fn run(d: Arc<Daemon>, banner: String) -> ! {
         log_back: 0,
         chat_area: Rect::default(),
         cooling: HashMap::new(),
+        seen: 0,
     };
     loop {
         let _ = term.draw(|f| app.draw(f));
@@ -611,7 +626,29 @@ impl App {
                     .trim()
                     .trim_start_matches('@')
                     .to_lowercase();
-                let mut body = json!({ "deal": deal, "collateral_zat": 0, "pay": true });
+                // the seller's guarantee (D-85): ZEC with up to 8 decimals → zatoshi
+                let coll = self.f("coll").trim().replace(',', ".");
+                let zat = if coll.is_empty() {
+                    Some(0)
+                } else {
+                    let (i, fr) = coll.split_once('.').unwrap_or((coll.as_str(), ""));
+                    (fr.len() <= 8
+                        && (i.chars().chain(fr.chars()).all(|c| c.is_ascii_digit()))
+                        && !(i.is_empty() && fr.is_empty()))
+                    .then(|| {
+                        let i: u64 = if i.is_empty() {
+                            0
+                        } else {
+                            i.parse().unwrap_or(u64::MAX / 2)
+                        };
+                        let f: u64 = format!("{fr:0<8}").parse().unwrap_or(0);
+                        i.saturating_mul(100_000_000).saturating_add(f)
+                    })
+                };
+                let Some(zat) = zat else {
+                    return self.bad("Guarantee: an amount in ZEC, like 0.5 (up to 8 decimals)");
+                };
+                let mut body = json!({ "deal": deal, "collateral_zat": zat, "pay": true });
                 if !a.is_empty() {
                     body[if a.len() == 64 {
                         "arbiter"
@@ -638,6 +675,29 @@ impl App {
                     &format!("/api/escrow/{path}"),
                     body,
                 );
+            }
+            Act::StartAgain => {
+                // the page's startAgain: a new deal with the same seller, item and price (nothing was paid in)
+                let Some(deal) = self.deal.clone() else {
+                    return;
+                };
+                let Some(d) = s.deals.iter().find(|x| st(x, "deal") == deal) else {
+                    return;
+                };
+                let amount = s
+                    .esc
+                    .get("setup")
+                    .or_else(|| s.esc.get("invite"))
+                    .map(|v| st(v, "amount"))
+                    .filter(|a| !a.is_empty())
+                    .or_else(|| {
+                        s.state
+                            .get("terms")
+                            .and_then(|t| t.get("current"))
+                            .map(|c| st(c, "amount"))
+                    })
+                    .unwrap_or_default();
+                self.api("Start again", "/api/start", json!({ "peer": st(d, "peer"), "title": st(d, "title"), "amount": amount, "days": 30 }));
             }
             Act::Disputing(on) => {
                 self.disputing = on;
@@ -712,7 +772,7 @@ impl App {
             "msg" => Act::Send,
             "amount" | "pdays" => Act::OfferPrice,
             "reason" => Act::OpenDispute,
-            "arbiter" => Act::CreateSafe,
+            "arbiter" | "coll" => Act::CreateSafe,
             "cmd" => Act::Cmd,
             _ => return,
         };
@@ -740,7 +800,7 @@ impl App {
                 }
                 KeyCode::Enter => {
                     // a form sent: the focus leaves it (the chat and the command line keep it, to type on)
-                    if !matches!(name, "msg" | "cmd") {
+                    if name != "msg" {
                         self.focus = None;
                     }
                     return self.submit(name);
@@ -1028,6 +1088,20 @@ impl App {
             "cmd",
             "command: seed · net · passkey · pair · ask all|money · help   (press : to type)",
         );
+        // a request that appeared by itself (a payout to co-sign, a step the safe started) opens the box too
+        if self.popup().is_none() {
+            let newest = arr(&self.d.pending_view(), None)
+                .iter()
+                .filter(|x| st(x, "state") == "waiting")
+                .filter_map(|x| x.get("id").and_then(Value::as_u64))
+                .max();
+            if let Some(id) = newest.filter(|id| *id > self.seen) {
+                *lock(&self.sh.popup) = Some(id);
+            }
+        }
+        if let Some(id) = self.popup() {
+            self.seen = self.seen.max(id);
+        }
         // the approval box over everything
         if let Some(id) = self.popup() {
             self.approval_box(f, area, id);
@@ -1493,15 +1567,35 @@ impl App {
         }
         let buyer = st(&d, "role") == "buyer";
         let who = person(&d["peer_nick"], &d["peer"]);
-        let steps = steps(&d, s, buyer, &who);
+        // the arbiter's link chat: marked once joined; before that, the safe's invite names me as the arbiter
+        let me = st(&s.profile, "id");
+        let invite = s.esc.get("invite").cloned().unwrap_or(Value::Null);
+        let link = d
+            .get("link")
+            .filter(|l| l.get("arbiter").and_then(Value::as_bool) == Some(true))
+            .cloned()
+            .or_else(|| {
+                (!me.is_empty() && st(&invite, "arbiter") == me)
+                    .then(|| json!({ "title": st(&invite, "title"), "arbiter": true }))
+            });
+        let steps = match &link {
+            Some(_) => arb_steps(s),
+            None => steps(&d, s, buyer, &who),
+        };
         let cur = steps.iter().position(|x| !x.done);
         // the deal's progress (the page's DealProgress), then what to do now
         let ph = steps.len() as u16 + 5;
-        let title = format!(
-            "{} · with {who} · you are the {}",
-            st(&d, "title"),
-            if buyer { "buyer" } else { "seller" }
-        );
+        let title = match &link {
+            Some(l) => match st(l, "title") {
+                t if t.is_empty() => "You are the arbiter of this safe".to_string(),
+                t => format!("“{t}” · you are the arbiter"),
+            },
+            None => format!(
+                "{} · with {who} · you are the {}",
+                st(&d, "title"),
+                if buyer { "buyer" } else { "seller" }
+            ),
+        };
         let inner = self.card(f, Rect { height: ph, ..r }, &title);
         for (i, x) in steps.iter().enumerate() {
             let is_cur = Some(i) == cur;
@@ -1733,10 +1827,56 @@ impl App {
             return;
         }
         if c("create") && !self.cool("create") {
-            hint(f, "Set up the safe: 2 of 3 keys move the money. Leave the arbiter empty and one is drawn by lot.");
-            self.input(f, Rect::new(x, y, 24, 1), "arbiter", "arbiter (optional)");
+            let warn = if self.f("coll").trim().is_empty() && buyer {
+                " No seller guarantee: if the seller cheats, nothing of theirs compensates you."
+            } else {
+                ""
+            };
+            hint(
+                f,
+                &format!("Set up the safe: 2 of 3 keys move the money.{warn}"),
+            );
+            self.input(
+                f,
+                Rect::new(x, y, 24, 1),
+                "arbiter",
+                "arbiter (empty: by lot)",
+            );
             x += 25;
+            self.input(f, Rect::new(x, y, 20, 1), "coll", "guarantee, ZEC");
+            x += 21;
             self.btn(f, x, y, r, "Set up the safe", Act::CreateSafe, true);
+            return;
+        }
+        // the safe failed (e.g. its key setup was cut by a restart): say why, and offer a fresh deal as the page does
+        let last_err = arr(e, Some("events"))
+            .iter()
+            .rev()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .find(|v| v.starts_with("error:"));
+        if let Some(err) = last_err
+            .filter(|_| ["SETUP", "FAILED"].contains(&st(e, "phase").as_str()) && !c("create"))
+        {
+            hint(f, err.trim_start_matches("error:").trim());
+            if st(
+                &s.deals
+                    .iter()
+                    .find(|x| Some(st(x, "deal")) == self.deal)
+                    .cloned()
+                    .unwrap_or(Value::Null),
+                "role",
+            ) == "buyer"
+            {
+                self.btn(
+                    f,
+                    x,
+                    y,
+                    r,
+                    "Start again (a new deal, same seller and price)",
+                    Act::StartAgain,
+                    true,
+                );
+            }
             return;
         }
         // the one next step, in the page's order (ChatPane escAct)
@@ -2377,4 +2517,63 @@ fn deal_status(d: &Value) -> &'static str {
     } else {
         "new"
     }
+}
+
+/// The arbiter's side of a safe (a link chat): asked, joined, paid in, a dispute, the ruling.
+fn arb_steps(s: &Snap) -> Vec<Step> {
+    let e = &s.esc;
+    let ph = st(e, "phase");
+    let fin = ["RELEASED", "REFUNDED", "COMPENSATED"].contains(&ph.as_str());
+    let can = e.get("can").cloned().unwrap_or(Value::Null);
+    let joined = !tb(&can, "join") && !["", "NONE"].contains(&ph.as_str());
+    let funded = tb(e, "funded") || ["FUNDED", "SIGNING"].contains(&ph.as_str()) || fin;
+    let disputes = !arr(e, Some("disputes")).is_empty();
+    let ruling = e.get("ruling").filter(|r| !r.is_null());
+    vec![
+        Step {
+            key: "asked",
+            title: "Asked to be the arbiter".into(),
+            text: "You decide only if they disagree".into(),
+            done: true,
+        },
+        Step {
+            key: "safe",
+            title: if joined {
+                "You joined the safe"
+            } else {
+                "Join the safe"
+            }
+            .into(),
+            text: "Your key is one of the 3: money moves when 2 agree".into(),
+            done: joined,
+        },
+        Step {
+            key: "paid",
+            title: if funded {
+                "The buyer paid into the safe"
+            } else {
+                "The buyer pays into the safe"
+            }
+            .into(),
+            text: "Nothing for you to do".into(),
+            done: funded,
+        },
+        Step {
+            key: "ruled",
+            title: if ruling.is_some() || fin {
+                "Decided"
+            } else if disputes {
+                "Decide the dispute"
+            } else {
+                "No dispute"
+            }
+            .into(),
+            text: if disputes || ruling.is_some() {
+                "Read the chat they show you, then decide".into()
+            } else {
+                "If they agree, the deal ends without you".into()
+            },
+            done: ruling.is_some() || fin || (funded && !disputes && !tb(&can, "rule")),
+        },
+    ]
 }

@@ -1293,3 +1293,142 @@ fn cover_consent_of_both_parties() {
     );
     r.end();
 }
+
+/// The dispute tree end to end in the state machine (А-86, А-110): every branch after a buyer's dispute.
+///
+/// * 2.1 → 2.1.1.1: the arbiter refunds, the seller appeals, the collegium overturns: the arbiter is removed and
+///   slashed in full, the court owes the seller the deal amount, the buyer (who lied) loses the deal's reputation.
+/// * 2.1 → 2.1.1.2: the arbiter refunds, the seller appeals, the collegium upholds: the seller keeps the penalty
+///   (loses the deal's reputation and its say for a year), the arbiter is untouched.
+/// * 2.2 → 2.2.1.1: the arbiter releases, the buyer appeals, the collegium upholds: final.
+/// * 2.2 → 2.2.1.2 is `upheld_appeal_slashes_removes_and_owes_the_victim`.
+/// * The collegium's decision is final: no second appeal, whatever its result. The arbiter itself cannot appeal.
+#[test]
+fn appeal_tree_every_branch() {
+    let mut r = run(Some(cfg()));
+    r.g = genesis_with(Some(cfg()), Some(stake_cfg()));
+    for a in [11u8, 12, 13] {
+        r.s.arbs.entry(idn(a)).or_default().stake = Some(StakeRec {
+            value: 2_000_000,
+            refund_after: 1_000_000,
+            active: Some(0),
+            ..Default::default()
+        });
+    }
+    disputed(&mut r.s, 40, 31, 32, 11); // 2.1.1.1: 31 buys from 32
+    disputed(&mut r.s, 41, 34, 37, 12); // 2.1.1.2: 34 buys from 37
+    disputed(&mut r.s, 42, 36, 33, 13); // 2.2.1.1: 36 buys from 33
+    for k in [40u8, 41, 42] {
+        r.s.escrows.get_mut(&[k; 32]).unwrap().terms = Some((1_000_000, 200));
+    }
+    r.block();
+    r.msg(11, &ruled(40, 2), 0, "2.1: refund, the seller 32 lost");
+    r.msg(12, &ruled(41, 2), 0, "2.1: refund, the seller 37 lost");
+    r.msg(13, &ruled(42, 1), 0, "2.2: release, the buyer 36 lost");
+    assert_eq!(loser(&r.s.escrows[&[40; 32]]), Some(idn(32)));
+    assert_eq!(loser(&r.s.escrows[&[42; 32]]), Some(idn(36)));
+    r.msg(
+        11,
+        &appeal(40),
+        E_ESC_NOT_PARTY,
+        "the arbiter does not appeal its own case",
+    );
+    r.msg(
+        31,
+        &appeal(40),
+        E_ESC_NOT_PARTY,
+        "the buyer won 40: no appeal",
+    );
+    r.msg(32, &appeal(40), 0, "2.1.1: the seller 32 appeals");
+    r.msg(37, &appeal(41), 0, "2.1.1: the seller 37 appeals");
+    r.msg(36, &appeal(42), 0, "2.2.1: the buyer 36 appeals");
+    for (t, c) in [(11u8, Choice::Yes), (12, Choice::No), (13, Choice::No)] {
+        for v in [35u8, 38, if t == 12 { 33 } else { 34 }] {
+            let b = r.ballot(v, t, c);
+            r.msg(v, &b, 0, "the collegium votes");
+        }
+    }
+    r.end();
+    r.until(1 + WINDOW - 1);
+    r.block();
+    for t in [11u8, 12, 13] {
+        let m = r.tally(t);
+        r.msg(1, &m, 0, "tally");
+    }
+    r.end();
+    r.block();
+    let h = r.s.height;
+
+    // 2.1.1.1: overturned for the seller
+    let ap = r.s.escrows[&[40; 32]].appeal.clone().unwrap();
+    assert!(ap.upheld(), "the collegium sided with the seller");
+    assert_eq!(
+        ap.owed, 1_000_000,
+        "the court owes the seller the deal amount"
+    );
+    assert!(recalled(&r.g, &r.s, &idn(11)), "the arbiter is removed");
+    assert!(
+        r.s.arbs[&idn(11)].stake.as_ref().unwrap().slashed.is_some(),
+        "and slashed in full"
+    );
+    assert_eq!(
+        loser(&r.s.escrows[&[40; 32]]),
+        Some(idn(31)),
+        "the buyer who lied loses the deal"
+    );
+    assert!(lost_recently(&r.s, &idn(31), h) && !lost_recently(&r.s, &idn(32), h));
+
+    // 2.1.1.2: the refund stands; the seller keeps the reputation penalty
+    let ap = r.s.escrows[&[41; 32]].appeal.clone().unwrap();
+    assert_eq!((ap.upheld(), ap.owed), (false, 0));
+    assert!(!recalled(&r.g, &r.s, &idn(12)));
+    assert!(r.s.arbs[&idn(12)].stake.as_ref().unwrap().slashed.is_none());
+    assert_eq!(loser(&r.s.escrows[&[41; 32]]), Some(idn(37)));
+    assert!(
+        lost_recently(&r.s, &idn(37), h),
+        "the seller loses its say for a year"
+    );
+
+    // 2.2.1.1: the release stands
+    let ap = r.s.escrows[&[42; 32]].appeal.clone().unwrap();
+    assert_eq!((ap.upheld(), ap.owed), (false, 0));
+    assert!(!recalled(&r.g, &r.s, &idn(13)));
+    assert_eq!(loser(&r.s.escrows[&[42; 32]]), Some(idn(36)));
+
+    // the collegium is final: no second round, for the loser of either outcome
+    // (new evidence each time, so it is a new message and not a replay)
+    let again = |k: u8| {
+        let mut a = appeal(k);
+        if let EscBody::ArbAppeal { evidence, .. } = &mut a {
+            evidence[0] = 1;
+        }
+        a
+    };
+    r.block();
+    r.msg(37, &again(41), E_ESC_DUP, "2.1.1.2 is final");
+    r.msg(36, &again(42), E_ESC_DUP, "2.2.1.1 is final");
+    r.msg(
+        31,
+        &again(40),
+        E_ESC_DUP,
+        "2.1.1.1 is final for the buyer too",
+    );
+    r.end();
+}
+
+/// The seller's guarantee (collateral): the arbiter can compensate the buyer from it (outcome 3), and that ruling
+/// counts against the seller like a refund.
+#[test]
+fn compensation_from_the_guarantee_is_a_seller_loss() {
+    let mut r = run(Some(cfg()));
+    disputed(&mut r.s, 43, 34, 37, 11);
+    r.block();
+    r.msg(
+        11,
+        &ruled(43, 3),
+        0,
+        "compensate the buyer from the seller's guarantee",
+    );
+    r.end();
+    assert_eq!(loser(&r.s.escrows[&[43; 32]]), Some(idn(37)));
+}

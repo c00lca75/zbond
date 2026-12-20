@@ -5490,7 +5490,12 @@ impl Daemon {
 /// The collateral line of a console window (empty without a collateral).
 fn collateral_line(collateral: u64, seat: u8) -> String {
     if collateral == 0 {
-        return String::new();
+        // the buyer is told before it pays: without a guarantee nothing of the seller's can compensate it
+        return if seat == 1 {
+            "  WARNING    no seller guarantee: if the seller cheats, nothing of the seller's can compensate you (ask for one\n             with the safe's \"Ask the seller for a guarantee\" before you set it up)\n".to_string()
+        } else {
+            String::new()
+        };
     }
     let who = match seat {
         2 => "YOU (the seller) deposit it into the escrow before the buyer pays",

@@ -273,6 +273,7 @@ watch(step, (n, o) => {
             <div class="input-affix pre"><span class="affix">@</span><input id="esc-arbiter" v-model="arbiter" autocomplete="off" spellcheck="false" placeholder="name"></div>
             <span v-if="knownPeople.length" class="arb-known"><span class="card-note">People you know:</span><button v-for="n in knownPeople" :key="n" type="button" class="btn btn-sm" @click="arbiter = n">@{{ n }}</button></span>
             <span class="card-note">Type the name of someone you both trust. Don’t know anyone? Ask the seller in the chat whom they would accept.</span></div>
+          <p v-if="!collateral.trim()" id="esc-no-guarantee" class="card-note"><strong>No guarantee from the seller.</strong> If the seller cheats, nothing of the seller’s can compensate you: ask for one below.</p>
           <details class="esc-opt"><summary>Ask the seller for a guarantee (optional)</summary>
           <div class="field"><label for="esc-collateral">Seller’s guarantee <span class="opt">ZEC</span></label>
             <input id="esc-collateral" v-model="collateral" class="tnum" inputmode="decimal" autocomplete="off" placeholder="0 = none">

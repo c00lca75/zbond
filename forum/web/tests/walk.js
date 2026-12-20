@@ -70,6 +70,7 @@ function human(key, page) {
   const front = page.bringToFront.bind(page);
   page.bringToFront = async () => { await front(); show(page); };
   if (MOBILE && key.endsWith('-app')) phoneTabs(page, click);
+  else if (key.endsWith('-app')) safeSheet(page, click);
   return page;
 }
 // On a phone the deal page shows either the chat or the safe panel ("Safe & terms"): like a person,
@@ -95,6 +96,34 @@ function phoneTabs(page, click) {
   for (const m of ['click', 'type', 'fill', 'textContent', 'innerText', 'getAttribute']) {
     const f = page[m].bind(page);
     page[m] = async (sel, ...a) => { if (want(sel)) await page.waitForSelector(sel, { timeout: 60000 }); return f(sel, ...a); };
+  }
+}
+// On a computer the safe's full card is a sheet over the chat ("All safe options"): open it to touch the safe, close it
+// to touch the chat, like a person, and keep trying while the page is loading.
+function safeSheet(page, click) {
+  const want = (sel) => (typeof sel !== 'string' ? null : CHAT.test(sel) ? 'chat' : PANEL.test(sel) ? 'safe' : null);
+  const flip = async (sel) => {
+    const w = want(sel);
+    if (!w) return;
+    const open = await page.locator('#safe-sheet').isVisible().catch(() => false);
+    if (w === 'safe' && !open && await page.locator('#deal-safe-open').isVisible().catch(() => false)) await click('#deal-safe-open').catch(() => {});
+    if (w === 'chat' && open) await click('#safe-sheet-close').catch(() => {});
+  };
+  // the step's one button sits in the deal's progress card (#dp-act) or under the chat (#next-act)
+  const alias = (sel) => (sel === '#next-act' ? '#dp-act:visible, #next-act:visible' : sel);
+  const wait = page.waitForSelector.bind(page);
+  page.waitForSelector = async (sel, o = {}) => {
+    sel = alias(sel);
+    if (!want(sel) || o.state === 'detached' || o.state === 'hidden') return wait(sel, o);
+    const end = Date.now() + (o.timeout || 30000) * TS;
+    for (;;) {
+      await flip(sel);
+      try { return await wait(sel, { ...o, timeout: 150 }); } catch (e) { if (Date.now() > end) throw e; }
+    }
+  };
+  for (const m of ['click', 'type', 'fill', 'textContent', 'innerText', 'getAttribute']) {
+    const f = page[m].bind(page);
+    page[m] = async (sel, ...a) => { sel = alias(sel); if (want(sel)) await page.waitForSelector(sel, { timeout: 60000 }); return f(sel, ...a); };
   }
 }
 // The visible cursor (video only): an arrow that follows the real mouse events. DOM + CSSOM only (no markup strings).
