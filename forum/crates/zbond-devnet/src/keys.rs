@@ -99,6 +99,7 @@ impl KeyFile {
         demo.join("keys").join(format!("{name}.json"))
     }
     pub fn load(demo: &Path, name: &str) -> Result<KeyFile, String> {
+        note_legacy(demo);
         let p = Self::path(demo, name);
         let t = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
         Self::from_json(&serde_json::from_str(&t).map_err(|e| e.to_string())?)
@@ -110,6 +111,31 @@ impl KeyFile {
         std::fs::write(&tmp, serde_json::to_string_pretty(&self.to_json()).unwrap())
             .map_err(|e| e.to_string())?;
         std::fs::rename(&tmp, &p).map_err(|e| e.to_string())
+    }
+}
+
+/// A forum chain made before the rebrand (its demo seed starts with `zkf-`) derived the keys below from `zkfdemo_*`
+/// labels; its genesis holds the public halves, so its validators and arbiters must derive them the same way.
+static LEGACY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Reads the demo seed once per key load: a pre-rebrand chain switches the derivation labels to `zkfdemo_*`.
+pub fn note_legacy(demo: &Path) {
+    let legacy = std::fs::read_to_string(demo.join("demo.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|j| j["seed"].as_str().map(|x| x.starts_with("zkf-")))
+        .unwrap_or(false);
+    if legacy {
+        LEGACY.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// The derivation label: the current one, or the pre-rebrand one on a legacy chain.
+fn lbl(new: &'static str, old: &'static str) -> &'static str {
+    if LEGACY.load(std::sync::atomic::Ordering::Relaxed) {
+        old
+    } else {
+        new
     }
 }
 
@@ -146,19 +172,19 @@ pub fn arbiter_name(i: u64) -> String {
 /// key file's seeds (i.e. from the demo seed), like every other devnet key; a real node generates it at random.
 /// А-84 (§15.17): the member secret behind zero-knowledge ballots (kept with the key, never sent).
 pub fn rep_secret(kf: &KeyFile) -> zbond_zkrep::Dg {
-    zbond_gov_core::escrow::zk_secret(&h_parts("zbonddemo_rep", &[&kf.ed_seed, &kf.ml_seed]))
+    zbond_gov_core::escrow::zk_secret(&h_parts(lbl("zbonddemo_rep", "zkfdemo_rep"), &[&kf.ed_seed, &kf.ml_seed]))
 }
 
 /// A throwaway identity for one anonymous ballot: unlinkable to the member without its secret.
 pub fn anon_key(kf: &KeyFile, ctx: &[u8]) -> HybridKey {
     HybridKey::from_seeds(
-        h_parts("zbonddemo_anon_e", &[&kf.ed_seed, &kf.ml_seed, ctx]),
-        h_parts("zbonddemo_anon_m", &[&kf.ed_seed, &kf.ml_seed, ctx]),
+        h_parts(lbl("zbonddemo_anon_e", "zkfdemo_anon_ed"), &[&kf.ed_seed, &kf.ml_seed, ctx]),
+        h_parts(lbl("zbonddemo_anon_m", "zkfdemo_anon_ml"), &[&kf.ed_seed, &kf.ml_seed, ctx]),
     )
 }
 
 pub fn kem_party(kf: &KeyFile) -> zbond_deal_chat::Party {
-    zbond_deal_chat::Party::from_seed(&h_parts("zbonddemo_kem", &[&kf.ed_seed, &kf.ml_seed]))
+    zbond_deal_chat::Party::from_seed(&h_parts(lbl("zbonddemo_kem", "zkfdemo_kem"), &[&kf.ed_seed, &kf.ml_seed]))
 }
 
 /// Which escrow config the demo genesis carries.
@@ -246,7 +272,7 @@ fn epoch_len_blocks() -> u64 {
 pub fn stake_secret(kf: &KeyFile) -> secp256k1::SecretKey {
     let mut ctr = 0u8;
     loop {
-        let b = h_parts("zbonddemo_stake", &[&kf.ed_seed, &kf.ml_seed, &[ctr]]);
+        let b = h_parts(lbl("zbonddemo_stake", "zkfdemo_stk_secp"), &[&kf.ed_seed, &kf.ml_seed, &[ctr]]);
         if let Ok(k) = secp256k1::SecretKey::from_secret_bytes(b) {
             return k;
         }
