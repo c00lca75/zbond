@@ -12,7 +12,7 @@ learns that it exists.
 | Live app | https://zbond.cc (public Zcash **testnet**, free test coins) |
 | Repository | https://github.com/c00lca75/zbond |
 | Submitted version | the full commit hash given in the submission form (`git rev-parse HEAD`), tagged `build-weekend-2026` |
-| Demo video (≤ 3 min) | _link to the Telegram message in https://t.me/zcashkz/595 — added after posting_ |
+| Demo video (≤ 3 min) | https://t.me/zcashkz/595/1665 |
 | Network | Zcash **testnet** (TAZ). The wallet also works on mainnet; deals on mainnet are refused (see §7) |
 | License | MIT; the crates marked `MIT OR Apache-2.0` may be used under either ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)) |
 
