@@ -5,7 +5,7 @@
 # 2. builds the package (deploy/web-testnet/package.sh) and installs it (install.sh: Caddy + HTTPS, gateway unit)
 # 3. the forum chain (chain-init.sh): asks for the public keys of the arbiter accounts (one or more) you make in the browser
 #    (My profile → Copy my arbiter keys) and starts zbond-node with three validators.
-# Env: NETWORK=test|main (main: real ZEC, deals capped at 0.1 ZEC, D-100), DOMAIN (default <public-ip-with-dashes>.sslip.io), LWD, MIRRORS (as install.sh), ARBITERS="a.json b.json c.json"
+# Env: NETWORK=test|main (main: real ZEC), DOMAIN (default <public-ip-with-dashes>.sslip.io), LWD, MIRRORS (as install.sh), ARBITERS="a.json b.json c.json"
 #      (skip the questions), CHAIN=0 (web only, no forum chain).
 set -euo pipefail
 # A keys JSON is ~7 200 characters; a terminal in line mode cuts a typed line at 4 095, so read it with the
