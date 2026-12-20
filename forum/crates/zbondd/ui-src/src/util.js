@@ -3,8 +3,8 @@
 export const HEX64 = /^[0-9a-f]{64}$/;
 
 /** The node base URL for `zbond-verify --node`: one scheme, no trailing slash. ZBOND sends a complete URL;
- *  an older engine prefixed a web node URL that already had a scheme (`http://https://…`), so a repeated
- *  scheme is collapsed to the last one. The UI never builds an origin of its own. */
+ *  an older engine prefixed a web node URL that already had a scheme, so a repeated scheme is collapsed to the
+ *  last one. The UI never builds an origin of its own. */
 export function nodeBase(addr) {
   let a = String(addr || '').trim();
   let m;

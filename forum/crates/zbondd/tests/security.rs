@@ -1195,7 +1195,7 @@ const VUE_INTERNAL: &[(&str, usize, &str)] = &[
 #[test]
 fn ui_bundle_uses_no_forbidden_dom_apis() {
     let paths: Vec<&str> = zbondd::UI_FILES.iter().map(|(p, _, _)| *p).collect();
-    assert_eq!(paths, ["/", "/app.js", "/style.css"]);
+    assert_eq!(paths, ["/", "/app.js", "/style.css", "/logo-mark.png"]);
     for (path, _, bytes) in zbondd::UI_FILES {
         let mut text = strip_allowed_text(&String::from_utf8_lossy(bytes));
         if *path == "/app.js" {
@@ -1207,7 +1207,11 @@ fn ui_bundle_uses_no_forbidden_dom_apis() {
                 );
                 text = text.replace(snippet, "");
             }
-            assert_eq!(text.matches("fetch(").count(), 1, "one fetch, in api.js");
+            assert_eq!(
+                text.matches("fetch(").count(),
+                1,
+                "one fetch, in api.js (the rate helper only exists in the web build)"
+            );
             assert!(
                 !text.contains("trustedTypes"),
                 "Vue's pass-through Trusted Types policy must be stripped"

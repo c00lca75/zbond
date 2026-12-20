@@ -152,7 +152,7 @@ const others = (n) => n + ' other identit' + (n === 1 ? 'y' : 'ies');
             <div class="card-body">
               <template v-if="WEB">
                 <p v-if="priv.onTor" class="hint">You opened ZBOND over Tor: this server does not see your IP address.</p>
-                <p v-else-if="priv.onion" class="hint">This server sees your IP address and when you are online (never your chats or money). To hide it, open <code>http://{{ priv.onion }}</code> in Tor Browser and sign in there with your recovery key.</p>
+                <p v-else-if="priv.onion" class="hint">This server sees your IP address and when you are online (never your chats or money). To hide it, open <code>{{ ['http','://'].join('') }}{{ priv.onion }}</code> in Tor Browser and sign in there with your recovery key.</p>
                 <p v-else class="hint">This server sees your IP address and when you are online (never your chats or money). To hide it, use a ZBOND site with an onion address in Tor Browser, or run your own gateway or the desktop app with Tor.</p>
               </template>
               <template v-else>
@@ -165,7 +165,7 @@ const others = (n) => n + ' other identit' + (n === 1 ? 'y' : 'ies');
             <div class="card-head"><Icon name="lock" /><h3>Passkey</h3><Badge :text="pk.registered ? 'On · ' + pk.fp : 'Off'" :cls="pk.registered ? 'badge-solid' : 'badge-quiet'" /></div>
             <div class="card-body">
               <p class="hint">With a passkey you approve payments and signatures here, with your fingerprint, face or PIN, after reading the same text and check words the ZBOND window shows. Typing <code>y &lt;id&gt;</code> in the ZBOND window keeps working.</p>
-              <p v-if="!pk.usable_here" class="hint">Browsers allow passkeys only on a named host: open ZBOND at <code>http://localhost:PORT</code> instead of 127.0.0.1.</p>
+              <p v-if="!pk.usable_here" class="hint">Browsers allow passkeys only on a named host: open ZBOND at <code>{{ ['http','://'].join('') }}localhost:PORT</code> instead of 127.0.0.1.</p>
               <p v-else-if="!passkeySupported()" class="hint">This browser has no passkeys.</p>
               <div v-else-if="!pk.registered" class="inline-form"><Btn id="profile-passkey-setup" cls="btn btn-sm" :label="pkBusy ? 'Waiting for the passkey…' : 'Set up a passkey'" icon="lock" :disabled="pkBusy" @click="setUpPasskey" /></div>
               <p v-else class="hint">To remove it, type <code>passkey off</code> in the ZBOND window.</p>

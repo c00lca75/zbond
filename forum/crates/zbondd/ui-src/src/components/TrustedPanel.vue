@@ -26,7 +26,15 @@ function onMsg(e) {
   if (m.close) { tp.open = false; return; }
   // the frame reports its own content height: the idle console is short, a request makes it grow (style max-height caps it).
   // Set through CSSOM (not a style attribute): the page's CSP allows style-src 'self' only.
-  if (m.height) { if (frame) frame.style.height = Math.round(m.height) + 'px'; return; }
+  if (m.height) {
+    // CSP forbids inline styles: pick a prebuilt height class (the frame's content reports its own size)
+    if (frame) {
+      const steps = [200, 260, 320, 380, 440, 500, 560, 620, 680, 740];
+      const h = steps.find((x) => x >= m.height) || 740;
+      frame.className = 'tpanel-frame fh-' + h;
+    }
+    return;
+  }
   tp.need = !!m.need;
   if (typeof m.locked === 'boolean') tp.locked = m.locked;
   // the sign-in form waits for "Get started" / "Sign in"; requests and the recovery key open the dialog by themselves

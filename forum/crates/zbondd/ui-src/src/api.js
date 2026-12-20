@@ -91,3 +91,10 @@ export async function privacyInfo() { try { const j = await api('GET', '/api/inf
 // test coins through the gateway zbondd was started with (`--faucet-url`), as the web version's button
 export async function faucetInfo() { try { const j = await api('GET', '/api/faucet'); return typeof j.zat === 'number' ? j.zat : null; } catch (_) { return null; } }
 export async function faucet(ua) { return api('POST', '/api/faucet', { ua }); }
+
+/** The cached ZEC/USD rate served by the gateway that served this page (`rate.json`), for the web build. The browser
+ *  never contacts a price service: the gateway polls it on a timer. Never called in the native build (WEB is false). */
+export async function fetchRate(signal) {
+  const r = await fetch('./rate.json', { signal, cache: 'no-store' });
+  return r.ok ? r.json() : null;
+}

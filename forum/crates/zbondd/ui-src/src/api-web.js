@@ -204,3 +204,10 @@ export async function notifier() {
   if (!('serviceWorker' in navigator)) return null;
   try { return await navigator.serviceWorker.register(ttPolicy.createScriptURL('./notify-sw.js'), { scope: './notify/' }); } catch (e) { return null; }
 }
+
+/** The cached ZEC/USD rate served by the gateway that served this page (`rate.json`), for the web build. The browser
+ *  never contacts a price service: the gateway polls it on a timer. Never called in the native build (WEB is false). */
+export async function fetchRate(signal) {
+  const r = await fetch('./rate.json', { signal, cache: 'no-store' });
+  return r.ok ? r.json() : null;
+}

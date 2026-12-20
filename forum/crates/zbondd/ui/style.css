@@ -47,13 +47,13 @@
 .case-msgs[data-v-90793092] { margin: 6px 0 0; padding-left: 18px; max-height: 260px; overflow: auto;
 }
 
-.usd-price[data-v-c1543c73] { display: grid; gap: var(--s1);
+.usd-price[data-v-5412e327] { display: grid; gap: var(--s1);
 }
-.usd-row[data-v-c1543c73] { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: flex-end;
+.usd-row[data-v-5412e327] { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: flex-end;
 }
-.usd-row > label[data-v-c1543c73] { flex: 1 1 120px; display: grid; gap: var(--s1); color: var(--fg-2); font-size: 13px;
+.usd-row > label[data-v-5412e327] { flex: 1 1 120px; display: grid; gap: var(--s1); color: var(--fg-2); font-size: 13px;
 }
-.usd-row > .btn[data-v-c1543c73] { flex: 0 0 auto;
+.usd-row > .btn[data-v-5412e327] { flex: 0 0 auto;
 }
 
 .pk-approve[data-v-d54bb13e] { display: grid; gap: var(--s2); margin-top: var(--s2);
@@ -299,8 +299,14 @@ textarea { resize: none; line-height: 1.5; }
 /* ------------------------------------------------------------------ deals view */
 .view-deals { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: 0; }
 .list-pane { min-width: 0; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--bg); }
-.pane-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); height: 56px; padding: 0 var(--s4); border-bottom: 1px solid var(--line); flex: none; }
-.pane-head h1 { font-size: 15px; }
+.pane-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s1) var(--s2);
+  min-height: 56px; padding: var(--s2) var(--s4); border-bottom: 1px solid var(--line); flex: none;
+}
+.pane-head h1 { font-size: 15px; min-width: 0; white-space: nowrap; }
+.pane-head .btn { flex: none; }
+/* the two actions wrap together on a narrow list pane instead of running under the deal page's header */
+.pane-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2); margin-left: auto; }
 .deal-list { overflow-y: auto; padding: var(--s2); display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .deal {
   width: 100%; display: flex; align-items: center; gap: var(--s3); text-align: left;
@@ -686,6 +692,9 @@ textarea { resize: none; line-height: 1.5; }
   :root { --rail: 64px; }
   .rail { align-items: center; padding: var(--s4) var(--s2); }
   .brand-text, .nav-label, .rail-foot .sec-card, .me-text, .me-chip > .ico { display: none; }
+  /* icon-only rail: the caption would be a 5-line vertical column; the lock icon keeps it as a tooltip and a name */
+  .rail-foot .sec-sum { justify-content: center; }
+  .rail-foot .sec-sum span { display: none; }
   .nav-item { width: 44px; height: 40px; justify-content: center; padding: 0; position: relative; }
   .nav-item .ico { width: 18px; height: 18px; }
   .nav-count { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: 10px; }
@@ -821,6 +830,8 @@ a { color: inherit; text-decoration: none; }
 .net-chip.main { background: var(--inv); color: var(--inv-ink); border-color: var(--inv); }
 .net-chip .nc-short { display: none; }
 @media (max-width: 640px) { .net-chip { padding: 0 8px; } .net-chip .nc-long { display: none; } .net-chip .nc-short { display: inline; } }
+/* 320 px: the search field and the status word need the room more than the network chip does */
+@media (max-width: 360px) { .net-chip { display: none; } }
 
 .status-pill {
   margin-left: auto; display: inline-flex; align-items: center; gap: var(--s2); height: 28px; padding: 0 10px; flex: none;
@@ -1238,10 +1249,13 @@ a { color: inherit; text-decoration: none; }
   .topbar { padding: 0 var(--s3); gap: var(--s2); }
   .gsearch input { font-size: 16px; }
   .gsearch input::placeholder { font-size: 13px; }
-  .gsearch .kbd, .live-text { display: none; }
-  .status-pill { padding: 0 8px; }
+  .gsearch { min-width: 0; }
+  .gsearch .kbd { display: none; }
+  /* keep the word: a bare dot says nothing and colour alone is not a status */
+  .status-pill { padding: 0 8px; gap: 6px; font-size: 11.5px; }
+  /* the section chips wrap instead of cutting the last label in the scroller */
   .net-tabs {
-    display: flex; gap: var(--s1); overflow-x: auto; scrollbar-width: none;
+    display: flex; flex-wrap: wrap; gap: var(--s1); overflow: visible;
     position: sticky; top: 0; z-index: 5; padding: var(--s2) var(--s3);
     background: var(--bg); border-bottom: 1px solid var(--line);
   }
@@ -1412,6 +1426,7 @@ a { color: inherit; text-decoration: none; }
 .nav-more details[open] > summary::after { content: ' ▾'; }
 .sec-more > summary { list-style: none; cursor: pointer; display: flex; gap: var(--s2); align-items: center; color: var(--fg-3); font-size: 12px; padding: var(--s2); }
 .sec-more > summary::-webkit-details-marker { display: none; }
+.sec-sum span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn-big { padding: 12px 26px; font-size: 16px; font-weight: 600; }
 .onboard-more { margin-top: var(--s4); color: var(--fg-3); font-size: 13px; }
 .onboard-more summary { cursor: pointer; color: var(--fg-2); }
@@ -1470,13 +1485,17 @@ a { color: inherit; text-decoration: none; }
 .tpanel-head .mute { color: var(--fg-3); flex: 1; }
 .tpanel-x { background: none; border: 0; color: var(--fg-3); font-size: 16px; line-height: 1; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
 .tpanel-x:hover { color: var(--fg); background: rgba(255, 255, 255, .08); }
-.tpanel-frame { border: 0; width: 100%; height: min(600px, calc(100vh - 120px)); background: #0b0b0c; display: block; }
+.tpanel-frame { border: 0; width: 100%; height: min(600px, calc(100vh - 120px)); max-height: calc(100vh - 120px); background: #0b0b0c; display: block; }
+.tpanel-frame.fh-200 { height: 200px; } .tpanel-frame.fh-260 { height: 260px; } .tpanel-frame.fh-320 { height: 320px; }
+.tpanel-frame.fh-380 { height: 380px; } .tpanel-frame.fh-440 { height: 440px; } .tpanel-frame.fh-500 { height: 500px; }
+.tpanel-frame.fh-560 { height: 560px; } .tpanel-frame.fh-620 { height: 620px; } .tpanel-frame.fh-680 { height: 680px; }
+.tpanel-frame.fh-740 { height: 740px; }
 /* nothing to do: the dialog steps aside completely (its frame keeps running); a request or Sign in brings it back */
 .tpanel:not(.open) { display: none; }
 @media (max-width: 600px) {
   .tpanel { padding: 0; align-items: stretch; }
   .tpanel-card { width: 100%; border-radius: 0; }
-  .tpanel-frame { height: 100%; flex: 1; }
+  .tpanel-card .tpanel-frame { height: 100%; max-height: 100%; flex: 1; }
 }
 .nowrap { white-space: nowrap; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; cursor: pointer; font: inherit; }
@@ -1484,6 +1503,10 @@ a { color: inherit; text-decoration: none; }
 .radio-row input { margin-top: 3px; }
 .tp-open .approve { right: calc(420px + 2 * var(--s5)); }
 @media (max-width: 700px) { .tp-open .approve { display: none; } }
+
+/* first sync: a visible progress line on every page (the engine answers nothing else while it runs) */
+.sync-note { margin: 12px 16px 0; }
+.sync-note .btn { margin-left: auto; flex: none; }
 
 /* А-99: censorship of my own records, proven by a validator's receipt */
 .withheld { margin: 12px 16px 0; padding: 12px 14px; border: 1px solid var(--danger, #e5484d); border-radius: 10px;
@@ -1498,7 +1521,7 @@ a { color: inherit; text-decoration: none; }
 .menu-ask { display: grid; gap: var(--s2); }
 .menu-ask strong { color: var(--red, #e5484d); }
 .menu-ask .row { display: flex; gap: var(--s2); }
-.btn-danger { background: var(--red, #e5484d); border-color: var(--red, #e5484d); color: #fff; }
+.btn-danger { background: #c0363a; border-color: #c0363a; color: #fff; }
 .danger-card { border-color: color-mix(in srgb, var(--red, #e5484d) 45%, var(--line)); }
 
 /* approval toast: springs in, the waiting one breathes, its icon pulses; a done one pops a check */
@@ -1566,7 +1589,7 @@ a { color: inherit; text-decoration: none; }
 :root {
   --bg: #0f1012; --bg-1: #121315; --bg-2: #17181b; --bg-3: #1c1d20; --bg-4: #232428;
   --line: #1d1e21; --line-2: #26272b; --line-3: #34353a;
-  --fg: #f2f2ee; --fg-2: #c3c4c8; --fg-3: #8c8d92; --fg-4: #5f6065;
+  --fg: #f2f2ee; --fg-2: #c3c4c8; --fg-3: #a2a3a9; --fg-4: #8b8c92;
   --inv: #f2f2ee; --inv-ink: #111214;
   --shadow: 0 24px 60px -20px rgba(0, 0, 0, .85), 0 0 0 1px var(--line-2);
 }
@@ -1654,13 +1677,13 @@ img.onb-mark { width: 26px; height: 26px; background: none; border-radius: 0; }
   .tpanel.open .tpanel-card { animation: tp-in .32s cubic-bezier(.2, .8, .2, 1) both; }
   .tpanel-card { width: 520px; border-radius: 26px; background: #111214; }
   .tpanel-head { padding: 16px 20px; font-size: 14px; }
-  .tpanel-frame { height: min(720px, calc(100vh - 140px)); background: #111214; }
+  .tpanel-frame { height: min(720px, calc(100vh - 140px)); max-height: calc(100vh - 140px); background: #111214; }
 }
 @keyframes tp-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
 @media (min-width: 700px) and (orientation: portrait) and (pointer: coarse) {
   .tpanel { padding: 0; align-items: stretch; }
   .tpanel-card { zoom: 2.2; width: calc(100vw / 2.2); max-height: none; height: calc(100dvh / 2.2); border-radius: 0; }
-  .tpanel-frame { height: auto; flex: 1; }
+  .tpanel-frame { height: auto; max-height: 100%; flex: 1; }
 }
 /* phone: the «More» tab and its sheet */
 .nav-more-tab, .more-sheet { display: none; }
@@ -1739,5 +1762,15 @@ img.onb-mark { width: 26px; height: 26px; background: none; border-radius: 0; }
   /* the tab bar marks the open tab by its colour: the rail's side bar does not belong here */
   .nav-item[aria-current="page"]::before { display: none; }
   .gsearch input::placeholder { font-size: 13px; }
+}
+
+/* ---------------------------------------------------------------- phones: the desktop restyle above must not shrink the touch targets */
+@media (max-width: 760px) {
+  .nav-item { height: 56px; }
+  .nav-item .nav-label { font-size: 11.5px; }
+  input, textarea, select, .gsearch input, .search-box input { font-size: 16px; }
+  .icon-btn, .head-actions .btn-sm { min-width: 44px; min-height: 44px; height: 44px; }
+  .head-actions .btn-sm { padding: 0; }
+  .approve { bottom: calc(56px + 76px + env(safe-area-inset-bottom, 0px)); }
 }
 /*$vite$:1*/

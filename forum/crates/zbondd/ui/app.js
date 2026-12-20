@@ -1,4 +1,4 @@
-// node_modules/@vue/shared/dist/shared.esm-bundler.js
+// ../../../../../zbond-full/forum/crates/zbondd/ui-src/node_modules/@vue/shared/dist/shared.esm-bundler.js
 /**
 * @vue/shared v3.5.47
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
@@ -220,7 +220,7 @@ var stringifySymbol = (v, i = "") => {
 	var _a;
 	return isSymbol(v) ? `Symbol(${(_a = v.description) != null ? _a : i})` : v;
 };
-// node_modules/@vue/reactivity/dist/reactivity.esm-bundler.js
+// ../../../../../zbond-full/forum/crates/zbondd/ui-src/node_modules/@vue/reactivity/dist/reactivity.esm-bundler.js
 /**
 * @vue/reactivity v3.5.47
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
@@ -1582,7 +1582,7 @@ function traverse(value, depth = 1e400, seen) {
 	}
 	return value;
 }
-// node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js
+// ../../../../../zbond-full/forum/crates/zbondd/ui-src/node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js
 /**
 * @vue/runtime-core v3.5.47
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
@@ -2315,6 +2315,9 @@ var onMounted = createHook("m");
 var onBeforeUnmount = createHook("bum");
 var onUnmounted = createHook("um");
 var COMPONENTS = "components";
+function resolveComponent(name, maybeSelfReference) {
+	return resolveAsset(COMPONENTS, name, true, maybeSelfReference) || name;
+}
 var NULL_DYNAMIC_COMPONENT = /* @__PURE__ */ Symbol.for("v-ndc");
 function resolveDynamicComponent(component) {
 	if (isString(component)) return resolveAsset(COMPONENTS, component, false) || component;
@@ -4220,7 +4223,7 @@ var computed = (getterOrOptions, debugOptions) => {
 	return /* @__PURE__ */ computed$1(getterOrOptions, debugOptions, isInSSRComponentSetup);
 };
 var version = "3.5.47";
-// node_modules/@vue/runtime-dom/dist/runtime-dom.esm-bundler.js
+// ../../../../../zbond-full/forum/crates/zbondd/ui-src/node_modules/@vue/runtime-dom/dist/runtime-dom.esm-bundler.js
 /**
 * @vue/runtime-dom v3.5.47
 * (c) 2018-present Yuxi (Evan) You and Vue contributors
@@ -4674,7 +4677,16 @@ function setHooks(h) {
 	onRevoked = h.revoked;
 	onReach = h.reach;
 }
-async function api(method, path, body) {
+function timeoutError(ms) {
+	const s = ms >= 6e4 ? Math.round(ms / 6e4) + " minutes" : Math.round(ms / 1e3) + " seconds";
+	return /* @__PURE__ */ new Error("No answer from ZBOND after " + s + ". Try again.");
+}
+async function api(method, path, body, opts) {
+	const ms = opts && opts.timeout || 45e3;
+	const ctl = typeof AbortController === "function" ? new AbortController() : null;
+	const timer = setTimeout(() => {
+		if (ctl) ctl.abort();
+	}, ms);
 	const opt = {
 		method,
 		headers: {},
@@ -4682,26 +4694,38 @@ async function api(method, path, body) {
 		credentials: "omit",
 		redirect: "error"
 	};
+	if (ctl) opt.signal = ctl.signal;
 	if (token) opt.headers["Authorization"] = "Bearer " + token;
 	if (body !== void 0) {
 		opt.headers["Content-Type"] = "application/json";
 		opt.body = JSON.stringify(body);
 	}
-	let r;
 	try {
-		r = await fetch(path, opt);
-	} catch (e) {
-		onReach(false);
-		throw new Error("ZBOND is not reachable");
+		let r;
+		try {
+			r = await fetch(path, opt);
+		} catch (e) {
+			if (ctl && ctl.signal.aborted) throw timeoutError(ms);
+			onReach(false);
+			throw new Error("ZBOND is not reachable");
+		}
+		onReach(true);
+		let j;
+		try {
+			j = await r.json();
+		} catch (e) {
+			if (ctl && ctl.signal.aborted) throw timeoutError(ms);
+			j = { error: "bad response" };
+		}
+		if (r.status === 401 && path !== "/api/pair") {
+			token = null;
+			onRevoked("This tab is no longer paired (ZBOND restarted, or a newer pairing revoked it). Type pair in the ZBOND window for a new link.");
+		}
+		if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+		return j;
+	} finally {
+		clearTimeout(timer);
 	}
-	onReach(true);
-	const j = await r.json().catch(() => ({ error: "bad response" }));
-	if (r.status === 401 && path !== "/api/pair") {
-		token = null;
-		onRevoked("This tab is no longer paired (ZBOND restarted, or a newer pairing revoked it). Type pair in the ZBOND window for a new link.");
-	}
-	if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
-	return j;
 }
 /** Reads the one-time code from #pair=…, erases it from the address bar and history at once (FE-1 §3 p. 2), pairs.
 *  Returns null on success or when there was no code, else an error message. */
@@ -4800,6 +4824,15 @@ async function notify(title, body, tag, hash) {
 }
 // src/util.js
 var HEX64 = /^[0-9a-f]{64}$/;
+/** The node base URL for `zbond-verify --node`: one scheme, no trailing slash. ZBOND sends a complete URL;
+*  an older engine prefixed a web node URL that already had a scheme, so a repeated scheme is collapsed to the
+*  last one. The UI never builds an origin of its own. */
+function nodeBase(addr) {
+	let a = String(addr || "").trim();
+	let m;
+	while (m = /^https?:\/\/(https?:\/\/.+)$/i.exec(a)) a = m[1];
+	return a.replace(/\/+$/, "");
+}
 function short(h) {
 	return h ? h.slice(0, 8) + "…" + h.slice(-4) : "";
 }
@@ -5277,6 +5310,7 @@ var st = /* @__PURE__ */ reactive({
 	invites: [],
 	deals: [],
 	dealsLoaded: false,
+	dealsError: null,
 	current: null,
 	dstate: null,
 	msgs: null,
@@ -5284,7 +5318,9 @@ var st = /* @__PURE__ */ reactive({
 	viewChat: false,
 	pendings: [],
 	pendingLoaded: false,
+	pendingError: null,
 	prof: null,
+	profError: null,
 	search: {
 		q: null,
 		input: "",
@@ -5310,7 +5346,14 @@ var st = /* @__PURE__ */ reactive({
 		arbitrate: null
 	},
 	esc: null,
-	wallet: null
+	wallet: null,
+	walletError: null,
+	syncing: false,
+	syncSec: 0,
+	syncStarted: 0,
+	syncDone: false,
+	syncError: null,
+	syncRetryAt: 0
 });
 var NET_VIEWS = [
 	"overview",
@@ -5640,16 +5683,46 @@ function clearSent(deal) {
 }
 async function loadPending() {
 	const before = st.pendings.filter((x) => x.state === "done").length;
-	st.pendings = await api("GET", "/api/pending");
+	try {
+		st.pendings = await api("GET", "/api/pending");
+		st.pendingError = null;
+		st.pendingLoaded = true;
+	} catch (e) {
+		if (!st.pendingLoaded) st.pendingError = e.message;
+	}
 	syncSent();
 	if (st.pendings.filter((x) => x.state === "done").length !== before) {
 		profDirty = true;
 		again = true;
 	}
-	st.pendingLoaded = true;
 }
 async function loadProfile() {
-	st.prof = await api("GET", "/api/profile");
+	try {
+		st.prof = await api("GET", "/api/profile");
+		st.profError = null;
+	} catch (e) {
+		if (!st.prof) st.profError = e.message;
+	}
+}
+/** The Zcash member wallet; a failed read keeps `walletError` so Home can explain it and offer Retry. */
+async function loadWallet() {
+	try {
+		st.wallet = await api("GET", "/api/wallet");
+		st.walletError = null;
+	} catch (e) {
+		if (!st.wallet) st.walletError = e.message;
+	}
+}
+/** Reads the deal list (kept on this device): its error is shown instead of a skeleton only before the first read. */
+async function loadDeals() {
+	try {
+		const deals = await api("GET", "/api/deals");
+		if (JSON.stringify(deals) !== JSON.stringify(st.deals)) st.deals = deals;
+		st.dealsLoaded = true;
+		st.dealsError = null;
+	} catch (e) {
+		if (!st.dealsLoaded) st.dealsError = e.message;
+	}
 }
 /** "Start deal" with someone from Search or the directory: the simple path on Home (one approval adds the deal, opens
 *  the chat and sends the price, so the seller gets the request at once). Without a peer: the advanced dialog, which
@@ -5694,7 +5767,7 @@ async function loadEscrow() {
 		st.wallet = null;
 		return;
 	}
-	st.wallet = await api("GET", "/api/wallet");
+	await loadWallet();
 	const deal = escDeal.value;
 	if (!deal) {
 		st.esc = null;
@@ -5782,19 +5855,60 @@ var busy = false;
 var profDirty = false;
 var again = false;
 var tick = 0;
+/** The first `/api/sync` after sign-in can take minutes and blocks the engine's single thread, so it gets a longer
+*  budget than ordinary calls and a visible state: elapsed seconds while it runs, an error with Retry if it fails. */
+var SYNC_TIMEOUT = 3e5;
+var syncTimer = null;
+function syncBegin() {
+	st.syncing = true;
+	st.syncStarted = Date.now();
+	st.syncSec = 0;
+	clearInterval(syncTimer);
+	syncTimer = setInterval(() => {
+		if (st.syncing) st.syncSec = Math.round((Date.now() - st.syncStarted) / 1e3);
+	}, 1e3);
+}
+function syncEnd(err) {
+	st.syncing = false;
+	clearInterval(syncTimer);
+	syncTimer = null;
+	if (err) {
+		st.syncError = err;
+		st.syncRetryAt = Date.now() + 6e4;
+	} else {
+		st.syncDone = true;
+		st.syncError = null;
+		st.syncRetryAt = 0;
+	}
+}
+/** The person pressed Retry: clear the error and start a fresh refresh now. */
+function retrySync() {
+	st.syncError = null;
+	st.syncRetryAt = 0;
+	st.syncSec = 0;
+	refresh();
+}
 async function refresh() {
 	if (!paired()) return;
 	if (busy) {
 		again = true;
 		return;
 	}
+	if (st.syncError && Date.now() < st.syncRetryAt) return;
 	busy = true;
 	try {
-		if (!st.dealsLoaded) try {
-			st.deals = await api("GET", "/api/deals");
-			st.dealsLoaded = true;
-		} catch (e) {}
-		const s = await api("POST", "/api/sync", {});
+		if (!st.dealsLoaded) await loadDeals();
+		if (!st.prof) await loadProfile();
+		if (!st.wallet && escrowOn.value) await loadWallet();
+		syncBegin();
+		let s;
+		try {
+			s = await api("POST", "/api/sync", {}, { timeout: SYNC_TIMEOUT });
+			syncEnd(null);
+		} catch (e) {
+			syncEnd(e.message);
+			throw e;
+		}
 		for (const e of s.events || []) {
 			const ev = EVENTS[e.type];
 			const d = e.deal && (st.deals || []).find((x) => x.deal === e.deal);
@@ -5807,9 +5921,7 @@ async function refresh() {
 			if (e.type === "censored") notice("The forum chain is holding back " + e.what + ": validator #" + e.seat + " took it at block " + e.taken_at + ", still not in a block at " + e.now + ". Proof kept.", true, 15e3);
 			if (e.type === "escrow_broadcast") notice("Sent to the Zcash network. It shows on chain within a few minutes.");
 		}
-		const deals = await api("GET", "/api/deals");
-		if (JSON.stringify(deals) !== JSON.stringify(st.deals)) st.deals = deals;
-		st.dealsLoaded = true;
+		await loadDeals();
 		if (st.current && !curDeal.value) st.current = null;
 		if (!st.current && st.deals.length && !matchMedia("(max-width: 860px)").matches) st.current = st.deals[0].deal;
 		const force = msgsDirty;
@@ -6070,7 +6182,7 @@ var lastHeight = null;
 var inflight = false;
 var statusAt = 0;
 var nodeAddr = computed(() => st.info && st.info.node || null);
-var nodeUrl = computed(() => st.info && st.info.node_url || null);
+var nodeUrl = computed(() => nodeBase(st.info && st.info.node_url) || null);
 function fetchJSON(path) {
 	const qi = path.indexOf("?");
 	const p = qi >= 0 ? path.slice(0, qi) : path;
@@ -6321,6 +6433,8 @@ var _sfc_main$66 = {
 						class: "nav-item",
 						"data-view": "home",
 						"aria-current": cur("home"),
+						title: "Home",
+						"aria-label": "Home",
 						onClick: _cache[0] || (_cache[0] = ($event) => unref(go)("home"))
 					}, [createVNode(_sfc_main$68, { name: "handshake" }), createBaseVNode("span", { class: "nav-label" }, "Home")], 8, ["aria-current"])]),
 					createBaseVNode("li", null, [createBaseVNode("button", {
@@ -6328,6 +6442,8 @@ var _sfc_main$66 = {
 						class: "nav-item",
 						"data-view": "deals",
 						"aria-current": cur("deals"),
+						title: "My deals",
+						"aria-label": "My deals",
 						onClick: _cache[1] || (_cache[1] = ($event) => unref(go)("deals"))
 					}, [
 						createVNode(_sfc_main$68, { name: "chat" }),
@@ -6343,6 +6459,8 @@ var _sfc_main$66 = {
 						class: "nav-item",
 						"data-view": "confirms",
 						"aria-current": cur("confirms"),
+						title: "Approvals",
+						"aria-label": "Approvals",
 						onClick: _cache[2] || (_cache[2] = ($event) => unref(go)("confirms"))
 					}, [
 						createVNode(_sfc_main$68, { name: "inbox" }),
@@ -6358,6 +6476,8 @@ var _sfc_main$66 = {
 						class: "nav-item",
 						"data-view": "profile",
 						"aria-current": cur("profile"),
+						title: "My profile",
+						"aria-label": "My profile",
 						onClick: _cache[3] || (_cache[3] = ($event) => unref(go)("profile"))
 					}, [createVNode(_sfc_main$68, { name: "user" }), createBaseVNode("span", { class: "nav-label" }, [createBaseVNode("span", { class: "nl-long" }, "My profile"), createBaseVNode("span", { class: "nl-short" }, "Profile")])], 8, ["aria-current"])]),
 					createBaseVNode("li", { class: "nav-more-tab" }, [createBaseVNode("button", {
@@ -6365,9 +6485,15 @@ var _sfc_main$66 = {
 						class: "nav-item",
 						"aria-current": more.value ? "page" : void 0,
 						"aria-expanded": sheet.value,
+						title: "More",
+						"aria-label": "More",
 						onClick: _cache[4] || (_cache[4] = ($event) => sheet.value = !sheet.value)
 					}, [createVNode(_sfc_main$68, { name: "grid" }), createBaseVNode("span", { class: "nav-label" }, "More")], 8, ["aria-current", "aria-expanded"])]),
-					createBaseVNode("li", { class: "nav-more" }, [createBaseVNode("details", { open: more.value }, [createBaseVNode("summary", { class: "nav-group" }, "More"), createBaseVNode("ul", {
+					createBaseVNode("li", { class: "nav-more" }, [createBaseVNode("details", { open: more.value }, [createBaseVNode("summary", {
+						class: "nav-group",
+						title: "More",
+						"aria-label": "More"
+					}, "More"), createBaseVNode("ul", {
 						class: "nav",
 						role: "list"
 					}, [
@@ -6376,6 +6502,8 @@ var _sfc_main$66 = {
 							class: "nav-item",
 							"data-view": "search",
 							"aria-current": cur("search"),
+							title: "Find people",
+							"aria-label": "Find people",
 							onClick: _cache[5] || (_cache[5] = ($event) => unref(go)("search"))
 						}, [createVNode(_sfc_main$68, { name: "search" }), createBaseVNode("span", { class: "nav-label" }, "Find people")], 8, ["aria-current"])]),
 						createBaseVNode("li", null, [createBaseVNode("button", {
@@ -6383,6 +6511,8 @@ var _sfc_main$66 = {
 							class: "nav-item",
 							"data-view": "overview",
 							"aria-current": cur("overview"),
+							title: "Network",
+							"aria-label": "Network",
 							onClick: _cache[6] || (_cache[6] = ($event) => unref(go)("overview"))
 						}, [createVNode(_sfc_main$68, { name: "grid" }), createBaseVNode("span", { class: "nav-label" }, "Network")], 8, ["aria-current"])]),
 						createBaseVNode("li", { class: "nav-sub" }, [createBaseVNode("button", {
@@ -6390,6 +6520,8 @@ var _sfc_main$66 = {
 							class: "nav-item",
 							"data-view": "proposals",
 							"aria-current": cur("proposals"),
+							title: "Proposals",
+							"aria-label": "Proposals",
 							onClick: _cache[7] || (_cache[7] = ($event) => unref(go)("proposals"))
 						}, [
 							createVNode(_sfc_main$68, { name: "doc" }),
@@ -6404,6 +6536,8 @@ var _sfc_main$66 = {
 							class: "nav-item",
 							"data-view": "members",
 							"aria-current": cur("members"),
+							title: "Members",
+							"aria-label": "Members",
 							onClick: _cache[8] || (_cache[8] = ($event) => unref(go)("members"))
 						}, [
 							createVNode(_sfc_main$68, { name: "users" }),
@@ -6418,6 +6552,8 @@ var _sfc_main$66 = {
 							class: "nav-item",
 							"data-view": "treasury",
 							"aria-current": cur("treasury"),
+							title: "Treasury",
+							"aria-label": "Treasury",
 							onClick: _cache[9] || (_cache[9] = ($event) => unref(go)("treasury"))
 						}, [createVNode(_sfc_main$68, { name: "bank" }), createBaseVNode("span", { class: "nav-label" }, "Treasury")], 8, ["aria-current"])]),
 						createBaseVNode("li", { class: "nav-sub" }, [createBaseVNode("button", {
@@ -6425,6 +6561,8 @@ var _sfc_main$66 = {
 							class: "nav-item",
 							"data-view": "arbiters",
 							"aria-current": cur("arbiters"),
+							title: "Arbiters",
+							"aria-label": "Arbiters",
 							onClick: _cache[10] || (_cache[10] = ($event) => unref(go)("arbiters"))
 						}, [createVNode(_sfc_main$68, { name: "scale" }), createBaseVNode("span", { class: "nav-label" }, "Arbiters")], 8, ["aria-current"])]),
 						createBaseVNode("li", { class: "nav-sub" }, [createBaseVNode("button", {
@@ -6432,6 +6570,8 @@ var _sfc_main$66 = {
 							class: "nav-item",
 							"data-view": "blocks",
 							"aria-current": cur("blocks"),
+							title: "Blocks",
+							"aria-label": "Blocks",
 							onClick: _cache[11] || (_cache[11] = ($event) => unref(go)("blocks"))
 						}, [createVNode(_sfc_main$68, { name: "cube" }), createBaseVNode("span", { class: "nav-label" }, "Blocks")], 8, ["aria-current"])])
 					])], 8, ["open"])])
@@ -6457,7 +6597,11 @@ var _sfc_main$66 = {
 						onClick: ($event) => pick(m[0])
 					}, [createVNode(_sfc_main$68, { name: m[1] }, null, 8, ["name"]), createBaseVNode("span", null, toDisplayString(m[2]), 1)], 8, ["aria-current", "onClick"]);
 				}), 64))])])) : createCommentVNode("", true)])),
-				createBaseVNode("div", { class: "rail-foot" }, [createBaseVNode("details", { class: "sec-more" }, [createBaseVNode("summary", { class: "sec-sum" }, [createVNode(_sfc_main$68, { name: "lock" }), createBaseVNode("span", null, "Private · keys stay on this device")]), createBaseVNode("div", {
+				createBaseVNode("div", { class: "rail-foot" }, [createBaseVNode("details", { class: "sec-more" }, [createBaseVNode("summary", {
+					class: "sec-sum",
+					title: "Private: keys stay on this device",
+					"aria-label": "Private: keys stay on this device"
+				}, [createVNode(_sfc_main$68, { name: "lock" }), createBaseVNode("span", null, "Keys stay on this device")]), createBaseVNode("div", {
 					class: "sec-card",
 					"aria-label": "Security status"
 				}, [
@@ -6483,7 +6627,7 @@ var _sfc_main$66 = {
 					createBaseVNode("div", {
 						class: "sec-row",
 						title: "Sessions: ML-KEM-1024 + X25519. Signatures: Ed25519 + ML-DSA-87."
-					}, [createVNode(_sfc_main$68, { name: "atom" }), createBaseVNode("span", null, "PQ hybrid · ML-KEM-1024")]),
+					}, [createVNode(_sfc_main$68, { name: "atom" }), createBaseVNode("span", null, "Post-quantum encryption")]),
 					unref(st).paired && unref(st).info && unref(st).info.release_kind !== "web" ? (openBlock(), createElementBlock("div", {
 						key: 0,
 						id: "release-row",
@@ -6626,7 +6770,7 @@ var _sfc_main$63 = {
 			const raw = q.value.trim();
 			const lq = raw.toLowerCase().replace(/^@/, "");
 			const out = [...searchGroups(raw)];
-			if (gs.dir && gs.dirQ === lq) {
+			if (gs.dir && gs.dirQ === lq && !gs.dir.error) {
 				const items = gs.dir.results.slice(0, 6).map((x) => ({
 					run: () => {
 						location.hash = "#/search?q=" + encodeURIComponent(x.nick);
@@ -6675,6 +6819,7 @@ var _sfc_main$63 = {
 		const emptyText = computed(() => {
 			const raw = q.value.trim();
 			const lq = raw.toLowerCase().replace(/^@/, "");
+			if (gs.dir && gs.dirQ === lq && gs.dir.error) return "Search failed: " + gs.dir.error;
 			return gs.dirBusy || gs.dirQ !== lq ? "Searching…" : "No matches for “" + raw + "”. Try a nick, a hex ID prefix (6+), a proposal, a block height or hash.";
 		});
 		function keepActive() {
@@ -6696,7 +6841,7 @@ var _sfc_main$63 = {
 			lookupBlocks(q.value);
 			clearTimeout(timer);
 			const lq = q.value.trim().toLowerCase().replace(/^@/, "");
-			if (!lq || lq === gs.dirQ) return;
+			if (!lq || lq === gs.dirQ && !(gs.dir && gs.dir.error)) return;
 			const my = ++gs.seq;
 			gs.dirBusy = true;
 			timer = setTimeout(async () => {
@@ -6707,7 +6852,10 @@ var _sfc_main$63 = {
 					gs.dirQ = lq;
 				} catch (e) {
 					if (my !== gs.seq) return;
-					gs.dir = { results: [] };
+					gs.dir = {
+						error: e.message,
+						results: []
+					};
 					gs.dirQ = lq;
 				}
 				gs.dirBusy = false;
@@ -6900,6 +7048,7 @@ var _sfc_main$62 = {
 						beat: ok.value && unref(net).beat > 0
 					}),
 					"aria-live": "polite",
+					"aria-label": "Node status: " + text.value,
 					title: title.value
 				}, [(openBlock(), createElementBlock("span", {
 					key: unref(net).beat,
@@ -6908,13 +7057,57 @@ var _sfc_main$62 = {
 				})), createBaseVNode("span", {
 					id: "live-text",
 					class: "live-text"
-				}, toDisplayString(text.value), 1)], 10, ["title"])) : createCommentVNode("", true)
+				}, toDisplayString(text.value), 1)], 10, ["aria-label", "title"])) : createCommentVNode("", true)
+			]);
+		};
+	}
+};
+// src/components/Btn.vue
+var _sfc_main$61 = {
+	__name: "Btn",
+	props: {
+		cls: {
+			type: String,
+			default: "btn"
+		},
+		label: {
+			type: String,
+			default: ""
+		},
+		icon: {
+			type: String,
+			default: ""
+		},
+		title: {
+			type: String,
+			default: void 0
+		},
+		disabled: Boolean
+	},
+	setup(__props) {
+		return (_ctx, _cache) => {
+			return openBlock(), createElementBlock("button", {
+				type: "button",
+				class: normalizeClass(__props.cls),
+				title: __props.title,
+				"aria-label": __props.label || void 0,
+				disabled: __props.disabled
+			}, [__props.icon ? (openBlock(), createBlock(_sfc_main$68, {
+				key: 0,
+				name: __props.icon
+			}, null, 8, ["name"])) : createCommentVNode("", true), __props.label ? (openBlock(), createElementBlock("span", {
+				key: 1,
+				class: "btn-label"
+			}, toDisplayString(__props.label), 1)) : createCommentVNode("", true)], 10, [
+				"title",
+				"aria-label",
+				"disabled"
 			]);
 		};
 	}
 };
 // src/views/Onboarding.vue
-var _sfc_main$61 = {
+var _sfc_main$60 = {
 	__name: "Onboarding",
 	setup(__props) {
 		return (_ctx, _cache) => {
@@ -6976,7 +7169,7 @@ var _sfc_main$61 = {
 	}
 };
 // src/net/PageHead.vue
-var _sfc_main$60 = {
+var _sfc_main$59 = {
 	__name: "PageHead",
 	props: {
 		title: {
@@ -7006,7 +7199,7 @@ var _sfc_main$60 = {
 	}
 };
 // src/net/NetCard.vue
-var _sfc_main$59 = {
+var _sfc_main$58 = {
 	__name: "NetCard",
 	props: {
 		title: {
@@ -7054,7 +7247,7 @@ var _sfc_main$59 = {
 	}
 };
 // src/net/Empty.vue
-var _sfc_main$58 = {
+var _sfc_main$57 = {
 	__name: "Empty",
 	props: {
 		icon: {
@@ -7084,7 +7277,7 @@ var _sfc_main$58 = {
 	}
 };
 // src/net/Skeleton.vue
-var _sfc_main$57 = {
+var _sfc_main$56 = {
 	__name: "Skeleton",
 	props: { lines: {
 		type: Number,
@@ -7111,7 +7304,7 @@ var _sfc_main$57 = {
 	}
 };
 // src/net/Kpi.vue
-var _sfc_main$56 = {
+var _sfc_main$55 = {
 	__name: "Kpi",
 	props: {
 		label: {
@@ -7155,7 +7348,7 @@ var _sfc_main$56 = {
 	}
 };
 // src/net/CopyBtn.vue
-var _sfc_main$55 = {
+var _sfc_main$54 = {
 	__name: "CopyBtn",
 	props: {
 		value: {
@@ -7198,7 +7391,7 @@ var _sfc_main$55 = {
 	}
 };
 // src/net/HashCell.vue
-var _sfc_main$54 = {
+var _sfc_main$53 = {
 	__name: "HashCell",
 	props: {
 		hex: {
@@ -7236,7 +7429,7 @@ var _sfc_main$54 = {
 				key: 1,
 				class: normalizeClass(__props.dim ? "mono muted" : "mono"),
 				title: __props.hex
-			}, toDisplayString(text.value), 11, ["title"])), typeof __props.hex === "string" ? (openBlock(), createBlock(_sfc_main$55, {
+			}, toDisplayString(text.value), 11, ["title"])), typeof __props.hex === "string" ? (openBlock(), createBlock(_sfc_main$54, {
 				key: 2,
 				value: __props.hex,
 				label: __props.label
@@ -7245,7 +7438,7 @@ var _sfc_main$54 = {
 	}
 };
 // src/net/Chip.vue
-var _sfc_main$53 = {
+var _sfc_main$52 = {
 	__name: "Chip",
 	props: { c: {
 		type: Array,
@@ -7258,7 +7451,7 @@ var _sfc_main$53 = {
 	}
 };
 // src/net/MiniPhase.vue
-var _sfc_main$52 = {
+var _sfc_main$51 = {
 	__name: "MiniPhase",
 	props: { ph: {
 		type: Object,
@@ -7280,7 +7473,7 @@ var _sfc_main$52 = {
 	}
 };
 // src/net/ProposalRow.vue
-var _sfc_main$51 = {
+var _sfc_main$50 = {
 	__name: "ProposalRow",
 	props: { q: {
 		type: Object,
@@ -7299,7 +7492,7 @@ var _sfc_main$51 = {
 				createBaseVNode("span", { class: "mono" }, toDisplayString(unref(zec)(__props.q.p.amount)), 1),
 				createBaseVNode("span", { class: "sep-dot" }, "·"),
 				createBaseVNode("span", null, toDisplayString(unref(plural)(__props.q.p.commits, "ballot")), 1)
-			])]), createBaseVNode("div", { class: "list-end" }, [createVNode(_sfc_main$53, { c: unref(statusChip)(__props.q) }, null, 8, ["c"]), createVNode(_sfc_main$52, { ph: __props.q.ph }, null, 8, ["ph"])])], 8, ["href"]);
+			])]), createBaseVNode("div", { class: "list-end" }, [createVNode(_sfc_main$52, { c: unref(statusChip)(__props.q) }, null, 8, ["c"]), createVNode(_sfc_main$51, { ph: __props.q.ph }, null, 8, ["ph"])])], 8, ["href"]);
 		};
 	}
 };
@@ -7310,7 +7503,7 @@ function rowGo(ev, href) {
 	location.hash = href;
 }
 // src/net/NetTable.vue
-var _sfc_main$50 = {
+var _sfc_main$49 = {
 	__name: "NetTable",
 	props: {
 		cols: {
@@ -7356,7 +7549,7 @@ var _sfc_main$50 = {
 	}
 };
 // src/net/BlocksTable.vue
-var _sfc_main$49 = {
+var _sfc_main$48 = {
 	__name: "BlocksTable",
 	props: {
 		rows: {
@@ -7387,7 +7580,7 @@ var _sfc_main$49 = {
 			return c;
 		});
 		return (_ctx, _cache) => {
-			return openBlock(), createBlock(_sfc_main$50, {
+			return openBlock(), createBlock(_sfc_main$49, {
 				cols: cols.value,
 				caption: "Blocks"
 			}, {
@@ -7401,7 +7594,7 @@ var _sfc_main$49 = {
 							href: "#/block/" + b.height,
 							class: "link mono"
 						}, "#" + toDisplayString(b.height), 9, ["href"])]),
-						createBaseVNode("td", null, [createVNode(_sfc_main$54, {
+						createBaseVNode("td", null, [createVNode(_sfc_main$53, {
 							hex: b.block_hash,
 							label: "block hash",
 							a: 10,
@@ -7412,7 +7605,7 @@ var _sfc_main$49 = {
 						!__props.compact ? (openBlock(), createElementBlock("td", {
 							key: 0,
 							class: "hide-sm"
-						}, [createVNode(_sfc_main$54, {
+						}, [createVNode(_sfc_main$53, {
 							hex: b.state_root,
 							label: "state root",
 							a: 10,
@@ -7428,12 +7621,12 @@ var _sfc_main$49 = {
 	}
 };
 // src/net/VerifyCmd.vue
-var _sfc_main$48 = {
+var _sfc_main$47 = {
 	__name: "VerifyCmd",
 	setup(__props) {
 		const cmd = computed(() => "zbond-verify --node " + (nodeUrl.value || "<node URL>") + " --html result.html");
 		return (_ctx, _cache) => {
-			return openBlock(), createElementBlock("div", { class: "cmd" }, [createBaseVNode("code", null, toDisplayString(cmd.value), 1), createVNode(_sfc_main$55, {
+			return openBlock(), createElementBlock("div", { class: "cmd" }, [createBaseVNode("code", null, toDisplayString(cmd.value), 1), createVNode(_sfc_main$54, {
 				value: cmd.value,
 				label: "command"
 			}, null, 8, ["value"])]);
@@ -7441,7 +7634,7 @@ var _sfc_main$48 = {
 	}
 };
 // src/net/Overview.vue
-var _sfc_main$47 = {
+var _sfc_main$46 = {
 	__name: "Overview",
 	props: {
 		s: {
@@ -7462,11 +7655,11 @@ var _sfc_main$47 = {
 		const anchors = computed(() => p.s.anchors || []);
 		return (_ctx, _cache) => {
 			return openBlock(), createElementBlock("div", null, [
-				createVNode(_sfc_main$60, { title: "Overview" }, {
+				createVNode(_sfc_main$59, { title: "Overview" }, {
 					sub: withCtx(() => [
 						createBaseVNode("span", null, toDisplayString(String(__props.s.network)), 1),
 						createBaseVNode("span", { class: "sep-dot" }, "·"),
-						createVNode(_sfc_main$54, {
+						createVNode(_sfc_main$53, {
 							hex: __props.s.chain_id,
 							label: "chain ID",
 							a: 8,
@@ -7479,7 +7672,7 @@ var _sfc_main$47 = {
 					_: 1
 				}),
 				createBaseVNode("div", { class: "kpis" }, [
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Height",
 						value: unref(int)(__props.s.height),
 						sub: "hash " + unref(shortN)(__props.s.block_hash, 8, 0),
@@ -7489,31 +7682,31 @@ var _sfc_main$47 = {
 						"sub",
 						"href"
 					]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Zcash tip",
 						value: unref(int)(__props.s.zc_tip),
-						sub: "mock chain at " + unref(int)(__props.s.mock_zc_tip)
+						sub: "test chain at " + unref(int)(__props.s.mock_zc_tip)
 					}, null, 8, ["value", "sub"]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Treasury",
 						value: unref(zec)(t.value.balance, false),
 						unit: "ZEC",
 						sub: unref(plural)(t.value.outputs || 0, "output") + " in view",
 						href: "#/treasury"
 					}, null, 8, ["value", "sub"]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Members",
 						value: unref(int)(__props.m.people.length),
 						sub: unref(plural)(__props.m.named, "nick") + " registered",
 						href: "#/members"
 					}, null, 8, ["value", "sub"]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Open proposals",
 						value: unref(int)(__props.m.openProps.length),
 						sub: unref(int)(__props.m.cats.all) + " total",
 						href: "#/proposals?f=open"
 					}, null, 8, ["value", "sub"]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Payouts executed",
 						value: unref(int)(__props.m.executed.length),
 						sub: unref(zec)(__props.m.paid) + " paid",
@@ -7521,32 +7714,32 @@ var _sfc_main$47 = {
 					}, null, 8, ["value", "sub"])
 				]),
 				createBaseVNode("div", { class: "grid grid-2" }, [createBaseVNode("div", { class: "stack" }, [
-					createVNode(_sfc_main$59, { title: active.value.length ? "Active proposals" : "Recent proposals" }, {
+					createVNode(_sfc_main$58, { title: active.value.length ? "Active proposals" : "Recent proposals" }, {
 						aside: withCtx(() => [createBaseVNode("a", { href: "#/proposals" }, "View all →")]),
 						default: withCtx(() => [list.value.length ? (openBlock(), createElementBlock("div", {
 							key: 0,
 							class: "list"
 						}, [(openBlock(true), createElementBlock(Fragment, null, renderList(list.value, (q) => {
-							return openBlock(), createBlock(_sfc_main$51, {
+							return openBlock(), createBlock(_sfc_main$50, {
 								key: q.p.id,
 								q
 							}, null, 8, ["q"]);
-						}), 128))])) : (openBlock(), createBlock(_sfc_main$58, {
+						}), 128))])) : (openBlock(), createBlock(_sfc_main$57, {
 							key: 1,
 							icon: "doc",
 							title: "No proposals yet",
-							text: "Anyone with a nick can propose a BudgetSpend. It appears here as soon as it is in a block."
+							text: "Anyone with a nick can propose spending from the treasury. It appears here as soon as it is in a block."
 						}))]),
 						_: 1
 					}, 8, ["title"]),
-					createVNode(_sfc_main$59, { title: "Verify it yourself" }, {
+					createVNode(_sfc_main$58, { title: "Verify it yourself" }, {
 						default: withCtx(() => [createBaseVNode("div", { class: "card-body" }, [
 							createBaseVNode("p", { class: "prose" }, [
 								createTextVNode("Do not trust this page. "),
 								createBaseVNode("strong", null, "zbond-verify"),
 								createTextVNode(" recomputes every result from genesis and the public block log, and checks treasury payouts against your own Zcash scan.")
 							]),
-							createBaseVNode("div", { class: "section" }, [createVNode(_sfc_main$48)]),
+							createBaseVNode("div", { class: "section" }, [createVNode(_sfc_main$47)]),
 							createBaseVNode("ul", { class: "steps" }, [
 								createBaseVNode("li", null, "Certificates, hybrid Ed25519 + ML-DSA-87 signatures, state transition and roots"),
 								createBaseVNode("li", null, "Zcash header fields against the treasury scan; payouts against exec_ref"),
@@ -7555,17 +7748,17 @@ var _sfc_main$47 = {
 						])]),
 						_: 1
 					}),
-					createVNode(_sfc_main$59, { title: "Privacy" }, {
-						default: withCtx(() => [createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "prose" }, [createBaseVNode("strong", null, "Choices are never shown. "), createTextVNode("Encrypted ballots are exponential ElGamal ciphertexts with 0-or-1 proofs; the tally committee decrypts only the homomorphic sum with DLEQ-proved shares.")]), createBaseVNode("p", { class: "prose" }, "That a nick cast a ballot is public on the chain until the tally; this explorer shows only that, never the choice.")])]),
+					createVNode(_sfc_main$58, { title: "Privacy" }, {
+						default: withCtx(() => [createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "prose" }, [createBaseVNode("strong", null, "Choices are never shown. "), createTextVNode("Ballots are encrypted so that only the final tally can be read; nobody can open a single ballot.")]), createBaseVNode("p", { class: "prose" }, "That a nick cast a ballot is public on the chain until the tally; this explorer shows only that, never the choice.")])]),
 						_: 1
 					})
-				]), createBaseVNode("div", { class: "stack" }, [createVNode(_sfc_main$59, { title: "Latest blocks" }, {
+				]), createBaseVNode("div", { class: "stack" }, [createVNode(_sfc_main$58, { title: "Latest blocks" }, {
 					aside: withCtx(() => [createBaseVNode("a", { href: "#/blocks" }, "View all →")]),
-					default: withCtx(() => [blocks.value.length ? (openBlock(), createBlock(_sfc_main$49, {
+					default: withCtx(() => [blocks.value.length ? (openBlock(), createBlock(_sfc_main$48, {
 						key: 0,
 						rows: blocks.value,
 						compact: ""
-					}, null, 8, ["rows"])) : (openBlock(), createBlock(_sfc_main$58, {
+					}, null, 8, ["rows"])) : (openBlock(), createBlock(_sfc_main$57, {
 						key: 1,
 						icon: "cube",
 						title: "No blocks yet"
@@ -7577,7 +7770,7 @@ var _sfc_main$47 = {
 	}
 };
 // src/net/MemberLink.vue
-var _sfc_main$46 = {
+var _sfc_main$45 = {
 	__name: "MemberLink",
 	props: {
 		id: {
@@ -7604,7 +7797,7 @@ var _sfc_main$46 = {
 	}
 };
 // src/net/Proposals.vue
-var _sfc_main$45 = {
+var _sfc_main$44 = {
 	__name: "Proposals",
 	props: {
 		s: {
@@ -7651,9 +7844,9 @@ var _sfc_main$45 = {
 		];
 		return (_ctx, _cache) => {
 			return openBlock(), createElementBlock("div", null, [
-				createVNode(_sfc_main$60, {
+				createVNode(_sfc_main$59, {
 					title: "Proposals",
-					sub: "BudgetSpend proposals: bond, vote, threshold tally, validator confirms, FROST treasury payout."
+					sub: "Treasury spending proposals: a bond, a vote, a validator check, then a payout."
 				}),
 				createBaseVNode("div", { class: "toolbar" }, [createBaseVNode("nav", {
 					class: "seg",
@@ -7671,8 +7864,8 @@ var _sfc_main$45 = {
 						"aria-current": k === f.value ? "page" : void 0
 					}, [createTextVNode(toDisplayString(k === "all" ? "All" : unref(CAT_LABEL)[k]), 1), createBaseVNode("span", { class: "seg-n mono" }, toDisplayString(String(__props.m.cats[k])), 1)], 8, ["href", "aria-current"]);
 				}), 64))])]),
-				createVNode(_sfc_main$59, null, {
-					default: withCtx(() => [list.value.length ? (openBlock(), createBlock(_sfc_main$50, {
+				createVNode(_sfc_main$58, null, {
+					default: withCtx(() => [list.value.length ? (openBlock(), createBlock(_sfc_main$49, {
 						key: 0,
 						cols,
 						caption: "Proposals"
@@ -7687,15 +7880,15 @@ var _sfc_main$45 = {
 									href: "#/proposal/" + q.p.id,
 									class: "title-cell"
 								}, toDisplayString(unref(reveal)(q.p.title) || "(untitled proposal)"), 9, ["href"]), createBaseVNode("span", { class: "mono dim" }, toDisplayString(unref(shortN)(q.p.id, 10, 4)), 1)])]),
-								createBaseVNode("td", { class: "hide-sm" }, [createVNode(_sfc_main$46, { id: q.p.author }, null, 8, ["id"])]),
+								createBaseVNode("td", { class: "hide-sm" }, [createVNode(_sfc_main$45, { id: q.p.author }, null, 8, ["id"])]),
 								createBaseVNode("td", { class: "num" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(unref(zec)(q.p.amount)), 1)]),
 								createBaseVNode("td", { class: "num hide-xs" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(q.p.commits) + " / " + toDisplayString(q.p.eligible), 1)]),
-								createBaseVNode("td", { class: "hide-sm" }, [createVNode(_sfc_main$52, { ph: q.ph }, null, 8, ["ph"])]),
-								createBaseVNode("td", null, [createVNode(_sfc_main$53, { c: unref(statusChip)(q) }, null, 8, ["c"])])
+								createBaseVNode("td", { class: "hide-sm" }, [createVNode(_sfc_main$51, { ph: q.ph }, null, 8, ["ph"])]),
+								createBaseVNode("td", null, [createVNode(_sfc_main$52, { c: unref(statusChip)(q) }, null, 8, ["c"])])
 							], 8, ["onClick"]);
 						}), 128))]),
 						_: 1
-					})) : (openBlock(), createBlock(_sfc_main$58, {
+					})) : (openBlock(), createBlock(_sfc_main$57, {
 						key: 1,
 						icon: "doc",
 						title: f.value === "all" ? "No proposals yet" : "No " + unref(CAT_LABEL)[f.value].toLowerCase() + " proposals",
@@ -7708,7 +7901,7 @@ var _sfc_main$45 = {
 	}
 };
 // src/net/Note.vue
-var _sfc_main$44 = {
+var _sfc_main$43 = {
 	__name: "Note",
 	props: { icon: {
 		type: String,
@@ -7721,7 +7914,7 @@ var _sfc_main$44 = {
 	}
 };
 // src/net/Proposal.vue
-var _sfc_main$43 = {
+var _sfc_main$42 = {
 	__name: "Proposal",
 	props: {
 		s: {
@@ -7803,38 +7996,38 @@ var _sfc_main$43 = {
 		});
 		const changeOut = computed(() => "#" + parseInt(pend.value.exec_ref.slice(66, 68) + pend.value.exec_ref.slice(64, 66), 16));
 		return (_ctx, _cache) => {
-			return !q.value ? (openBlock(), createElementBlock("div", { key: 0 }, [createVNode(_sfc_main$60, { title: "Proposal not found" }, {
+			return !q.value ? (openBlock(), createElementBlock("div", { key: 0 }, [createVNode(_sfc_main$59, { title: "Proposal not found" }, {
 				crumbs: withCtx(() => [createBaseVNode("a", { href: "#/proposals" }, "Proposals")]),
 				_: 1
-			}), createVNode(_sfc_main$59, null, {
-				default: withCtx(() => [createVNode(_sfc_main$58, {
+			}), createVNode(_sfc_main$58, null, {
+				default: withCtx(() => [createVNode(_sfc_main$57, {
 					icon: "search",
 					title: "No proposal with this ID",
 					text: unref(shortN)(__props.params.id, 16, 8)
 				}, null, 8, ["text"])]),
 				_: 1
-			})])) : (openBlock(), createElementBlock("div", { key: 1 }, [createVNode(_sfc_main$60, { title: unref(reveal)(p.value.title) || "(untitled proposal)" }, {
+			})])) : (openBlock(), createElementBlock("div", { key: 1 }, [createVNode(_sfc_main$59, { title: unref(reveal)(p.value.title) || "(untitled proposal)" }, {
 				crumbs: withCtx(() => [
 					createBaseVNode("a", { href: "#/proposals" }, "Proposals"),
 					createBaseVNode("span", { class: "sep-dot" }, "/"),
 					createBaseVNode("span", { class: "mono" }, toDisplayString(unref(shortN)(p.value.id, 8, 0)), 1)
 				]),
 				sub: withCtx(() => [
-					createVNode(_sfc_main$53, { c: unref(statusChip)(q.value) }, null, 8, ["c"]),
+					createVNode(_sfc_main$52, { c: unref(statusChip)(q.value) }, null, 8, ["c"]),
 					createBaseVNode("span", { class: "sep-dot" }, "·"),
 					createBaseVNode("span", null, "by"),
-					createVNode(_sfc_main$46, { id: p.value.author }, null, 8, ["id"]),
+					createVNode(_sfc_main$45, { id: p.value.author }, null, 8, ["id"]),
 					createBaseVNode("span", { class: "sep-dot" }, "·"),
 					createBaseVNode("span", { class: "mono muted" }, toDisplayString(unref(shortN)(p.value.id, 10, 4)), 1)
 				]),
 				_: 1
 			}, 8, ["title"]), createBaseVNode("div", { class: "grid grid-side" }, [createBaseVNode("div", { class: "stack" }, [
-				createVNode(_sfc_main$59, { title: "Request" }, {
+				createVNode(_sfc_main$58, { title: "Request" }, {
 					default: withCtx(() => [createBaseVNode("div", { class: "card-body" }, [createBaseVNode("div", { class: "request" }, [
-						createBaseVNode("span", { class: "badge" }, "BudgetSpend"),
+						createBaseVNode("span", { class: "badge" }, "Spending proposal"),
 						createBaseVNode("span", { class: "amount mono" }, toDisplayString(unref(zec)(p.value.amount)), 1),
 						createBaseVNode("span", { class: "arrow" }, "→"),
-						createBaseVNode("span", { class: "copyable" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(unref(reveal)(p.value.to)), 1), createVNode(_sfc_main$55, {
+						createBaseVNode("span", { class: "copyable" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(unref(reveal)(p.value.to)), 1), createVNode(_sfc_main$54, {
 							value: p.value.to,
 							label: "recipient"
 						}, null, 8, ["value"])])
@@ -7844,7 +8037,7 @@ var _sfc_main$43 = {
 					}, toDisplayString(unref(reveal)(p.value.body)), 1)) : createCommentVNode("", true)])]),
 					_: 1
 				}),
-				createVNode(_sfc_main$59, {
+				createVNode(_sfc_main$58, {
 					title: "Phase",
 					aside: "height " + __props.s.height
 				}, {
@@ -7867,9 +8060,9 @@ var _sfc_main$43 = {
 					}), 128))])])]),
 					_: 1
 				}, 8, ["aside"]),
-				createVNode(_sfc_main$59, {
+				createVNode(_sfc_main$58, {
 					title: "Tally",
-					aside: enc.value ? "threshold ElGamal" : "commit-reveal"
+					aside: enc.value ? "secret ballots" : "open ballots"
 				}, {
 					default: withCtx(() => [createBaseVNode("div", { class: "card-body" }, [p.value.result === 0 ? (openBlock(), createElementBlock("div", {
 						key: 0,
@@ -7893,13 +8086,13 @@ var _sfc_main$43 = {
 					}), 128))])) : createCommentVNode("", true)], 64)), createBaseVNode("div", { class: "quorum-line" }, [createBaseVNode("span", null, toDisplayString((enc.value ? "Encrypted ballots " : "Commitments ") + p.value.commits + " of " + p.value.eligible + " eligible"), 1), createBaseVNode("span", null, "Quorum " + toDisplayString(p.value.quorum) + toDisplayString(p.value.commits >= p.value.quorum ? " · met" : " · not met"), 1)])])]),
 					_: 1
 				}, 8, ["aside"]),
-				!pend.value ? (openBlock(), createBlock(_sfc_main$59, {
+				!pend.value ? (openBlock(), createBlock(_sfc_main$58, {
 					key: 0,
 					title: "Treasury payout"
 				}, {
 					default: withCtx(() => [createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "muted" }, toDisplayString(noPayout.value), 1)])]),
 					_: 1
-				})) : (openBlock(), createBlock(_sfc_main$59, {
+				})) : (openBlock(), createBlock(_sfc_main$58, {
 					key: 1,
 					title: "Treasury payout",
 					aside: "FROST " + need.value + "-of-" + nSeats.value,
@@ -7913,7 +8106,7 @@ var _sfc_main$43 = {
 						}, "Seat #" + toDisplayString(i), 11, ["title"]);
 					}), 128))])]), createBaseVNode("div", { class: "card-body flush" }, [createBaseVNode("dl", { class: "kv" }, [
 						createBaseVNode("dt", null, "Status"),
-						createBaseVNode("dd", null, [createVNode(_sfc_main$53, { c: payChip.value }, null, 8, ["c"])]),
+						createBaseVNode("dd", null, [createVNode(_sfc_main$52, { c: payChip.value }, null, 8, ["c"])]),
 						createBaseVNode("dt", null, "Amount"),
 						createBaseVNode("dd", null, [createBaseVNode("span", { class: "mono" }, toDisplayString(unref(zec)(pend.value.amount)), 1)]),
 						createBaseVNode("dt", null, "Recipient"),
@@ -7924,7 +8117,7 @@ var _sfc_main$43 = {
 						createBaseVNode("dd", null, [createBaseVNode("span", { class: "mono" }, "@" + toDisplayString(pend.value.not_before), 1)]),
 						pend.value.exec_ref ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [
 							createBaseVNode("dt", null, "Zcash txid"),
-							createBaseVNode("dd", null, [createVNode(_sfc_main$54, {
+							createBaseVNode("dd", null, [createVNode(_sfc_main$53, {
 								hex: pend.value.exec_ref.slice(0, 64),
 								label: "Zcash txid",
 								a: 10,
@@ -7936,17 +8129,17 @@ var _sfc_main$43 = {
 					])])])]),
 					_: 1
 				}, 8, ["aside", "foot"]))
-			]), createBaseVNode("div", { class: "stack" }, [createVNode(_sfc_main$59, { title: "Details" }, {
+			]), createBaseVNode("div", { class: "stack" }, [createVNode(_sfc_main$58, { title: "Details" }, {
 				default: withCtx(() => [createBaseVNode("div", { class: "card-body flush" }, [createBaseVNode("dl", { class: "kv" }, [
 					createBaseVNode("dt", null, "Proposal ID"),
-					createBaseVNode("dd", null, [createVNode(_sfc_main$54, {
+					createBaseVNode("dd", null, [createVNode(_sfc_main$53, {
 						hex: p.value.id,
 						label: "proposal ID",
 						a: 8,
 						b: 6
 					}, null, 8, ["hex"])]),
 					createBaseVNode("dt", null, "Author"),
-					createBaseVNode("dd", null, [createVNode(_sfc_main$46, {
+					createBaseVNode("dd", null, [createVNode(_sfc_main$45, {
 						id: p.value.author,
 						ident: ""
 					}, null, 8, ["id"])]),
@@ -7974,7 +8167,7 @@ var _sfc_main$43 = {
 					p.value.watch ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createBaseVNode("dt", null, "Watch"), createBaseVNode("dd", null, [createBaseVNode("span", { class: "mono" }, toDisplayString(unref(reveal)(p.value.watch)), 1)])], 64)) : createCommentVNode("", true)
 				])])]),
 				_: 1
-			}), createVNode(_sfc_main$44, { icon: "lock" }, {
+			}), createVNode(_sfc_main$43, { icon: "lock" }, {
 				default: withCtx(() => [createBaseVNode("strong", null, "Ballot secrecy. "), createTextVNode("Individual ballots and choices are never shown; only the tallied totals after the committee decrypts the sum.")]),
 				_: 1
 			})])])]));
@@ -7991,7 +8184,7 @@ var memberUi = /* @__PURE__ */ reactive({
 	}
 });
 // src/net/RoleBadges.vue
-var _sfc_main$42 = {
+var _sfc_main$41 = {
 	__name: "RoleBadges",
 	props: {
 		r: {
@@ -8105,7 +8298,7 @@ var Members_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 		];
 		return (_ctx, _cache) => {
 			return openBlock(), createElementBlock("div", null, [
-				createVNode(_sfc_main$60, {
+				createVNode(_sfc_main$59, {
 					title: "Members",
 					sub: "Identities are hybrid Ed25519 + ML-DSA-87 keys. One nick = one vote."
 				}, {
@@ -8121,14 +8314,14 @@ var Members_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 					autocomplete: "off",
 					spellcheck: "false"
 				}, null, 512), [[vModelText, unref(memberUi).filter]])]),
-				createBaseVNode("div", null, [createVNode(_sfc_main$59, null, {
+				createBaseVNode("div", null, [createVNode(_sfc_main$58, null, {
 					foot: withCtx(() => [
 						createBaseVNode("strong", null, "Open ballots"),
 						createTextVNode(" counts proposals not yet tallied on which the member’s nick has a ballot. Participation is public on the chain until the tally; "),
 						createBaseVNode("strong", null, "the choice is secret"),
 						createTextVNode(" and is never shown. Ballots are deleted from the state at the tally.")
 					]),
-					default: withCtx(() => [rows.value.length ? (openBlock(), createBlock(_sfc_main$50, {
+					default: withCtx(() => [rows.value.length ? (openBlock(), createBlock(_sfc_main$49, {
 						key: 0,
 						cols,
 						caption: "Members",
@@ -8145,7 +8338,7 @@ var Members_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 									href: "#/member/" + r.id,
 									class: normalizeClass(r.nick !== null ? "link" : "link mono")
 								}, toDisplayString(r.nick !== null ? unref(reveal)(r.nick) : unref(shortN)(r.id, 8, 4)), 11, ["href"])])]),
-								createBaseVNode("td", { class: "hide-sm" }, [createVNode(_sfc_main$54, {
+								createBaseVNode("td", { class: "hide-sm" }, [createVNode(_sfc_main$53, {
 									hex: r.id,
 									label: "member ID",
 									a: 10,
@@ -8155,21 +8348,21 @@ var Members_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 								createBaseVNode("td", { class: "num" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(r.registered === null ? "—" : r.registered === 0 ? "genesis" : "@" + r.registered), 1)]),
 								createBaseVNode("td", { class: "num" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(r.authored.length), 1)]),
 								createBaseVNode("td", { class: "num hide-xs" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(r.ballots.length), 1)]),
-								createBaseVNode("td", { class: "hide-sm" }, [createBaseVNode("div", { class: "cell" }, [createVNode(_sfc_main$42, {
+								createBaseVNode("td", { class: "hide-sm" }, [createBaseVNode("div", { class: "cell" }, [createVNode(_sfc_main$41, {
 									r,
 									fallback: ""
 								}, null, 8, ["r"])])])
 							], 8, ["onClick"]);
 						}), 128))]),
 						_: 1
-					}, 8, ["sort"])) : (openBlock(), createBlock(_sfc_main$58, {
+					}, 8, ["sort"])) : (openBlock(), createBlock(_sfc_main$57, {
 						key: 1,
 						icon: "search",
 						title: "No members match",
 						text: "Search by nick prefix (case-insensitive) or a hex ID prefix."
 					}))]),
 					_: 1
-				}), __props.m.nodes.length ? (openBlock(), createBlock(_sfc_main$59, {
+				}), __props.m.nodes.length ? (openBlock(), createBlock(_sfc_main$58, {
 					key: 0,
 					id: "members-nodes",
 					cls: "mt",
@@ -8188,7 +8381,7 @@ var Members_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 	}
 }, [["__scopeId", "data-v-78c1a939"]]);
 // src/net/MessageCard.vue
-var _sfc_main$40 = {
+var _sfc_main$39 = {
 	__name: "MessageCard",
 	props: {
 		r: {
@@ -8203,7 +8396,7 @@ var _sfc_main$40 = {
 	emits: ["lookup"],
 	setup(__props) {
 		return (_ctx, _cache) => {
-			return openBlock(), createBlock(_sfc_main$59, {
+			return openBlock(), createBlock(_sfc_main$58, {
 				title: "Message / start deal",
 				aside: "deal directory",
 				cls: "msg-card",
@@ -8214,19 +8407,19 @@ var _sfc_main$40 = {
 					type: "button",
 					class: "btn",
 					onClick: _cache[0] || (_cache[0] = ($event) => _ctx.$emit("lookup"))
-				}, [createVNode(_sfc_main$64, { name: "search" }), createBaseVNode("span", null, toDisplayString(__props.r.nick !== null ? "Look up @" + unref(reveal)(__props.r.nick) + " in the deal directory" : "Look up in the deal directory"), 1)])) : __props.dir.state === "loading" ? (openBlock(), createElementBlock("div", { key: 1 }, [createBaseVNode("span", { class: "sk sk-line sk-w70" }), createBaseVNode("span", { class: "sk sk-line sk-w50" })])) : __props.dir.state === "nonick" ? (openBlock(), createBlock(_sfc_main$58, {
+				}, [createVNode(_sfc_main$64, { name: "search" }), createBaseVNode("span", null, toDisplayString(__props.r.nick !== null ? "Look up @" + unref(reveal)(__props.r.nick) + " in the deal directory" : "Look up in the deal directory"), 1)])) : __props.dir.state === "loading" ? (openBlock(), createElementBlock("div", { key: 1 }, [createBaseVNode("span", { class: "sk sk-line sk-w70" }), createBaseVNode("span", { class: "sk sk-line sk-w50" })])) : __props.dir.state === "nonick" ? (openBlock(), createBlock(_sfc_main$57, {
 					key: 2,
 					icon: "user",
 					title: "No nick to look up",
 					text: "This identity has no nick. Ask them for their chat ID and start a deal from Chats."
-				})) : __props.dir.state === "error" ? (openBlock(), createBlock(_sfc_main$44, {
+				})) : __props.dir.state === "error" ? (openBlock(), createBlock(_sfc_main$43, {
 					key: 3,
 					icon: "info"
 				}, {
 					default: withCtx(() => [createTextVNode("Directory search failed: " + toDisplayString(__props.dir.error), 1)]),
 					_: 1
 				})) : (openBlock(), createElementBlock(Fragment, { key: 4 }, [
-					!__props.dir.results.length ? (openBlock(), createBlock(_sfc_main$58, {
+					!__props.dir.results.length ? (openBlock(), createBlock(_sfc_main$57, {
 						key: 0,
 						icon: "search",
 						title: "No directory record @" + __props.dir.nick,
@@ -8271,7 +8464,7 @@ var _sfc_main$40 = {
 							}, [createVNode(_sfc_main$64, { name: "chat" }), createBaseVNode("span", null, "Start deal with this chat key")], 8, ["onClick"])])) : createCommentVNode("", true)
 						], 2);
 					}), 128)),
-					__props.dir.invalid ? (openBlock(), createBlock(_sfc_main$44, {
+					__props.dir.invalid ? (openBlock(), createBlock(_sfc_main$43, {
 						key: 1,
 						icon: "info"
 					}, {
@@ -8285,7 +8478,7 @@ var _sfc_main$40 = {
 	}
 };
 // src/net/Member.vue
-var _sfc_main$39 = {
+var _sfc_main$38 = {
 	__name: "Member",
 	props: {
 		s: {
@@ -8375,11 +8568,11 @@ var _sfc_main$39 = {
 			});
 		}
 		return (_ctx, _cache) => {
-			return !r.value ? (openBlock(), createElementBlock("div", { key: 0 }, [createVNode(_sfc_main$60, { title: "Member not found" }, {
+			return !r.value ? (openBlock(), createElementBlock("div", { key: 0 }, [createVNode(_sfc_main$59, { title: "Member not found" }, {
 				crumbs: withCtx(() => [createBaseVNode("a", { href: "#/members" }, "Members")]),
 				_: 1
-			}), createVNode(_sfc_main$59, null, {
-				default: withCtx(() => [createVNode(_sfc_main$58, {
+			}), createVNode(_sfc_main$58, null, {
+				default: withCtx(() => [createVNode(_sfc_main$57, {
 					icon: "user",
 					title: "No identity with this ID",
 					text: unref(shortN)(__props.params.id, 16, 8)
@@ -8399,13 +8592,13 @@ var _sfc_main$39 = {
 						id: r.value.id,
 						size: "lg"
 					}, null, 8, ["id"]),
-					createBaseVNode("div", { class: "profile-meta" }, [createBaseVNode("h1", { class: "page-title" }, toDisplayString(r.value.nick !== null ? "@" + name.value : name.value), 1), createBaseVNode("div", { class: "page-sub" }, [createVNode(_sfc_main$54, {
+					createBaseVNode("div", { class: "profile-meta" }, [createBaseVNode("h1", { class: "page-title" }, toDisplayString(r.value.nick !== null ? "@" + name.value : name.value), 1), createBaseVNode("div", { class: "page-sub" }, [createVNode(_sfc_main$53, {
 						hex: r.value.id,
 						label: "identity ID",
 						a: 12,
 						b: 6,
 						dim: ""
-					}, null, 8, ["hex"]), createVNode(_sfc_main$42, { r: r.value }, null, 8, ["r"])])]),
+					}, null, 8, ["hex"]), createVNode(_sfc_main$41, { r: r.value }, null, 8, ["r"])])]),
 					createBaseVNode("button", {
 						type: "button",
 						class: "btn btn-primary msg-btn",
@@ -8413,7 +8606,7 @@ var _sfc_main$39 = {
 					}, [createVNode(_sfc_main$64, { name: "chat" }), createBaseVNode("span", null, "Message / start deal")])
 				]),
 				createBaseVNode("div", { class: "grid grid-side" }, [createBaseVNode("div", { class: "stack" }, [
-					createVNode(_sfc_main$59, { title: "Public track record" }, {
+					createVNode(_sfc_main$58, { title: "Public track record" }, {
 						foot: withCtx(() => [createBaseVNode("strong", null, "Computed from the public log; anyone can recompute with zbond-verify. "), createTextVNode("This is not a consensus REP score. Participation counts only proposals not yet tallied, because ballots leave the state at the tally.")]),
 						default: withCtx(() => [createBaseVNode("div", { class: "big-stats" }, [(openBlock(true), createElementBlock(Fragment, null, renderList(stats.value, (b) => {
 							return openBlock(), createElementBlock("div", {
@@ -8434,11 +8627,11 @@ var _sfc_main$39 = {
 						}), 128))])]),
 						_: 1
 					}),
-					createVNode(_sfc_main$59, {
+					createVNode(_sfc_main$58, {
 						title: "Proposals authored",
 						aside: unref(plural)(authored.value.length, "proposal")
 					}, {
-						default: withCtx(() => [authored.value.length ? (openBlock(), createBlock(_sfc_main$50, {
+						default: withCtx(() => [authored.value.length ? (openBlock(), createBlock(_sfc_main$49, {
 							key: 0,
 							cols: [
 								{ label: "Proposal" },
@@ -8466,18 +8659,18 @@ var _sfc_main$39 = {
 									}, toDisplayString(unref(reveal)(q.p.title) || "(untitled proposal)"), 9, ["href"])]),
 									createBaseVNode("td", { class: "num" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(unref(zec)(q.p.amount)), 1)]),
 									createBaseVNode("td", { class: "num hide-xs" }, [createBaseVNode("span", { class: "mono muted" }, toDisplayString(unref(zec)(q.p.bond, false)) + " · " + toDisplayString(unref(bondState)(q.p)), 1)]),
-									createBaseVNode("td", null, [createVNode(_sfc_main$53, { c: unref(statusChip)(q) }, null, 8, ["c"])])
+									createBaseVNode("td", null, [createVNode(_sfc_main$52, { c: unref(statusChip)(q) }, null, 8, ["c"])])
 								], 8, ["onClick"]);
 							}), 128))]),
 							_: 1
-						})) : (openBlock(), createBlock(_sfc_main$58, {
+						})) : (openBlock(), createBlock(_sfc_main$57, {
 							key: 1,
 							icon: "doc",
 							title: "No proposals authored"
 						}))]),
 						_: 1
 					}, 8, ["aside"]),
-					createVNode(_sfc_main$59, { title: "Participation" }, {
+					createVNode(_sfc_main$58, { title: "Participation" }, {
 						foot: withCtx(() => [createBaseVNode("strong", null, "Participation is public; the choice is secret. "), createTextVNode("Only whether this nick has a ballot on an open proposal is shown, as published in /status.")]),
 						default: withCtx(() => [__props.m.openProps.length ? (openBlock(), createElementBlock("ul", {
 							key: 0,
@@ -8490,7 +8683,7 @@ var _sfc_main$39 = {
 								href: "#/proposal/" + q.p.id,
 								class: "list-title"
 							}, toDisplayString(unref(reveal)(q.p.title) || "(untitled proposal)"), 9, ["href"]), createBaseVNode("span", { class: "list-sub" }, "until @" + toDisplayString(q.p.reveal_end), 1)]), createBaseVNode("span", { class: normalizeClass(r.value.ballots.indexOf(q.p.id) >= 0 ? "chip" : "chip chip-muted") }, toDisplayString(r.value.ballots.indexOf(q.p.id) >= 0 ? "Ballot cast" : "No ballot"), 3)]);
-						}), 128))])) : (openBlock(), createBlock(_sfc_main$58, {
+						}), 128))])) : (openBlock(), createBlock(_sfc_main$57, {
 							key: 1,
 							icon: "lock",
 							title: "No open proposals",
@@ -8498,14 +8691,14 @@ var _sfc_main$39 = {
 						}))]),
 						_: 1
 					})
-				]), createBaseVNode("div", { class: "stack" }, [createVNode(_sfc_main$40, {
+				]), createBaseVNode("div", { class: "stack" }, [createVNode(_sfc_main$39, {
 					r: r.value,
 					dir: dir.value,
 					onLookup: lookup
-				}, null, 8, ["r", "dir"]), createVNode(_sfc_main$59, { title: "Identity" }, {
+				}, null, 8, ["r", "dir"]), createVNode(_sfc_main$58, { title: "Identity" }, {
 					default: withCtx(() => [createBaseVNode("div", { class: "card-body flush" }, [createBaseVNode("dl", { class: "kv" }, [
 						createBaseVNode("dt", null, "Identity ID"),
-						createBaseVNode("dd", null, [createVNode(_sfc_main$54, {
+						createBaseVNode("dd", null, [createVNode(_sfc_main$53, {
 							hex: r.value.id,
 							label: "identity ID",
 							a: 10,
@@ -8517,7 +8710,7 @@ var _sfc_main$39 = {
 							title: r.value.edPk
 						}, [(openBlock(true), createElementBlock(Fragment, null, renderList(fpGroups.value, (g, i) => {
 							return openBlock(), createElementBlock("span", { key: i }, toDisplayString(g), 1);
-						}), 128))], 8, ["title"]), createVNode(_sfc_main$55, {
+						}), 128))], 8, ["title"]), createVNode(_sfc_main$54, {
 							value: r.value.edPk,
 							label: "Ed25519 public key"
 						}, null, 8, ["value"])])]),
@@ -8529,7 +8722,7 @@ var _sfc_main$39 = {
 							class: "dim"
 						}, "none"))]),
 						createBaseVNode("dt", null, "Name key"),
-						createBaseVNode("dd", null, [r.value.nameKey ? (openBlock(), createBlock(_sfc_main$54, {
+						createBaseVNode("dd", null, [r.value.nameKey ? (openBlock(), createBlock(_sfc_main$53, {
 							key: 0,
 							hex: r.value.nameKey,
 							label: "name key",
@@ -8565,7 +8758,7 @@ var _sfc_main$39 = {
 	}
 };
 // src/net/Treasury.vue
-var _sfc_main$38 = {
+var _sfc_main$37 = {
 	__name: "Treasury",
 	props: {
 		s: {
@@ -8633,41 +8826,41 @@ var _sfc_main$38 = {
 		const inAside = computed(() => (t.value.inflow_count || 0) > inflows.value.length ? "latest " + inflows.value.length + " of " + t.value.inflow_count : plural(inflows.value.length, "output"));
 		return (_ctx, _cache) => {
 			return openBlock(), createElementBlock("div", null, [
-				createVNode(_sfc_main$60, {
+				createVNode(_sfc_main$59, {
 					title: "Treasury",
 					sub: "Zcash treasury observed through its viewing key; spends need a FROST threshold of validator seats."
 				}),
 				createBaseVNode("div", { class: "kpis k4" }, [
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Balance",
 						value: unref(zec)(t.value.balance, false),
 						unit: "ZEC",
 						sub: unref(plural)(t.value.outputs || 0, "output") + " in the treasury view"
 					}, null, 8, ["value", "sub"]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Member credit",
 						value: unref(zec)(t.value.liabilities, false),
 						unit: "ZEC",
 						sub: "liabilities to fee payers"
 					}, null, 8, ["value"]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Reserved",
 						value: unref(zec)(t.value.reserved, false),
 						unit: "ZEC",
 						sub: "approved, not yet paid"
 					}, null, 8, ["value"]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Spent this quarter",
 						value: unref(zec)(t.value.spent_q, false),
 						unit: "ZEC",
 						sub: "quarter " + unref(int)(t.value.quarter)
 					}, null, 8, ["value", "sub"])
 				]),
-				createVNode(_sfc_main$59, {
+				createVNode(_sfc_main$58, {
 					title: "Payouts",
 					aside: unref(plural)(pend.value.length, "payout")
 				}, {
-					default: withCtx(() => [pend.value.length ? (openBlock(), createBlock(_sfc_main$50, {
+					default: withCtx(() => [pend.value.length ? (openBlock(), createBlock(_sfc_main$49, {
 						key: 0,
 						cols: outCols,
 						caption: "Payouts"
@@ -8685,7 +8878,7 @@ var _sfc_main$38 = {
 								createBaseVNode("td", { class: "num" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(unref(zec)(x.amount)), 1)]),
 								createBaseVNode("td", { class: "hide-sm" }, [createBaseVNode("span", { class: "mono muted" }, toDisplayString(unref(reveal)(unref(shortN)(x.to, 18, 6))), 1)]),
 								createBaseVNode("td", { class: "num hide-xs" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(x.confirms.length) + " / " + toDisplayString(__props.s.confirm_need || 0), 1)]),
-								createBaseVNode("td", null, [x.exec_ref ? (openBlock(), createBlock(_sfc_main$54, {
+								createBaseVNode("td", null, [x.exec_ref ? (openBlock(), createBlock(_sfc_main$53, {
 									key: 0,
 									hex: x.exec_ref.slice(0, 64),
 									label: "Zcash txid",
@@ -8695,23 +8888,23 @@ var _sfc_main$38 = {
 									key: 1,
 									class: "dim"
 								}, "—"))]),
-								createBaseVNode("td", null, [createVNode(_sfc_main$53, { c: unref(payoutChip)(x) }, null, 8, ["c"])])
+								createBaseVNode("td", null, [createVNode(_sfc_main$52, { c: unref(payoutChip)(x) }, null, 8, ["c"])])
 							], 8, ["onClick"]);
 						}), 128))]),
 						_: 1
-					})) : (openBlock(), createBlock(_sfc_main$58, {
+					})) : (openBlock(), createBlock(_sfc_main$57, {
 						key: 1,
 						icon: "vault",
 						title: "No payouts yet",
-						text: "A payout is created when a BudgetSpend proposal passes."
+						text: "A payout is created when a spending proposal passes."
 					}))]),
 					_: 1
 				}, 8, ["aside"]),
-				createVNode(_sfc_main$59, {
+				createVNode(_sfc_main$58, {
 					title: "Inflows",
 					aside: inAside.value
 				}, {
-					default: withCtx(() => [inflows.value.length ? (openBlock(), createBlock(_sfc_main$50, {
+					default: withCtx(() => [inflows.value.length ? (openBlock(), createBlock(_sfc_main$49, {
 						key: 0,
 						cols: inCols,
 						caption: "Treasury inflows"
@@ -8733,7 +8926,7 @@ var _sfc_main$38 = {
 									class: "badge"
 								}, toDisplayString(KIND[z.kind] || z.kind), 1))]),
 								createBaseVNode("td", { class: "num" }, [createBaseVNode("span", { class: "mono" }, toDisplayString(unref(zec)(z.value)), 1)]),
-								createBaseVNode("td", { class: "hide-sm" }, [createVNode(_sfc_main$54, {
+								createBaseVNode("td", { class: "hide-sm" }, [createVNode(_sfc_main$53, {
 									hex: z.txid,
 									label: "Zcash txid",
 									a: 10,
@@ -8745,7 +8938,7 @@ var _sfc_main$38 = {
 							]);
 						}), 128))]),
 						_: 1
-					})) : (openBlock(), createBlock(_sfc_main$58, {
+					})) : (openBlock(), createBlock(_sfc_main$57, {
 						key: 1,
 						icon: "vault",
 						title: "No inflows yet",
@@ -8753,7 +8946,7 @@ var _sfc_main$38 = {
 					}))]),
 					_: 1
 				}, 8, ["aside"]),
-				createBaseVNode("div", { class: "section" }, [createVNode(_sfc_main$44, { icon: "info" }, {
+				createBaseVNode("div", { class: "section" }, [createVNode(_sfc_main$43, { icon: "info" }, {
 					default: withCtx(() => [createBaseVNode("strong", null, "How matching works. "), createTextVNode("The node scans the treasury with its viewing key and reports outputs in block headers (zc_in). A fee or bond is matched when a message names the output and its memo hash equals FeePay(chain, author, type, context, nonce). Payout change is matched by its Change memo. zbond-verify repeats this against your own scan.")]),
 					_: 1
 				})])
@@ -8806,7 +8999,7 @@ var Elections_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 		}
 		const kindText = (q) => q.kind === "stand" ? "stands as arbiter" : q.kind === "appeal" ? "appeal: overturn this arbiter's ruling?" : "recall vote";
 		return (_ctx, _cache) => {
-			return openBlock(), createBlock(_sfc_main$59, {
+			return openBlock(), createBlock(_sfc_main$58, {
 				title: "Elections",
 				aside: "who may become an arbiter · STF §15.16–15.17",
 				"data-test": "elections"
@@ -8985,7 +9178,7 @@ var Elections_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 	}
 }, [["__scopeId", "data-v-90793092"]]);
 // src/net/Arbiters.vue
-var _sfc_main$36 = {
+var _sfc_main$35 = {
 	__name: "Arbiters",
 	props: {
 		s: {
@@ -9063,11 +9256,11 @@ var _sfc_main$36 = {
 			done: "Done"
 		};
 		return (_ctx, _cache) => {
-			return openBlock(), createElementBlock("div", null, [createVNode(_sfc_main$60, {
+			return openBlock(), createElementBlock("div", null, [createVNode(_sfc_main$59, {
 				title: "Arbiters",
 				sub: "Who can judge a sealed escrow deal. Choose one together with your counterparty, or leave it to the chain's lottery."
-			}), err.value && !c.value ? (openBlock(), createBlock(_sfc_main$59, { key: 0 }, {
-				default: withCtx(() => [createVNode(_sfc_main$58, {
+			}), err.value && !c.value ? (openBlock(), createBlock(_sfc_main$58, { key: 0 }, {
+				default: withCtx(() => [createVNode(_sfc_main$57, {
 					icon: "info",
 					title: "This node has no arbiter catalog",
 					text: err.value
@@ -9078,29 +9271,29 @@ var _sfc_main$36 = {
 					key: i,
 					class: "kpi"
 				}, [createBaseVNode("span", { class: "sk sk-line sk-w50" }), createBaseVNode("span", { class: "sk sk-big" })]);
-			}), 64))]), createVNode(_sfc_main$59, { title: " " }, {
-				default: withCtx(() => [createVNode(_sfc_main$57, { lines: 5 })]),
+			}), 64))]), createVNode(_sfc_main$58, { title: " " }, {
+				default: withCtx(() => [createVNode(_sfc_main$56, { lines: 5 })]),
 				_: 1
 			})], 64)) : (openBlock(), createElementBlock(Fragment, { key: 2 }, [
 				createBaseVNode("div", { class: "kpis k4" }, [
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Ready",
 						value: ready.value + " / " + arbs.value.length,
 						sub: "registered, fee set, live stake"
 					}, null, 8, ["value"]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Staked on Zcash",
 						value: unref(zec)(staked.value, false),
 						unit: "ZEC",
-						sub: "P2SH: arbiter ∧ committee, CLTV"
+						sub: "locked until the stake can return"
 					}, null, 8, ["value"]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Minimum stake",
 						value: unref(zec)(c.value.s_min_zat, false),
 						unit: "ZEC",
 						sub: "and " + bp(c.value.rho_bp) + " of open cases"
 					}, null, 8, ["value", "sub"]),
-					createVNode(_sfc_main$56, {
+					createVNode(_sfc_main$55, {
 						label: "Zcash tip",
 						value: unref(int)(c.value.zc_tip),
 						sub: "a stake needs ≥ " + c.value.min_lock + " blocks left"
@@ -9113,7 +9306,7 @@ var _sfc_main$36 = {
 					createBaseVNode("div", { class: "card-head" }, [createBaseVNode("h2", {
 						id: "choose-h",
 						class: "card-title"
-					}, [createVNode(_sfc_main$68, { name: "scale" }), createTextVNode("How the arbiter is chosen")]), createBaseVNode("span", { class: "card-aside" }, "STF §15.11–15.12")]),
+					}, [createVNode(_sfc_main$68, { name: "scale" }), createTextVNode("How the arbiter is chosen")])]),
 					createBaseVNode("div", { class: "choose-grid" }, [
 						createBaseVNode("div", { class: "way" }, [createBaseVNode("div", { class: "way-ico" }, [createVNode(_sfc_main$68, { name: "dice" })]), createBaseVNode("div", { class: "way-body" }, [createBaseVNode("div", { class: "way-title" }, [createTextVNode("Chain lottery "), createBaseVNode("span", { class: "way-tag" }, "default")]), createBaseVNode("p", null, "Drawn at the block after the dispute from that block's hash, among arbiters whose fee fits your cap and whose stake covers the case. Nobody knows it in advance, nobody can pick it.")])]),
 						createBaseVNode("div", {
@@ -9129,7 +9322,7 @@ var _sfc_main$36 = {
 					])
 				]),
 				createVNode(Elections_default, { s: __props.s }, null, 8, ["s"]),
-				createVNode(_sfc_main$59, {
+				createVNode(_sfc_main$58, {
 					title: "Check a deal",
 					aside: "by its setup hash"
 				}, {
@@ -9203,11 +9396,11 @@ var _sfc_main$36 = {
 							createBaseVNode("div", { class: "arb-who" }, [createBaseVNode("span", {
 								class: "arb-name",
 								title: a.name
-							}, toDisplayString(a.nick ? "@" + a.nick : a.name), 9, ["title"]), createBaseVNode("span", { class: "arb-id mono" }, [createTextVNode(toDisplayString(unref(shortN)(a.id, 10, 6)) + " ", 1), createVNode(_sfc_main$55, {
+							}, toDisplayString(a.nick ? "@" + a.nick : a.name), 9, ["title"]), createBaseVNode("span", { class: "arb-id mono" }, [createTextVNode(toDisplayString(unref(shortN)(a.id, 10, 6)) + " ", 1), createVNode(_sfc_main$54, {
 								value: a.id,
 								label: "Copy arbiter ID"
 							}, null, 8, ["value"])])]),
-							createVNode(_sfc_main$53, { c: stateChip(a) }, null, 8, ["c"])
+							createVNode(_sfc_main$52, { c: stateChip(a) }, null, 8, ["c"])
 						]),
 						createBaseVNode("div", { class: "arb-fee" }, [createBaseVNode("span", { class: "arb-fee-v" }, toDisplayString(bp(a.fee_bp)), 1), createBaseVNode("span", { class: "arb-fee-l" }, toDisplayString(a.fee_bp === null ? "not registered" : "of the deal price"), 1)]),
 						createBaseVNode("dl", { class: "arb-kv" }, [
@@ -9274,8 +9467,8 @@ var _sfc_main$36 = {
 							class: "arb-no"
 						}, [createVNode(_sfc_main$68, { name: "x" }), createTextVNode("cannot take this deal")])) : createCommentVNode("", true)])) : createCommentVNode("", true)
 					], 2);
-				}), 128))])) : (openBlock(), createBlock(_sfc_main$59, { key: 1 }, {
-					default: withCtx(() => [createVNode(_sfc_main$58, {
+				}), 128))])) : (openBlock(), createBlock(_sfc_main$58, { key: 1 }, {
+					default: withCtx(() => [createVNode(_sfc_main$57, {
 						icon: "user",
 						title: "No arbiters in genesis",
 						text: "This chain has no sealed-escrow arbiter registry."
@@ -9303,7 +9496,7 @@ var _sfc_main$36 = {
 };
 // src/net/Blocks.vue
 var PAGE = 25;
-var _sfc_main$35 = {
+var _sfc_main$34 = {
 	__name: "Blocks",
 	props: {
 		s: {
@@ -9349,24 +9542,24 @@ var _sfc_main$35 = {
 			}
 		}, { immediate: true });
 		return (_ctx, _cache) => {
-			return openBlock(), createElementBlock("div", null, [createVNode(_sfc_main$60, {
+			return openBlock(), createElementBlock("div", null, [createVNode(_sfc_main$59, {
 				title: "Blocks",
 				sub: "Certified devnet blocks. Each is signed by at least ⌈2n/3⌉ validators with hybrid Ed25519 + ML-DSA-87 signatures."
-			}), createBaseVNode("div", null, [!data.value ? (openBlock(), createBlock(_sfc_main$59, { key: 0 }, {
-				default: withCtx(() => [createVNode(_sfc_main$57, { lines: 8 })]),
+			}), createBaseVNode("div", null, [!data.value ? (openBlock(), createBlock(_sfc_main$58, { key: 0 }, {
+				default: withCtx(() => [createVNode(_sfc_main$56, { lines: 8 })]),
 				_: 1
-			})) : data.value.error ? (openBlock(), createBlock(_sfc_main$59, { key: 1 }, {
-				default: withCtx(() => [createVNode(_sfc_main$58, {
+			})) : data.value.error ? (openBlock(), createBlock(_sfc_main$58, { key: 1 }, {
+				default: withCtx(() => [createVNode(_sfc_main$57, {
 					icon: "info",
 					title: "Could not load blocks",
 					text: data.value.error
 				}, null, 8, ["text"])]),
 				_: 1
-			})) : (openBlock(), createBlock(_sfc_main$59, { key: 2 }, {
-				default: withCtx(() => [createBaseVNode("div", null, [data.value.rows.length ? (openBlock(), createBlock(_sfc_main$49, {
+			})) : (openBlock(), createBlock(_sfc_main$58, { key: 2 }, {
+				default: withCtx(() => [createBaseVNode("div", null, [data.value.rows.length ? (openBlock(), createBlock(_sfc_main$48, {
 					key: 0,
 					rows: data.value.rows
-				}, null, 8, ["rows"])) : (openBlock(), createBlock(_sfc_main$58, {
+				}, null, 8, ["rows"])) : (openBlock(), createBlock(_sfc_main$57, {
 					key: 1,
 					icon: "cube",
 					title: "No blocks yet"
@@ -9395,7 +9588,7 @@ var _sfc_main$35 = {
 	}
 };
 // src/net/Block.vue
-var _sfc_main$34 = {
+var _sfc_main$33 = {
 	__name: "Block",
 	props: {
 		s: {
@@ -9463,35 +9656,35 @@ var _sfc_main$34 = {
 			}
 		];
 		return (_ctx, _cache) => {
-			return isNaN(unref(h)) ? (openBlock(), createElementBlock("div", { key: 0 }, [createVNode(_sfc_main$60, { title: "Block not found" }, {
+			return isNaN(unref(h)) ? (openBlock(), createElementBlock("div", { key: 0 }, [createVNode(_sfc_main$59, { title: "Block not found" }, {
 				crumbs: withCtx(() => [createBaseVNode("a", { href: "#/blocks" }, "Blocks")]),
 				_: 1
-			}), createVNode(_sfc_main$59, null, {
-				default: withCtx(() => [createVNode(_sfc_main$58, {
+			}), createVNode(_sfc_main$58, null, {
+				default: withCtx(() => [createVNode(_sfc_main$57, {
 					icon: "cube",
 					title: "Invalid block height"
 				})]),
 				_: 1
-			})])) : err.value && !b.value ? (openBlock(), createElementBlock("div", { key: 1 }, [createVNode(_sfc_main$60, { title: "Block #" + unref(h) }, {
+			})])) : err.value && !b.value ? (openBlock(), createElementBlock("div", { key: 1 }, [createVNode(_sfc_main$59, { title: "Block #" + unref(h) }, {
 				crumbs: withCtx(() => [createBaseVNode("a", { href: "#/blocks" }, "Blocks")]),
 				_: 1
-			}, 8, ["title"]), createVNode(_sfc_main$59, null, {
-				default: withCtx(() => [createVNode(_sfc_main$58, {
+			}, 8, ["title"]), createVNode(_sfc_main$58, null, {
+				default: withCtx(() => [createVNode(_sfc_main$57, {
 					icon: "cube",
 					title: "Block not found",
 					text: err.value
 				}, null, 8, ["text"])]),
 				_: 1
-			})])) : !b.value ? (openBlock(), createElementBlock("div", { key: 2 }, [createBaseVNode("div", null, [createVNode(_sfc_main$60, { title: "Block #" + unref(h) }, null, 8, ["title"]), createVNode(_sfc_main$59, null, {
-				default: withCtx(() => [createVNode(_sfc_main$57, { lines: 8 })]),
+			})])) : !b.value ? (openBlock(), createElementBlock("div", { key: 2 }, [createBaseVNode("div", null, [createVNode(_sfc_main$59, { title: "Block #" + unref(h) }, null, 8, ["title"]), createVNode(_sfc_main$58, null, {
+				default: withCtx(() => [createVNode(_sfc_main$56, { lines: 8 })]),
 				_: 1
-			})])])) : (openBlock(), createElementBlock("div", { key: 3 }, [createVNode(_sfc_main$60, { title: "Block #" + unref(int)(b.value.height) }, {
+			})])])) : (openBlock(), createElementBlock("div", { key: 3 }, [createVNode(_sfc_main$59, { title: "Block #" + unref(int)(b.value.height) }, {
 				crumbs: withCtx(() => [
 					createBaseVNode("a", { href: "#/blocks" }, "Blocks"),
 					createBaseVNode("span", { class: "sep-dot" }, "/"),
 					createBaseVNode("span", { class: "mono" }, "#" + toDisplayString(b.value.height), 1)
 				]),
-				sub: withCtx(() => [createVNode(_sfc_main$54, {
+				sub: withCtx(() => [createVNode(_sfc_main$53, {
 					hex: b.value.block_hash,
 					label: "block hash",
 					a: 12,
@@ -9518,12 +9711,12 @@ var _sfc_main$34 = {
 					"tabindex"
 				])])]),
 				_: 1
-			}, 8, ["title"]), createBaseVNode("div", { class: "grid grid-side" }, [createBaseVNode("div", { class: "stack" }, [createVNode(_sfc_main$59, {
+			}, 8, ["title"]), createBaseVNode("div", { class: "grid grid-side" }, [createBaseVNode("div", { class: "stack" }, [createVNode(_sfc_main$58, {
 				title: "Messages",
 				aside: unref(plural)(msgs.value.length, "message"),
 				foot: withheld.value ? "Ballot messages are listed without their author here: participation is public on the chain only until the tally, and the choice is always secret." : ""
 			}, {
-				default: withCtx(() => [msgs.value.length ? (openBlock(), createBlock(_sfc_main$50, {
+				default: withCtx(() => [msgs.value.length ? (openBlock(), createBlock(_sfc_main$49, {
 					key: 0,
 					cols,
 					caption: "Messages"
@@ -9535,7 +9728,7 @@ var _sfc_main$34 = {
 								key: 0,
 								class: "mono dim"
 							}, toDisplayString(x.type_hex), 1)) : createCommentVNode("", true)])]),
-							createBaseVNode("td", { class: "hide-sm" }, [x.msg_id ? (openBlock(), createBlock(_sfc_main$54, {
+							createBaseVNode("td", { class: "hide-sm" }, [x.msg_id ? (openBlock(), createBlock(_sfc_main$53, {
 								key: 0,
 								hex: x.msg_id,
 								label: "message ID",
@@ -9546,7 +9739,7 @@ var _sfc_main$34 = {
 								key: 1,
 								class: "dim"
 							}, "—"))]),
-							createBaseVNode("td", null, [x.author ? (openBlock(), createBlock(_sfc_main$46, {
+							createBaseVNode("td", null, [x.author ? (openBlock(), createBlock(_sfc_main$45, {
 								key: 0,
 								id: x.author
 							}, null, 8, ["id"])) : (openBlock(), createElementBlock("span", {
@@ -9565,33 +9758,33 @@ var _sfc_main$34 = {
 						]);
 					}), 128))]),
 					_: 1
-				})) : (openBlock(), createBlock(_sfc_main$58, {
+				})) : (openBlock(), createBlock(_sfc_main$57, {
 					key: 1,
 					icon: "cube",
 					title: "Empty block",
 					text: "No messages were included at this height."
 				}))]),
 				_: 1
-			}, 8, ["aside", "foot"])]), createBaseVNode("div", { class: "stack" }, [createVNode(_sfc_main$59, { title: "Summary" }, {
+			}, 8, ["aside", "foot"])]), createBaseVNode("div", { class: "stack" }, [createVNode(_sfc_main$58, { title: "Summary" }, {
 				default: withCtx(() => [createBaseVNode("div", { class: "card-body flush" }, [createBaseVNode("dl", { class: "kv" }, [
 					createBaseVNode("dt", null, "Height"),
 					createBaseVNode("dd", null, [createBaseVNode("span", { class: "mono" }, toDisplayString(unref(int)(b.value.height)), 1)]),
 					createBaseVNode("dt", null, "Block hash"),
-					createBaseVNode("dd", null, [createVNode(_sfc_main$54, {
+					createBaseVNode("dd", null, [createVNode(_sfc_main$53, {
 						hex: b.value.block_hash,
 						label: "block hash",
 						a: 12,
 						b: 8
 					}, null, 8, ["hex"])]),
 					createBaseVNode("dt", null, "Parent"),
-					createBaseVNode("dd", null, [prevH.value ? (openBlock(), createBlock(_sfc_main$54, {
+					createBaseVNode("dd", null, [prevH.value ? (openBlock(), createBlock(_sfc_main$53, {
 						key: 0,
 						hex: b.value.prev,
 						label: "parent hash",
 						a: 12,
 						b: 8,
 						href: "#/block/" + prevH.value
-					}, null, 8, ["hex", "href"])) : (openBlock(), createBlock(_sfc_main$54, {
+					}, null, 8, ["hex", "href"])) : (openBlock(), createBlock(_sfc_main$53, {
 						key: 1,
 						hex: b.value.prev,
 						label: "parent (chain ID)",
@@ -9599,14 +9792,14 @@ var _sfc_main$34 = {
 						b: 8
 					}, null, 8, ["hex"]))]),
 					createBaseVNode("dt", null, "State root"),
-					createBaseVNode("dd", null, [createVNode(_sfc_main$54, {
+					createBaseVNode("dd", null, [createVNode(_sfc_main$53, {
 						hex: b.value.state_root,
 						label: "state root",
 						a: 12,
 						b: 8
 					}, null, 8, ["hex"])]),
 					createBaseVNode("dt", null, "Messages root"),
-					createBaseVNode("dd", null, [createVNode(_sfc_main$54, {
+					createBaseVNode("dd", null, [createVNode(_sfc_main$53, {
 						hex: b.value.msgs_root,
 						label: "messages root",
 						a: 12,
@@ -9644,19 +9837,19 @@ var _sfc_main$34 = {
 	}
 };
 // src/views/NetView.vue
-var _sfc_main$33 = {
+var _sfc_main$32 = {
 	__name: "NetView",
 	setup(__props) {
 		const VIEWS = {
-			overview: _sfc_main$47,
-			proposals: _sfc_main$45,
-			proposal: _sfc_main$43,
+			overview: _sfc_main$46,
+			proposals: _sfc_main$44,
+			proposal: _sfc_main$42,
 			members: Members_default,
-			member: _sfc_main$39,
-			treasury: _sfc_main$38,
-			arbiters: _sfc_main$36,
-			blocks: _sfc_main$35,
-			block: _sfc_main$34
+			member: _sfc_main$38,
+			treasury: _sfc_main$37,
+			arbiters: _sfc_main$35,
+			blocks: _sfc_main$34,
+			block: _sfc_main$33
 		};
 		const TITLES = {
 			overview: "Overview",
@@ -9739,18 +9932,18 @@ var _sfc_main$33 = {
 				createTextVNode("; verify with "),
 				createBaseVNode("code", null, "zbond-verify"),
 				createTextVNode(". The node can lie: ZBOND only forwards read-only requests and shows its answers as text.")
-			])]), createBaseVNode("div", { id: "net-view" }, [!unref(nodeUrl) ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createVNode(_sfc_main$60, {
+			])]), createBaseVNode("div", { id: "net-view" }, [!unref(nodeUrl) ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createVNode(_sfc_main$59, {
 				title: "Network",
 				sub: "Governance devnet, read through a local node."
-			}), createVNode(_sfc_main$59, null, {
-				default: withCtx(() => [createBaseVNode("div", { class: "card-body" }, [createVNode(_sfc_main$58, {
+			}), createVNode(_sfc_main$58, null, {
+				default: withCtx(() => [createBaseVNode("div", { class: "card-body" }, [createVNode(_sfc_main$57, {
 					icon: "cube",
 					title: "No node configured",
 					text: "ZBOND was started without --node, so there is nothing to show here. Chats work without a node."
 				}), createBaseVNode("div", { class: "cmd" }, [createBaseVNode("code", null, "zbondd --home ~/.zbond --relay ~/.zbond-relay --node http://127.0.0.1:7650")])])]),
 				_: 1
-			})], 64)) : unref(S) ? (openBlock(), createBlock(resolveDynamicComponent(comp.value), mergeProps({ key: unref(st).route.key }, props.value), null, 16)) : unref(net).err ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [createVNode(_sfc_main$60, { title: TITLES[unref(st).route.name] || "Network" }, null, 8, ["title"]), createVNode(_sfc_main$59, null, {
-				default: withCtx(() => [createVNode(_sfc_main$58, {
+			})], 64)) : unref(S) ? (openBlock(), createBlock(resolveDynamicComponent(comp.value), mergeProps({ key: unref(st).route.key }, props.value), null, 16)) : unref(net).err ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [createVNode(_sfc_main$59, { title: TITLES[unref(st).route.name] || "Network" }, null, 8, ["title"]), createVNode(_sfc_main$58, null, {
+				default: withCtx(() => [createVNode(_sfc_main$57, {
 					icon: "info",
 					title: "The node does not answer",
 					text: unref(net).err + ". Retrying."
@@ -9764,11 +9957,11 @@ var _sfc_main$33 = {
 						class: "kpi"
 					}, [createBaseVNode("span", { class: "sk sk-line sk-w50" }), createBaseVNode("span", { class: "sk sk-big" })]);
 				}), 64))]),
-				createBaseVNode("div", { class: "grid grid-2" }, [createVNode(_sfc_main$59, { title: " " }, {
-					default: withCtx(() => [createVNode(_sfc_main$57, { lines: 6 })]),
+				createBaseVNode("div", { class: "grid grid-2" }, [createVNode(_sfc_main$58, { title: " " }, {
+					default: withCtx(() => [createVNode(_sfc_main$56, { lines: 6 })]),
 					_: 1
-				}), createVNode(_sfc_main$59, { title: " " }, {
-					default: withCtx(() => [createVNode(_sfc_main$57, { lines: 6 })]),
+				}), createVNode(_sfc_main$58, { title: " " }, {
+					default: withCtx(() => [createVNode(_sfc_main$56, { lines: 6 })]),
 					_: 1
 				})]),
 				createBaseVNode("p", {
@@ -9780,7 +9973,7 @@ var _sfc_main$33 = {
 	}
 };
 // src/components/DealList.vue
-var _sfc_main$32 = {
+var _sfc_main$31 = {
 	__name: "DealList",
 	setup(__props) {
 		const YOU = {
@@ -9875,6 +10068,7 @@ var _sfc_main$32 = {
 			return unreadOf(d);
 		}
 		return (_ctx, _cache) => {
+			const _component_Btn = resolveComponent("Btn");
 			return openBlock(), createElementBlock("ul", {
 				id: "deals",
 				class: "deal-list",
@@ -9884,10 +10078,23 @@ var _sfc_main$32 = {
 					key: i,
 					class: "skeleton sk-row"
 				});
-			}), 64)) : !shown.value.length ? (openBlock(), createElementBlock("li", {
+			}), 64)) : unref(st).dealsError ? (openBlock(), createElementBlock("li", {
 				key: 1,
+				class: "list-empty",
+				role: "alert"
+			}, [
+				createVNode(_sfc_main$68, { name: "warn" }),
+				createBaseVNode("p", null, "Could not load your deals."),
+				createBaseVNode("span", { class: "hint" }, toDisplayString(unref(st).dealsError), 1),
+				createVNode(_component_Btn, {
+					cls: "btn btn-sm",
+					label: "Retry",
+					onClick: unref(refresh)
+				}, null, 8, ["onClick"])
+			])) : !shown.value.length ? (openBlock(), createElementBlock("li", {
+				key: 2,
 				class: "list-empty"
-			}, [createVNode(_sfc_main$68, { name: "deals" }), createBaseVNode("p", null, "No deals yet.")])) : (openBlock(true), createElementBlock(Fragment, { key: 2 }, renderList(shown.value, ({ d, head }) => {
+			}, [createVNode(_sfc_main$68, { name: "deals" }), createBaseVNode("p", null, "No deals yet.")])) : (openBlock(true), createElementBlock(Fragment, { key: 3 }, renderList(shown.value, ({ d, head }) => {
 				return openBlock(), createElementBlock(Fragment, { key: d.deal }, [head ? (openBlock(), createElementBlock("li", {
 					key: 0,
 					class: "case-head"
@@ -9940,7 +10147,7 @@ var _sfc_main$32 = {
 	}
 };
 // src/components/Badge.vue
-var _sfc_main$31 = {
+var _sfc_main$30 = {
 	__name: "Badge",
 	props: {
 		text: {
@@ -9962,50 +10169,6 @@ var _sfc_main$31 = {
 				key: 0,
 				name: __props.icon
 			}, null, 8, ["name"])) : createCommentVNode("", true), createTextVNode(toDisplayString(__props.text), 1)], 2);
-		};
-	}
-};
-// src/components/Btn.vue
-var _sfc_main$30 = {
-	__name: "Btn",
-	props: {
-		cls: {
-			type: String,
-			default: "btn"
-		},
-		label: {
-			type: String,
-			default: ""
-		},
-		icon: {
-			type: String,
-			default: ""
-		},
-		title: {
-			type: String,
-			default: void 0
-		},
-		disabled: Boolean
-	},
-	setup(__props) {
-		return (_ctx, _cache) => {
-			return openBlock(), createElementBlock("button", {
-				type: "button",
-				class: normalizeClass(__props.cls),
-				title: __props.title,
-				"aria-label": __props.label || void 0,
-				disabled: __props.disabled
-			}, [__props.icon ? (openBlock(), createBlock(_sfc_main$68, {
-				key: 0,
-				name: __props.icon
-			}, null, 8, ["name"])) : createCommentVNode("", true), __props.label ? (openBlock(), createElementBlock("span", {
-				key: 1,
-				class: "btn-label"
-			}, toDisplayString(__props.label), 1)) : createCommentVNode("", true)], 10, [
-				"title",
-				"aria-label",
-				"disabled"
-			]);
 		};
 	}
 };
@@ -10077,12 +10240,12 @@ var _sfc_main$29 = {
 			}, [
 				createBaseVNode("strong", null, toDisplayString(ask.value === "clear" ? "Clear all messages here?" : "Delete this chat here?"), 1),
 				createBaseVNode("p", { class: "sub" }, toDisplayString(ask.value === "clear" ? "Your messages and theirs go from this device. The price and the safe stay, so the deal goes on. The other person keeps their copy." : "The chat, its messages and its keys go from this device. You can’t read it again. The other person keeps their copy. A deal whose safe holds money can’t be deleted."), 1),
-				createBaseVNode("div", { class: "row" }, [createVNode(_sfc_main$30, {
+				createBaseVNode("div", { class: "row" }, [createVNode(_sfc_main$61, {
 					cls: "btn btn-sm btn-danger",
 					label: ask.value === "clear" ? "Yes, clear" : "Yes, delete",
 					"data-test": "chat-confirm",
 					onClick: doIt
-				}, null, 8, ["label"]), createVNode(_sfc_main$30, {
+				}, null, 8, ["label"]), createVNode(_sfc_main$61, {
 					cls: "btn btn-sm",
 					label: "Cancel",
 					onClick: _cache[2] || (_cache[2] = ($event) => ask.value = "")
@@ -10103,7 +10266,7 @@ var _sfc_main$29 = {
 					autocomplete: "off",
 					spellcheck: "false"
 				}, null, 8, ["id"]), [[vModelText, juror.value]]),
-				createVNode(_sfc_main$30, {
+				createVNode(_sfc_main$61, {
 					cls: "btn btn-sm",
 					label: "Show to the arbiter",
 					icon: "shield",
@@ -10132,7 +10295,7 @@ var _sfc_main$28 = {
 				class: "head-main"
 			}, [createBaseVNode("div", { class: "head-meta" }, toDisplayString(!unref(st).dealsLoaded ? "Loading…" : unref(st).deals.length ? "Select a deal" : "No deals yet"), 1)])) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [
 				createVNode(_sfc_main$67, { text: unref(caseTitle)(unref(curDeal)) }, null, 8, ["text"]),
-				createBaseVNode("div", { class: "head-main" }, [createBaseVNode("div", { class: "head-title" }, [createBaseVNode("h2", null, toDisplayString(unref(chatTitle)(unref(curDeal))), 1), createVNode(_sfc_main$31, {
+				createBaseVNode("div", { class: "head-main" }, [createBaseVNode("div", { class: "head-title" }, [createBaseVNode("h2", null, toDisplayString(unref(chatTitle)(unref(curDeal))), 1), createVNode(_sfc_main$30, {
 					text: unref(roleOf)(unref(curDeal)) === "buyer" ? "You buy" : unref(roleOf)(unref(curDeal)) === "seller" ? "You sell" : "Arbiter",
 					cls: "badge-quiet role"
 				}, null, 8, ["text"])]), createBaseVNode("div", { class: "head-meta" }, [
@@ -10161,14 +10324,14 @@ var _sfc_main$28 = {
 				unref(curDeal).session && !unref(curDeal).link ? (openBlock(), createElementBlock("div", {
 					key: 0,
 					class: "head-actions"
-				}, [(!unref(st).esc || unref(st).esc.phase === "NONE" || unref(st).esc.error) && !(unref(curDeal).terms && unref(curDeal).terms.both) ? (openBlock(), createBlock(_sfc_main$30, {
+				}, [(!unref(st).esc || unref(st).esc.phase === "NONE" || unref(st).esc.error) && !(unref(curDeal).terms && unref(curDeal).terms.both) ? (openBlock(), createBlock(_sfc_main$61, {
 					key: 0,
 					cls: "btn btn-sm",
 					label: "Change price",
 					icon: "file",
 					title: "Propose new terms — approve in the secure window",
 					onClick: _cache[1] || (_cache[1] = ($event) => unref(openTermsDialog)())
-				})) : createCommentVNode("", true), unref(curDeal).peer_anchor ? (openBlock(), createBlock(_sfc_main$30, {
+				})) : createCommentVNode("", true), unref(curDeal).peer_anchor ? (openBlock(), createBlock(_sfc_main$61, {
 					key: 1,
 					cls: "btn btn-sm btn-attn",
 					label: "Co-sign the chat seal",
@@ -10536,7 +10699,7 @@ var _sfc_main$24 = {
 						key: 0,
 						class: "dp-acts"
 					}, [
-						act.value ? (openBlock(), createBlock(_sfc_main$30, {
+						act.value ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 0,
 							id: "dp-act",
 							cls: "btn btn-primary",
@@ -10544,7 +10707,7 @@ var _sfc_main$24 = {
 							icon: act.value.icon || "",
 							onClick: primary
 						}, null, 8, ["label", "icon"])) : createCommentVNode("", true),
-						canDispute.value ? (openBlock(), createBlock(_sfc_main$30, {
+						canDispute.value ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 1,
 							id: "dp-dispute",
 							cls: "btn btn-sm",
@@ -10552,7 +10715,7 @@ var _sfc_main$24 = {
 							icon: "warn",
 							onClick: startDispute
 						})) : createCommentVNode("", true),
-						appeal.value && (appeal.value.can_appeal || appeal.value.appeal) ? (openBlock(), createBlock(_sfc_main$30, {
+						appeal.value && (appeal.value.can_appeal || appeal.value.appeal) ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 2,
 							id: "dp-appeal",
 							cls: "btn btn-sm",
@@ -10560,7 +10723,7 @@ var _sfc_main$24 = {
 							icon: "scale",
 							onClick: _cache[1] || (_cache[1] = ($event) => emit("sheet"))
 						}, null, 8, ["label"])) : createCommentVNode("", true),
-						unref(escrowOn) && e.value ? (openBlock(), createBlock(_sfc_main$30, {
+						unref(escrowOn) && e.value ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 3,
 							id: "deal-safe-open",
 							cls: "btn btn-sm btn-ghost",
@@ -10890,7 +11053,7 @@ var _sfc_main$21 = {
 			}, [createBaseVNode("div", { class: "card-head" }, [
 				createVNode(_sfc_main$68, { name: "escrow" }),
 				createBaseVNode("h3", null, "Safe payment"),
-				e.value && e.value.phase === "FAILED" ? (openBlock(), createBlock(_sfc_main$31, {
+				e.value && e.value.phase === "FAILED" ? (openBlock(), createBlock(_sfc_main$30, {
 					key: 0,
 					id: "esc-phase",
 					text: e.value.phase,
@@ -10934,7 +11097,7 @@ var _sfc_main$21 = {
 				}, [
 					createBaseVNode("summary", null, "Proof that this deal happened"),
 					createBaseVNode("p", { class: "card-note" }, toDisplayString(unref(curDeal).anchor_k ? "You both sealed this chat (seal #" + unref(curDeal).anchor_k + "). It counts in your Profile under “Deals you can prove”." : "Seal the chat history: you sign how many messages there were, the other person co-signs, and the deal counts in both your Profiles as proven. Nothing you wrote is revealed."), 1),
-					!unref(curDeal).anchor_k && !unref(sent)("/api/anchor", unref(curDeal).deal) ? (openBlock(), createBlock(_sfc_main$30, {
+					!unref(curDeal).anchor_k && !unref(sent)("/api/anchor", unref(curDeal).deal) ? (openBlock(), createBlock(_sfc_main$61, {
 						key: 0,
 						id: "esc-seal",
 						cls: "btn btn-sm",
@@ -10957,7 +11120,7 @@ var _sfc_main$21 = {
 							class: "esc-receipt"
 						}, [
 							createBaseVNode("span", { class: "lbl" }, toDisplayString(r.value) + " ZEC to the " + toDisplayString(r.to.replace(" payout", "").replace(" refund", "").replace(" fee", "")), 1),
-							createVNode(_sfc_main$30, {
+							createVNode(_sfc_main$61, {
 								cls: "btn btn-sm",
 								label: "Copy proof",
 								icon: "copy",
@@ -10991,7 +11154,7 @@ var _sfc_main$21 = {
 						id: "esc-next",
 						class: "esc-next"
 					}, [createVNode(_sfc_main$68, { name: "info" }), createBaseVNode("span", null, toDisplayString(next.value), 1)]),
-					noArbiter.value && !restarted.value[unref(curDeal).deal] ? (openBlock(), createBlock(_sfc_main$30, {
+					noArbiter.value && !restarted.value[unref(curDeal).deal] ? (openBlock(), createBlock(_sfc_main$61, {
 						key: 2,
 						id: "esc-again",
 						cls: "btn btn-sm",
@@ -11101,7 +11264,7 @@ var _sfc_main$21 = {
 							createBaseVNode("span", null, "Your money is still safe from the other side: neither of you can take it alone. You can go ahead.")
 						])),
 						createVNode(_sfc_main$22, { msg: arbErr.value }, null, 8, ["msg"]),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$61, {
 							id: "esc-create",
 							cls: "btn btn-sm btn-primary",
 							label: termsZat.value ? "Pay " + curTerms.value.amount + " ZEC safely" : "Set up the safe",
@@ -11135,7 +11298,7 @@ var _sfc_main$21 = {
 							role: "alert",
 							"data-test": "arb-cover-join"
 						}, [createBaseVNode("strong", null, "No money guarantee from the arbiter"), createBaseVNode("span", null, "If you two argue and the arbiter decides unfairly, no money of theirs pays you back. Neither of you can take the money alone. You can go ahead.")])) : createCommentVNode("", true),
-						can.value.join ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.join ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 2,
 							id: "esc-join",
 							cls: "btn btn-sm btn-primary",
@@ -11156,7 +11319,7 @@ var _sfc_main$21 = {
 							e.value.invite ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createBaseVNode("dt", null, "Arbiter"), createBaseVNode("dd", { title: e.value.invite.arbiter }, toDisplayString(sealed.value ? "none yet: drawn by lot if there is a dispute" : e.value.invite.arbiter_nick ? "@" + e.value.invite.arbiter_nick : unref(short)(e.value.invite.arbiter)), 9, ["title"])], 64)) : createCommentVNode("", true),
 							e.value.setup.collateral_zat ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [createBaseVNode("dt", null, "Collateral"), createBaseVNode("dd", { class: "tnum" }, toDisplayString(e.value.setup.collateral) + " ZEC (seller)", 1)], 64)) : createCommentVNode("", true)
 						]),
-						can.value.confirm_setup ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.confirm_setup ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 0,
 							id: "esc-confirm",
 							cls: "btn btn-sm btn-primary",
@@ -11176,7 +11339,7 @@ var _sfc_main$21 = {
 							key: 0,
 							class: "card-note"
 						}, "The arbiter’s key piece is locked away with the forum validators. Nobody can use it unless one of you opens a dispute; then the forum network draws an arbiter by lot.")) : createCommentVNode("", true),
-						can.value.seal ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.seal ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 1,
 							id: "esc-seal-seat",
 							cls: "btn btn-sm btn-primary",
@@ -11204,7 +11367,7 @@ var _sfc_main$21 = {
 								"data-step": x.id
 							}, [createVNode(_sfc_main$68, { name: x.state === "done" ? "check" : x.state === "now" ? "hourglass" : "lock" }, null, 8, ["name"]), createBaseVNode("span", null, toDisplayString(x.text), 1)], 10, ["data-step"]);
 						}), 128))])) : createCommentVNode("", true),
-						depositLocked.value ? (openBlock(), createBlock(_sfc_main$30, {
+						depositLocked.value ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 5,
 							id: "esc-deposit-locked",
 							cls: "btn btn-sm",
@@ -11243,7 +11406,7 @@ var _sfc_main$21 = {
 							id: "esc-wait-coll",
 							class: "card-note"
 						}, "Waiting for the seller's collateral. You can pay once it is confirmed in the escrow.")) : createCommentVNode("", true),
-						can.value.deposit_collateral ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.deposit_collateral ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 3,
 							id: "esc-deposit-coll",
 							cls: "btn btn-sm btn-primary",
@@ -11252,7 +11415,7 @@ var _sfc_main$21 = {
 							title: "Moves money from your wallet — approve in the ZBOND window",
 							onClick: _cache[6] || (_cache[6] = ($event) => act("deposit"))
 						}, null, 8, ["label"])) : createCommentVNode("", true),
-						can.value.deposit ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.deposit ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 4,
 							id: "esc-deposit",
 							cls: "btn btn-sm btn-primary",
@@ -11268,7 +11431,7 @@ var _sfc_main$21 = {
 					}, [
 						createBaseVNode("span", { class: "lbl" }, "Payout"),
 						createBaseVNode("p", { class: "esc-line" }, toDisplayString(reqLine.value), 1),
-						can.value.cosign ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.cosign ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 0,
 							id: "esc-cosign",
 							cls: "btn btn-sm btn-attn",
@@ -11284,14 +11447,14 @@ var _sfc_main$21 = {
 					can.value.release || e.value.seat === 2 && e.value.phase === "FUNDED" && !e.value.disputes.length ? (openBlock(), createElementBlock("div", {
 						key: 11,
 						class: "esc-actions"
-					}, [e.value.seat === 2 && e.value.phase === "FUNDED" && !e.value.disputes.length && !unref(itemSent) ? (openBlock(), createBlock(_sfc_main$30, {
+					}, [e.value.seat === 2 && e.value.phase === "FUNDED" && !e.value.disputes.length && !unref(itemSent) ? (openBlock(), createBlock(_sfc_main$61, {
 						key: 0,
 						id: "esc-sent",
 						cls: "btn btn-sm btn-primary",
 						label: "I’ve sent the item",
 						icon: "send",
 						onClick: sent$1
-					})) : createCommentVNode("", true), can.value.release && !unref(disputing) && !e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$30, {
+					})) : createCommentVNode("", true), can.value.release && !unref(disputing) && !e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$61, {
 						key: 1,
 						id: "esc-release",
 						cls: !unref(itemSent) ? "btn btn-sm" : "btn btn-sm btn-primary",
@@ -11326,7 +11489,7 @@ var _sfc_main$21 = {
 							rows: "3",
 							autocomplete: "off",
 							placeholder: "What happened, in a sentence or two"
-						}, null, 512), [[vModelText, side.value]])]), createVNode(_sfc_main$30, {
+						}, null, 512), [[vModelText, side.value]])]), createVNode(_sfc_main$61, {
 							id: "esc-side-send",
 							cls: "btn btn-sm",
 							label: "Send your side",
@@ -11334,7 +11497,7 @@ var _sfc_main$21 = {
 							disabled: !side.value.trim(),
 							onClick: sendSide
 						}, null, 8, ["disabled"])])) : createCommentVNode("", true),
-						can.value.disclose && !e.value.ruling ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [createBaseVNode("p", { class: "card-note" }, toDisplayString(e.value.shared ? "You showed this deal’s chat to the arbiter. Share again to add newer messages." : "The arbiter sees only the chat that each of you chooses to show. Show your copy, signed by both of you, so they decide on what was really said."), 1), createVNode(_sfc_main$30, {
+						can.value.disclose && !e.value.ruling ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [createBaseVNode("p", { class: "card-note" }, toDisplayString(e.value.shared ? "You showed this deal’s chat to the arbiter. Share again to add newer messages." : "The arbiter sees only the chat that each of you chooses to show. Show your copy, signed by both of you, so they decide on what was really said."), 1), createVNode(_sfc_main$61, {
 							id: "esc-disclose",
 							cls: e.value.shared ? "btn btn-sm" : "btn btn-sm btn-primary",
 							label: e.value.shared ? "Share the chat again" : "Show our chat to the arbiter",
@@ -11368,7 +11531,7 @@ var _sfc_main$21 = {
 						key: 14,
 						class: "esc-actions"
 					}, [
-						can.value.rule ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.rule ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 0,
 							id: "esc-rule-release",
 							cls: "btn btn-sm",
@@ -11377,7 +11540,7 @@ var _sfc_main$21 = {
 							title: "Your ruling — approve in the ZBOND window",
 							onClick: _cache[12] || (_cache[12] = ($event) => act("outcome", { outcome: "release" }))
 						})) : createCommentVNode("", true),
-						can.value.rule ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.rule ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 1,
 							id: "esc-rule-refund",
 							cls: "btn btn-sm",
@@ -11394,7 +11557,7 @@ var _sfc_main$21 = {
 							autocomplete: "off",
 							placeholder: "≤ " + e.value.setup.collateral + " ZEC",
 							"aria-label": "Compensation to the buyer, ZEC"
-						}, null, 8, ["placeholder"]), [[vModelText, damage.value]]), createVNode(_sfc_main$30, {
+						}, null, 8, ["placeholder"]), [[vModelText, damage.value]]), createVNode(_sfc_main$61, {
 							id: "esc-rule-comp",
 							cls: "btn btn-sm",
 							label: "Buyer gets it back + compensation",
@@ -11407,7 +11570,7 @@ var _sfc_main$21 = {
 						key: 15,
 						class: "esc-opt"
 					}, [createBaseVNode("summary", null, toDisplayString(e.value.disputes.length ? "Settle it between you instead?" : "Problem with this deal? Open a dispute"), 1), createBaseVNode("div", { class: "esc-actions" }, [
-						can.value.release && e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.release && e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 0,
 							id: "esc-release",
 							cls: "btn btn-sm",
@@ -11416,7 +11579,7 @@ var _sfc_main$21 = {
 							title: "Pays the seller — approve in the secure window",
 							onClick: _cache[15] || (_cache[15] = ($event) => act("outcome", { outcome: "release" }))
 						})) : createCommentVNode("", true),
-						can.value.agree_refund ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.agree_refund ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 1,
 							id: "esc-refund",
 							cls: "btn btn-sm",
@@ -11425,7 +11588,7 @@ var _sfc_main$21 = {
 							title: "Pays the buyer back — approve in the secure window",
 							onClick: _cache[16] || (_cache[16] = ($event) => act("outcome", { outcome: "refund" }))
 						})) : createCommentVNode("", true),
-						can.value.dispute && !unref(disputing) && !e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$30, {
+						can.value.dispute && !unref(disputing) && !e.value.disputes.length ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 2,
 							id: "esc-dispute",
 							cls: "btn btn-sm",
@@ -11444,14 +11607,14 @@ var _sfc_main$21 = {
 						rows: "3",
 						maxlength: "500",
 						autocomplete: "off"
-					}, null, 512), [[vModelText, reason.value]])]), createBaseVNode("div", { class: "esc-actions" }, [createVNode(_sfc_main$30, {
+					}, null, 512), [[vModelText, reason.value]])]), createBaseVNode("div", { class: "esc-actions" }, [createVNode(_sfc_main$61, {
 						id: "esc-dispute-send",
 						cls: "btn btn-sm btn-primary",
 						label: "Send dispute",
 						icon: "send",
 						title: sealed.value ? "Recorded on the forum chain — approve in the secure window" : void 0,
 						onClick: dispute
-					}, null, 8, ["title"]), createVNode(_sfc_main$30, {
+					}, null, 8, ["title"]), createVNode(_sfc_main$61, {
 						cls: "btn btn-sm",
 						label: "Cancel",
 						onClick: _cache[19] || (_cache[19] = ($event) => setDisputing(false))
@@ -11480,7 +11643,7 @@ var _sfc_main$21 = {
 							key: 0,
 							class: "card-note"
 						}, "The other side accepts " + toDisplayString(AP.value.cover.theirs / 100) + " %.", 1)) : createCommentVNode("", true),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$61, {
 							id: "esc-cover-50",
 							cls: "btn btn-sm",
 							label: "Accept a 50 % stake",
@@ -11509,7 +11672,7 @@ var _sfc_main$21 = {
 						key: 2,
 						id: "esc-appeal-rejected",
 						class: "card-note"
-					}, "The appeal was not upheld: the ruling stands."))], 64)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [createBaseVNode("p", { class: "card-note" }, "Do you think the arbiter ruled unfairly, or worked with the other side? Appeal until forum block " + toDisplayString(AP.value.appeal_until) + ". Your whole chat in this deal is published for the voters (it cannot be taken back). If they agree with you, the arbiter loses its stake and its role, and you are paid back up to the deal amount.", 1), createVNode(_sfc_main$30, {
+					}, "The appeal was not upheld: the ruling stands."))], 64)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [createBaseVNode("p", { class: "card-note" }, "Do you think the arbiter ruled unfairly, or worked with the other side? Appeal until forum block " + toDisplayString(AP.value.appeal_until) + ". Your whole chat in this deal is published for the voters (it cannot be taken back). If they agree with you, the arbiter loses its stake and its role, and you are paid back up to the deal amount.", 1), createVNode(_sfc_main$61, {
 						id: "esc-appeal-btn",
 						cls: "btn btn-sm btn-attn",
 						label: "Appeal the ruling",
@@ -11656,12 +11819,20 @@ var _sfc_main$20 = {
 		const empty = computed(() => {
 			const d = curDeal.value;
 			if (!d) {
-				if (!st.dealsLoaded) return {
-					glyph: "hourglass",
-					title: "Loading deals…",
-					text: "Talking to ZBOND on 127.0.0.1.",
-					wait: true
-				};
+				if (!st.dealsLoaded) {
+					if (st.dealsError) return {
+						glyph: "warn",
+						title: "Could not load your deals",
+						text: st.dealsError,
+						btn: "retry"
+					};
+					return {
+						glyph: "hourglass",
+						title: "Loading deals…",
+						text: "Talking to ZBOND on 127.0.0.1.",
+						wait: true
+					};
+				}
 				if (!st.deals.length) return {
 					glyph: "deals",
 					title: "No deals yet",
@@ -11863,7 +12034,7 @@ var _sfc_main$20 = {
 				}, [banner.value === "offline" ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createVNode(_sfc_main$68, { name: "warn" }), createBaseVNode("span", null, toDisplayString(unref(false) ? "The app on this page stopped answering. Retrying… If this stays, reload the page." : "Cannot reach ZBOND on 127.0.0.1. Retrying…"), 1)], 64)) : banner.value === "anchor" ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [
 					createVNode(_sfc_main$68, { name: "anchor" }),
 					createBaseVNode("span", null, toDisplayString(peerWho.value) + " asks you to co-sign a proof of this chat (it shows only how many messages there were, never what was written). Nothing is signed on its own: review it in the " + toDisplayString(unref(false) ? "secure window" : "ZBOND window") + ".", 1),
-					createVNode(_sfc_main$30, {
+					createVNode(_sfc_main$61, {
 						id: "anchor-cosign",
 						cls: "btn btn-sm btn-primary",
 						label: "Review and co-sign",
@@ -11883,7 +12054,7 @@ var _sfc_main$20 = {
 				}, [
 					createVNode(_sfc_main$68, { name: "info" }),
 					createBaseVNode("span", null, toDisplayString(escHint.value), 1),
-					escAct.value && !escAct.value.sheet ? (openBlock(), createBlock(_sfc_main$30, {
+					escAct.value && !escAct.value.sheet ? (openBlock(), createBlock(_sfc_main$61, {
 						key: 0,
 						id: "next-act",
 						cls: "btn btn-sm btn-primary",
@@ -11997,14 +12168,19 @@ var _sfc_main$20 = {
 					}, null, 8, ["name", "cls"])]),
 					createBaseVNode("h3", null, toDisplayString(empty.value.title), 1),
 					createBaseVNode("p", null, toDisplayString(empty.value.text), 1),
-					empty.value.btn === "new" ? (openBlock(), createBlock(_sfc_main$30, {
+					empty.value.btn === "new" ? (openBlock(), createBlock(_sfc_main$61, {
 						key: 0,
 						cls: "btn btn-primary",
 						label: "New deal",
 						icon: "plus",
 						onClick: _cache[4] || (_cache[4] = ($event) => unref(go)("home"))
-					})) : empty.value.btn === "open" ? (openBlock(), createBlock(_sfc_main$30, {
+					})) : empty.value.btn === "retry" ? (openBlock(), createBlock(_sfc_main$61, {
 						key: 1,
+						cls: "btn btn-primary",
+						label: "Retry",
+						onClick: unref(refresh)
+					}, null, 8, ["onClick"])) : empty.value.btn === "open" ? (openBlock(), createBlock(_sfc_main$61, {
+						key: 2,
 						cls: "btn btn-primary",
 						label: "Open PQ session",
 						icon: "lock",
@@ -12214,7 +12390,7 @@ var _sfc_main$17 = {
 						}, null, 8, ["text", "hidden"])])
 					]),
 					createBaseVNode("div", { class: "accepts" }, [(openBlock(), createElementBlock(Fragment, null, renderList(["buyer", "seller"], (role) => {
-						return createVNode(_sfc_main$31, {
+						return createVNode(_sfc_main$30, {
 							key: role,
 							text: (role === __props.d.role ? "You" : unref(personName)(__props.d.peer_nick, __props.d.peer)) + (__props.st.terms.accepted[role] ? " agreed" : role === __props.d.role ? " have not agreed yet" : " has not agreed yet"),
 							cls: __props.st.terms.accepted[role] ? "badge-solid" : "badge-dash",
@@ -12229,19 +12405,19 @@ var _sfc_main$17 = {
 				__props.st.session ? (openBlock(), createElementBlock("div", {
 					key: 0,
 					class: "card-foot"
-				}, [__props.st.terms.conflict.length ? (openBlock(), createBlock(_sfc_main$30, {
+				}, [__props.st.terms.conflict.length ? (openBlock(), createBlock(_sfc_main$61, {
 					key: 0,
 					cls: "btn btn-sm btn-primary",
 					label: "Propose revision " + (__props.st.terms.max_rev + 1),
 					icon: "file",
 					onClick: _cache[0] || (_cache[0] = ($event) => unref(openTermsDialog)())
-				}, null, 8, ["label"])) : !__props.st.terms.current ? (openBlock(), createBlock(_sfc_main$30, {
+				}, null, 8, ["label"])) : !__props.st.terms.current ? (openBlock(), createBlock(_sfc_main$61, {
 					key: 1,
 					cls: "btn btn-sm btn-primary",
 					label: "Propose terms",
 					icon: "file",
 					onClick: _cache[1] || (_cache[1] = ($event) => unref(openTermsDialog)())
-				})) : (openBlock(), createElementBlock(Fragment, { key: 2 }, [!__props.st.terms.me_accepted ? (openBlock(), createBlock(_sfc_main$30, {
+				})) : (openBlock(), createElementBlock(Fragment, { key: 2 }, [!__props.st.terms.me_accepted ? (openBlock(), createBlock(_sfc_main$61, {
 					key: 0,
 					cls: "btn btn-sm btn-primary",
 					label: "Accept the price",
@@ -12251,7 +12427,7 @@ var _sfc_main$17 = {
 						deal: __props.d.deal,
 						terms_hash: __props.st.terms.current.hash
 					}))
-				})) : createCommentVNode("", true), (!unref(st).esc || unref(st).esc.phase === "NONE" || unref(st).esc.error) && !__props.st.terms.both ? (openBlock(), createBlock(_sfc_main$30, {
+				})) : createCommentVNode("", true), (!unref(st).esc || unref(st).esc.phase === "NONE" || unref(st).esc.error) && !__props.st.terms.both ? (openBlock(), createBlock(_sfc_main$61, {
 					key: 1,
 					cls: "btn btn-sm",
 					label: "Change price",
@@ -12309,7 +12485,7 @@ var _sfc_main$16 = {
 						title: "Verifiable deal history",
 						icon: "badge"
 					}, {
-						foot: withCtx(() => [createVNode(_sfc_main$30, {
+						foot: withCtx(() => [createVNode(_sfc_main$61, {
 							cls: "btn btn-sm",
 							label: "Present to counterparty",
 							icon: "shield",
@@ -12363,24 +12539,20 @@ var _sfc_main$15 = {
 				id: "view-deals",
 				class: "view view-deals",
 				"aria-label": "Deals"
-			}, [createBaseVNode("div", { class: "list-pane" }, [createBaseVNode("header", { class: "pane-head" }, [
-				createBaseVNode("h1", { class: "nowrap" }, "My deals"),
-				createBaseVNode("button", {
-					id: "new-deal",
-					type: "button",
-					class: "btn btn-sm",
-					"aria-haspopup": "dialog",
-					onClick: _cache[0] || (_cache[0] = ($event) => unref(go)("home"))
-				}, [createVNode(_sfc_main$68, { name: "plus" }), createBaseVNode("span", null, "New deal")]),
-				unref(escrowOn) ? (openBlock(), createElementBlock("button", {
-					key: 0,
-					id: "arbitrate",
-					type: "button",
-					class: "btn btn-sm",
-					title: "Judge disputes of other people’s deals for a fee",
-					onClick: beArbiter
-				}, [createVNode(_sfc_main$68, { name: "scale" }), createBaseVNode("span", null, "Be an arbiter")])) : createCommentVNode("", true)
-			]), createVNode(_sfc_main$32)]), createBaseVNode("div", {
+			}, [createBaseVNode("div", { class: "list-pane" }, [createBaseVNode("header", { class: "pane-head" }, [createBaseVNode("h1", { class: "nowrap" }, "My deals"), createBaseVNode("div", { class: "pane-actions" }, [createBaseVNode("button", {
+				id: "new-deal",
+				type: "button",
+				class: "btn btn-sm",
+				"aria-haspopup": "dialog",
+				onClick: _cache[0] || (_cache[0] = ($event) => unref(go)("home"))
+			}, [createVNode(_sfc_main$68, { name: "plus" }), createBaseVNode("span", null, "New deal")]), unref(escrowOn) ? (openBlock(), createElementBlock("button", {
+				key: 0,
+				id: "arbitrate",
+				type: "button",
+				class: "btn btn-sm",
+				title: "Judge disputes of other people’s deals for a fee",
+				onClick: beArbiter
+			}, [createVNode(_sfc_main$68, { name: "scale" }), createBaseVNode("span", null, "Be an arbiter")])) : createCommentVNode("", true)])]), createVNode(_sfc_main$31)]), createBaseVNode("div", {
 				id: "deal-page",
 				class: normalizeClass({
 					"deal-page": true,
@@ -14608,7 +14780,7 @@ var UsdPrice_default = /*#__PURE__*/ _plugin_vue_export_helper_default({
 			]);
 		};
 	}
-}, [["__scopeId", "data-v-c1543c73"]]);
+}, [["__scopeId", "data-v-5412e327"]]);
 // src/views/HomeView.vue
 var _sfc_main$12 = {
 	__name: "HomeView",
@@ -14662,27 +14834,64 @@ var _sfc_main$12 = {
 			days: 30
 		});
 		const usdBox = /* @__PURE__ */ ref(null);
+		const sellerErr = /* @__PURE__ */ ref("");
+		const starting = /* @__PURE__ */ ref(false);
+		/** Start deal: check the seller before asking, and keep the form values if anything goes wrong.
+		*  A nick must be in the directory; a 64-hex ID is taken as given. */
 		async function startDeal() {
-			const seller = f.value.seller.trim().replace(/^@/, "");
+			if (starting.value) return;
+			sellerErr.value = "";
+			const seller = f.value.seller.trim().replace(/^@/, "").toLowerCase();
 			if (!seller) {
-				notice("Who are you buying from? Type their name.", true);
+				sellerErr.value = "Who are you buying from? Type their name.";
 				return;
 			}
-			if (await request("/api/start", {
-				.../^[0-9a-f]{64}$/.test(seller) ? { peer: seller } : { nick: seller },
-				title: f.value.what,
-				amount: f.value.price.trim().replace(",", "."),
-				days: Math.min(365, Math.max(1, Math.round(Number(f.value.days) || 30)))
-			})) {
-				f.value = {
-					seller: "",
-					what: "",
-					price: "",
-					days: 30
-				};
-				if (usdBox.value) usdBox.value.clear();
-				buying.value = false;
+			const byId = /^[0-9a-f]{64}$/.test(seller);
+			if (!byId && !/^[a-z][a-z0-9_]{2,31}$/.test(seller)) {
+				sellerErr.value = "A seller is a name like @anna (3–32 letters, digits or _), or a 64-character ID.";
+				return;
 			}
+			starting.value = true;
+			try {
+				if (!byId) {
+					let found;
+					try {
+						found = ((await api("GET", "/api/search?q=" + encodeURIComponent(seller))).results || []).some((x) => x.nick === seller);
+					} catch (e) {
+						sellerErr.value = "Could not check the directory: " + e.message;
+						return;
+					}
+					if (!found) {
+						sellerErr.value = "No one with that name is in the directory. Check the spelling, or ask them for their ID.";
+						return;
+					}
+				}
+				if (await request("/api/start", {
+					...byId ? { peer: seller } : { nick: seller },
+					title: f.value.what,
+					amount: f.value.price.trim().replace(",", "."),
+					days: Math.min(365, Math.max(1, Math.round(Number(f.value.days) || 30)))
+				})) {
+					f.value = {
+						seller: "",
+						what: "",
+						price: "",
+						days: 30
+					};
+					if (usdBox.value) usdBox.value.clear();
+					buying.value = false;
+				} else sellerErr.value = "The deal did not start. Check the name and your connection, then try again.";
+			} finally {
+				starting.value = false;
+			}
+		}
+		function cancelDeal() {
+			buying.value = false;
+			sellerErr.value = "";
+		}
+		async function retryWallet() {
+			st.walletError = null;
+			await loadWallet();
 		}
 		watch(() => st.buyFrom, (b) => {
 			if (!b) return;
@@ -14755,12 +14964,12 @@ var _sfc_main$12 = {
 					}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$68, { name: "scale" }), createBaseVNode("h3", null, "Be the arbiter for " + toDisplayString(unref(personName)(c.buyer_nick, c.buyer)) + " and " + toDisplayString(unref(personName)(c.seller_nick, c.seller)) + "?", 1)]), createBaseVNode("div", { class: "card-body" }, [
 						createBaseVNode("p", { class: "hint" }, toDisplayString(unref(personName)(c.buyer_nick, c.buyer)) + " buys from " + toDisplayString(unref(personName)(c.seller_nick, c.seller)) + " for " + toDisplayString(c.amount) + " ZEC. If they disagree, you decide who gets the money. You never hold the money and can’t take it. Nothing to do unless someone opens a dispute.", 1),
 						createBaseVNode("p", { class: "hint" }, "You don’t see what they trade or what they write to each other unless there is a dispute. There is no fee for this in this version."),
-						createBaseVNode("div", { class: "home-actions" }, [createVNode(_sfc_main$30, {
+						createBaseVNode("div", { class: "home-actions" }, [createVNode(_sfc_main$61, {
 							cls: "btn btn-primary",
 							label: "Accept",
 							icon: "handshake",
 							onClick: ($event) => judge(c)
-						}, null, 8, ["onClick"]), createVNode(_sfc_main$30, {
+						}, null, 8, ["onClick"]), createVNode(_sfc_main$61, {
 							cls: "btn home-case-decline",
 							label: "Decline",
 							title: "Nothing is sent; without you no money can go into their safe",
@@ -14773,24 +14982,24 @@ var _sfc_main$12 = {
 						key: inv.deal,
 						class: "card home-card attn home-invite"
 					}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$68, { name: "chat" }), createBaseVNode("h3", null, toDisplayString(unref(personName)(inv.nick, inv.buyer)) + " sent you a private request", 1)]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "Open it to see what it is. Only you can read it. Nothing is agreed or paid yet."), createBaseVNode("div", { class: "home-actions" }, [
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$61, {
 							cls: "btn btn-primary",
 							label: "Open chat with " + unref(personName)(inv.nick, inv.buyer),
 							icon: "chat",
 							onClick: ($event) => accept(inv)
 						}, null, 8, ["label", "onClick"]),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$61, {
 							cls: "btn home-decline",
 							label: "Not interested",
 							onClick: ($event) => decline(inv, false)
 						}, null, 8, ["onClick"]),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$61, {
 							cls: "btn btn-sm home-block",
 							label: blocking.value === inv.deal ? "Yes, block " + unref(personName)(inv.nick, inv.buyer) : "Block",
 							title: "Hide every request from this person",
 							onClick: ($event) => decline(inv, true)
 						}, null, 8, ["label", "onClick"]),
-						blocking.value === inv.deal ? (openBlock(), createBlock(_sfc_main$30, {
+						blocking.value === inv.deal ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 0,
 							cls: "btn btn-sm",
 							label: "Cancel",
@@ -14823,13 +15032,13 @@ var _sfc_main$12 = {
 					key: 1,
 					id: "home-notify",
 					class: "card home-card"
-				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$68, { name: "chat" }), createBaseVNode("h3", null, "Get notified about new messages?")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "A notification on this device when someone writes to you or sends a deal request. It says who wrote, never what. You can change it in Profile."), createBaseVNode("div", { class: "home-actions" }, [createVNode(_sfc_main$30, {
+				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$68, { name: "chat" }), createBaseVNode("h3", null, "Get notified about new messages?")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "A notification on this device when someone writes to you or sends a deal request. It says who wrote, never what. You can change it in Profile."), createBaseVNode("div", { class: "home-actions" }, [createVNode(_sfc_main$61, {
 					id: "home-notify-yes",
 					cls: "btn btn-primary",
 					label: "Turn on",
 					icon: "check",
 					onClick: notifyYes
-				}), createVNode(_sfc_main$30, {
+				}), createVNode(_sfc_main$61, {
 					id: "home-notify-no",
 					cls: "btn",
 					label: "Not now",
@@ -14848,7 +15057,7 @@ var _sfc_main$12 = {
 					maxlength: "32",
 					"aria-label": "Your name",
 					onKeydown: withKeys(saveName, ["enter"])
-				}, null, 544), [[vModelText, name.value]])]), createVNode(_sfc_main$30, {
+				}, null, 544), [[vModelText, name.value]])]), createVNode(_sfc_main$61, {
 					id: "home-save-name",
 					cls: "btn btn-primary",
 					label: "Save name",
@@ -14858,13 +15067,17 @@ var _sfc_main$12 = {
 					key: 3,
 					id: "home-money",
 					class: "card home-card"
-				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$68, { name: "bank" }), createBaseVNode("h3", null, "My money")]), createBaseVNode("div", { class: "card-body" }, [!w.value ? (openBlock(), createElementBlock("div", {
-					key: 0,
-					class: "skeleton sk-line"
-				})) : !w.value.exists ? (openBlock(), createElementBlock("p", {
-					key: 1,
+				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$68, { name: "bank" }), createBaseVNode("h3", null, "My money")]), createBaseVNode("div", { class: "card-body" }, [!w.value && unref(st).walletError ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [createBaseVNode("div", {
+					class: "alert",
+					role: "alert"
+				}, [createVNode(_sfc_main$68, { name: "warn" }), createBaseVNode("span", null, "Your wallet is created with your account, but it did not load: " + toDisplayString(unref(st).walletError), 1)]), createVNode(_sfc_main$61, {
+					cls: "btn btn-sm",
+					label: "Retry",
+					onClick: retryWallet
+				})], 64)) : !w.value ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [createBaseVNode("p", { class: "hint" }, "Your wallet is created with your account. The address to receive test ZEC appears here as soon as it loads."), createBaseVNode("div", { class: "skeleton sk-line" })], 64)) : !w.value.exists ? (openBlock(), createElementBlock("p", {
+					key: 2,
 					class: "hint"
-				}, "Setting up your wallet on this device…")) : (openBlock(), createElementBlock(Fragment, { key: 2 }, [
+				}, "Your wallet is created with your account. The address to receive test ZEC will appear here.")) : (openBlock(), createElementBlock(Fragment, { key: 3 }, [
 					createBaseVNode("div", { class: "home-balance" }, [createBaseVNode("span", {
 						id: "home-bal",
 						class: "n"
@@ -14878,7 +15091,7 @@ var _sfc_main$12 = {
 						id: "home-mainnet",
 						class: "hint"
 					}, "Real ZEC on the Zcash mainnet. This is early software without an outside audit: a deal holds at most 0.1 ZEC, and keep only small amounts here.")) : createCommentVNode("", true),
-					faucetZat.value && w.value.network !== "main" && !faucetDone.value ? (openBlock(), createBlock(_sfc_main$30, {
+					faucetZat.value && w.value.network !== "main" && !faucetDone.value ? (openBlock(), createBlock(_sfc_main$61, {
 						key: 2,
 						id: "home-faucet",
 						cls: "btn btn-primary",
@@ -14897,7 +15110,7 @@ var _sfc_main$12 = {
 						key: 4,
 						class: "hint"
 					}, toDisplayString((w.value.balance_zat || 0) > faucetFrom.value ? "Test coins arrived. You can start a deal." : "Free test coins are on the way. They show up here in a few minutes."), 1)) : createCommentVNode("", true),
-					!showAddr.value ? (openBlock(), createBlock(_sfc_main$30, {
+					!showAddr.value ? (openBlock(), createBlock(_sfc_main$61, {
 						key: 5,
 						id: "home-add",
 						cls: faucetZat.value && w.value.network !== "main" ? "btn" : "btn btn-primary",
@@ -14921,13 +15134,13 @@ var _sfc_main$12 = {
 							label: "Scan with a Zcash wallet to send money here"
 						}, null, 8, ["text"]),
 						createBaseVNode("code", { class: "mono" }, toDisplayString(w.value.ua), 1),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$61, {
 							cls: "btn btn-sm",
 							label: "Copy address",
 							icon: "copy",
 							onClick: _cache[3] || (_cache[3] = ($event) => unref(copy)(w.value.ua, "Address"))
 						}),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$61, {
 							id: "home-add-done",
 							cls: "btn btn-sm",
 							label: "Close",
@@ -14943,7 +15156,7 @@ var _sfc_main$12 = {
 					createTextVNode("Tell the buyer your name: "),
 					createBaseVNode("strong", null, "@" + toDisplayString(me.value), 1),
 					createTextVNode(". They start the deal, and it shows up here for you.")
-				]), createVNode(_sfc_main$30, {
+				]), createVNode(_sfc_main$61, {
 					cls: "btn btn-sm",
 					label: "Copy my name",
 					icon: "copy",
@@ -14991,18 +15204,29 @@ var _sfc_main$12 = {
 						}, null, 512), [[vModelText, f.value.days]]), createBaseVNode("span", { class: "affix" }, "days")])])
 					]),
 					createBaseVNode("p", { class: "hint" }, toDisplayString(unref(st).info && unref(st).info.node ? "Next the seller accepts your price in a private chat. No arbiter is needed: if you two disagree, the forum network draws one by lot." : "Next the seller accepts your price in a private chat, and you pick an arbiter you both trust (they only step in if you disagree)."), 1),
-					createVNode(_sfc_main$30, {
+					sellerErr.value ? (openBlock(), createElementBlock("p", {
+						key: 0,
+						class: "alert",
+						role: "alert"
+					}, [createVNode(_sfc_main$68, { name: "warn" }), createBaseVNode("span", null, toDisplayString(sellerErr.value), 1)])) : createCommentVNode("", true),
+					createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$61, {
 						id: "start-go",
 						cls: "btn btn-primary",
-						label: "Start deal",
+						label: starting.value ? "Starting…" : "Start deal",
 						icon: "handshake",
+						disabled: starting.value,
 						onClick: startDeal
-					})
+					}, null, 8, ["label", "disabled"]), buying.value || starting.value || sellerErr.value ? (openBlock(), createBlock(_sfc_main$61, {
+						key: 0,
+						cls: "btn",
+						label: "Cancel",
+						onClick: cancelDeal
+					})) : createCommentVNode("", true)])
 				])])) : createCommentVNode("", true),
 				deals.value.length && !buying.value ? (openBlock(), createElementBlock("p", {
 					key: 6,
 					class: "home-more"
-				}, [createVNode(_sfc_main$30, {
+				}, [createVNode(_sfc_main$61, {
 					id: "home-buy",
 					cls: "btn",
 					label: "Buy something new",
@@ -15063,8 +15287,17 @@ var _sfc_main$11 = {
 					});
 				}), 64)) : unref(s).data && unref(s).data.error ? (openBlock(), createElementBlock("div", {
 					key: 1,
-					class: "alert"
-				}, [createVNode(_sfc_main$68, { name: "warn" }), createBaseVNode("span", null, toDisplayString(unref(s).data.error), 1)])) : unref(s).data ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [
+					class: "alert",
+					role: "alert"
+				}, [
+					createVNode(_sfc_main$68, { name: "warn" }),
+					createBaseVNode("span", null, toDisplayString(unref(s).data.error), 1),
+					createVNode(_sfc_main$61, {
+						cls: "btn btn-sm",
+						label: "Retry",
+						onClick: _cache[1] || (_cache[1] = ($event) => unref(runSearch)(unref(s).q))
+					})
+				])) : unref(s).data ? (openBlock(), createElementBlock(Fragment, { key: 2 }, [
 					createBaseVNode("div", { class: "res-meta" }, [
 						createBaseVNode("span", { class: "tnum" }, toDisplayString(ident(unref(s).data.results.length, "verified result", "verified results")), 1),
 						createBaseVNode("span", { class: "sep" }),
@@ -15077,8 +15310,13 @@ var _sfc_main$11 = {
 						class: "search-empty"
 					}, [
 						createVNode(_sfc_main$68, { name: "search" }),
-						createBaseVNode("strong", null, "No one found"),
-						createBaseVNode("span", null, toDisplayString(unref(s).data.query && /^[0-9a-f]{1,7}$/.test(unref(s).data.query) ? "ID search needs at least 8 hex characters." : "Usernames are lowercase letters, digits and _. Ask your counterparty for their ID."), 1)
+						createBaseVNode("strong", null, toDisplayString(unref(s).data.query ? "Nothing found for “" + unref(s).data.query + "”" : "No one found"), 1),
+						createBaseVNode("span", null, toDisplayString(unref(s).data.query && /^[0-9a-f]{1,7}$/.test(unref(s).data.query) ? "ID search needs at least 8 hex characters." : "Usernames are lowercase letters, digits and _. Ask your counterparty for their ID."), 1),
+						createVNode(_sfc_main$61, {
+							cls: "btn btn-sm",
+							label: "Search again",
+							onClick: _cache[2] || (_cache[2] = ($event) => unref(runSearch)(unref(s).q))
+						})
 					])) : createCommentVNode("", true),
 					(openBlock(true), createElementBlock(Fragment, null, renderList(unref(s).data.results, (x) => {
 						return openBlock(), createElementBlock("article", {
@@ -15095,12 +15333,12 @@ var _sfc_main$11 = {
 							createBaseVNode("div", { class: "res-main" }, [
 								createBaseVNode("div", { class: "res-name" }, [
 									createBaseVNode("strong", null, "@" + toDisplayString(x.nick), 1),
-									createVNode(_sfc_main$31, {
+									createVNode(_sfc_main$30, {
 										text: "Signature verified",
 										cls: "badge-quiet",
 										icon: "badge"
 									}),
-									x.me ? (openBlock(), createBlock(_sfc_main$31, {
+									x.me ? (openBlock(), createBlock(_sfc_main$30, {
 										key: 0,
 										text: "You",
 										cls: "badge-solid"
@@ -15120,12 +15358,12 @@ var _sfc_main$11 = {
 									x.superseded ? (openBlock(), createElementBlock(Fragment, { key: 1 }, [createBaseVNode("span", { class: "sep" }), createBaseVNode("span", null, toDisplayString(ident(x.superseded, "older record", "older records")), 1)], 64)) : createCommentVNode("", true)
 								])
 							]),
-							createBaseVNode("div", { class: "res-actions" }, [createVNode(_sfc_main$30, {
+							createBaseVNode("div", { class: "res-actions" }, [createVNode(_sfc_main$61, {
 								cls: "btn btn-sm",
 								label: "Copy ID",
 								icon: "copy",
 								onClick: ($event) => unref(copy)(x.id, "ID")
-							}, null, 8, ["onClick"]), !x.me ? (openBlock(), createBlock(_sfc_main$30, {
+							}, null, 8, ["onClick"]), !x.me ? (openBlock(), createBlock(_sfc_main$61, {
 								key: 0,
 								cls: "btn btn-sm btn-primary",
 								label: "Start deal",
@@ -15159,7 +15397,7 @@ var _sfc_main$11 = {
 								key: i,
 								class: "res invalid"
 							}, [createBaseVNode("span", { class: "avatar av-dash" }, [createVNode(_sfc_main$68, { name: "warn" })]), createBaseVNode("div", { class: "res-main" }, [
-								createBaseVNode("div", { class: "res-name" }, [createBaseVNode("strong", null, toDisplayString(x.nick ? "Claims @" + x.nick : "Unnamed record"), 1), createVNode(_sfc_main$31, {
+								createBaseVNode("div", { class: "res-name" }, [createBaseVNode("strong", null, toDisplayString(x.nick ? "Claims @" + x.nick : "Unnamed record"), 1), createVNode(_sfc_main$30, {
 									text: "Not verified · " + x.code,
 									cls: "badge-alert",
 									icon: "warn"
@@ -15318,11 +15556,6 @@ var _sfc_main$10 = {
 			else notice(notifs.value ? "Notifications on: you get one when someone writes to you." : "Notifications off.");
 		}
 		const showAddr = /* @__PURE__ */ ref(false);
-		async function loadWallet() {
-			try {
-				st.wallet = await api("GET", "/api/wallet");
-			} catch (e) {}
-		}
 		onMounted(() => {
 			notifs.value = notifyOn();
 		});
@@ -15330,6 +15563,11 @@ var _sfc_main$10 = {
 		setInterval(() => {
 			if (document.getElementById("profile-wallet")) loadWallet();
 		}, 15e3);
+		/** The name card could not be read: say so and offer another try instead of two empty skeletons. */
+		async function retryProfile() {
+			st.profError = null;
+			await loadProfile();
+		}
 		const nick = /* @__PURE__ */ ref("");
 		const showSend = /* @__PURE__ */ ref(false);
 		const sendTo = /* @__PURE__ */ ref("");
@@ -15442,12 +15680,23 @@ var _sfc_main$10 = {
 			}, [createBaseVNode("div", { class: "page" }, [createBaseVNode("header", { class: "page-head" }, [createBaseVNode("h1", { id: "profile-h" }, "My profile"), createBaseVNode("p", { class: "sub" }, "Your name card that others find you by, and the deals you can prove to others.")]), createBaseVNode("div", {
 				id: "profile-out",
 				class: "profile-out"
-			}, [!unref(st).prof ? (openBlock(), createElementBlock(Fragment, { key: 0 }, renderList(2, (i) => {
+			}, [!unref(st).prof ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [unref(st).profError ? (openBlock(), createElementBlock("div", {
+				key: 0,
+				class: "alert",
+				role: "alert"
+			}, [createVNode(_sfc_main$68, { name: "warn" }), createBaseVNode("span", null, "Your profile did not load: " + toDisplayString(unref(st).profError), 1)])) : createCommentVNode("", true), unref(st).profError ? (openBlock(), createElementBlock("div", {
+				key: 1,
+				class: "inline-form"
+			}, [createVNode(_sfc_main$61, {
+				cls: "btn btn-primary btn-sm",
+				label: "Retry",
+				onClick: retryProfile
+			})])) : (openBlock(), createElementBlock(Fragment, { key: 2 }, renderList(2, (i) => {
 				return createBaseVNode("div", {
 					key: i,
 					class: "skeleton sk-card"
 				});
-			}), 64)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [
+			}), 64))], 64)) : (openBlock(), createElementBlock(Fragment, { key: 1 }, [
 				createVNode(_sfc_main$19, {
 					title: "Directory profile",
 					icon: "user"
@@ -15463,7 +15712,7 @@ var _sfc_main$10 = {
 								createBaseVNode("span", { class: "sub" }, toDisplayString(unref(st).prof.profile ? "Published " + unref(fmtDate)(unref(st).prof.profile.created_at) + " · signed by you" : "Publish a signed profile so counterparties can find you by name."), 1),
 								createBaseVNode("span", { class: "mono" }, toDisplayString(unref(st).prof.id), 1)
 							]),
-							createVNode(_sfc_main$30, {
+							createVNode(_sfc_main$61, {
 								cls: "btn btn-sm",
 								label: "Copy ID",
 								icon: "copy",
@@ -15483,7 +15732,7 @@ var _sfc_main$10 = {
 							maxlength: "32",
 							"aria-label": "Username",
 							onKeydown: withKeys(publish, ["enter"])
-						}, null, 40, ["placeholder"]), [[vModelText, nick.value]])]), createVNode(_sfc_main$30, {
+						}, null, 40, ["placeholder"]), [[vModelText, nick.value]])]), createVNode(_sfc_main$61, {
 							cls: "btn btn-primary",
 							label: unref(st).prof.profile ? "Update" : "Publish",
 							icon: "shield",
@@ -15500,11 +15749,11 @@ var _sfc_main$10 = {
 				}, [createBaseVNode("div", { class: "card-head" }, [
 					createVNode(_sfc_main$68, { name: "chat" }),
 					createBaseVNode("h3", null, "Notifications"),
-					createVNode(_sfc_main$31, {
+					createVNode(_sfc_main$30, {
 						text: notifs.value ? "On" : "Off",
 						cls: notifs.value ? "badge-solid" : "badge-quiet"
 					}, null, 8, ["text", "cls"])
-				]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "Get a notification on this device when someone writes to you or sends you a deal request. It says only who wrote, not what. It works while ZBOND is open, also in a background tab; with it closed, nothing arrives (there is no push server that would learn when you get messages)."), createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$30, {
+				]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "hint" }, "Get a notification on this device when someone writes to you or sends you a deal request. It says only who wrote, not what. It works while ZBOND is open, also in a background tab; with it closed, nothing arrives (there is no push server that would learn when you get messages)."), createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$61, {
 					id: "profile-notify-toggle",
 					cls: "btn btn-sm",
 					label: notifs.value ? "Turn off" : "Turn on notifications",
@@ -15518,7 +15767,7 @@ var _sfc_main$10 = {
 				}, [createBaseVNode("div", { class: "card-head" }, [
 					createVNode(_sfc_main$68, { name: "grid" }),
 					createBaseVNode("h3", null, "Zcash network"),
-					createVNode(_sfc_main$31, {
+					createVNode(_sfc_main$30, {
 						text: unref(st).wallet.network === "main" ? "Mainnet · real ZEC" : "Testnet",
 						cls: unref(st).wallet.network === "main" ? "badge-warn" : "badge-quiet"
 					}, null, 8, ["text", "cls"])
@@ -15544,7 +15793,7 @@ var _sfc_main$10 = {
 					class: "hint"
 				}, [
 					createTextVNode("This server sees your IP address and when you are online (never your chats or money). To hide it, open "),
-					createBaseVNode("code", null, "http://" + toDisplayString(priv.value.onion), 1),
+					createBaseVNode("code", null, toDisplayString(["http", "://"].join("")) + toDisplayString(priv.value.onion), 1),
 					createTextVNode(" in Tor Browser and sign in there with your recovery key.")
 				])) : (openBlock(), createElementBlock("p", {
 					key: 2,
@@ -15569,7 +15818,7 @@ var _sfc_main$10 = {
 				}, [createBaseVNode("div", { class: "card-head" }, [
 					createVNode(_sfc_main$68, { name: "lock" }),
 					createBaseVNode("h3", null, "Passkey"),
-					createVNode(_sfc_main$31, {
+					createVNode(_sfc_main$30, {
 						text: unref(pk).registered ? "On · " + unref(pk).fp : "Off",
 						cls: unref(pk).registered ? "badge-solid" : "badge-quiet"
 					}, null, 8, ["text", "cls"])
@@ -15584,7 +15833,7 @@ var _sfc_main$10 = {
 						class: "hint"
 					}, [
 						createTextVNode("Browsers allow passkeys only on a named host: open ZBOND at "),
-						createBaseVNode("code", null, "http://localhost:PORT"),
+						createBaseVNode("code", null, toDisplayString(["http", "://"].join("")) + "localhost:PORT", 1),
 						createTextVNode(" instead of 127.0.0.1.")
 					])) : !unref(supported)() ? (openBlock(), createElementBlock("p", {
 						key: 1,
@@ -15592,7 +15841,7 @@ var _sfc_main$10 = {
 					}, "This browser has no passkeys.")) : !unref(pk).registered ? (openBlock(), createElementBlock("div", {
 						key: 2,
 						class: "inline-form"
-					}, [createVNode(_sfc_main$30, {
+					}, [createVNode(_sfc_main$61, {
 						id: "profile-passkey-setup",
 						cls: "btn btn-sm",
 						label: pkBusy.value ? "Waiting for the passkey…" : "Set up a passkey",
@@ -15633,7 +15882,7 @@ var _sfc_main$10 = {
 				}, [createBaseVNode("div", { class: "card-head" }, [
 					createVNode(_sfc_main$68, { name: "grid" }),
 					createBaseVNode("h3", null, "Zcash network"),
-					createVNode(_sfc_main$31, {
+					createVNode(_sfc_main$30, {
 						text: unref(st).wallet && unref(st).wallet.network === "main" ? "Mainnet · real ZEC" : "Testnet",
 						cls: unref(st).wallet && unref(st).wallet.network === "main" ? "badge-warn" : "badge-quiet"
 					}, null, 8, ["text", "cls"])
@@ -15645,7 +15894,7 @@ var _sfc_main$10 = {
 						key: 1,
 						class: "hint"
 					}, "You are on the Zcash testnet: coins are free and worth nothing. Switch to mainnet to get a wallet with real ZEC under the same name.")),
-					createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$30, {
+					createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$61, {
 						id: "profile-net-switch",
 						cls: "btn btn-sm",
 						label: unref(st).wallet && unref(st).wallet.network === "main" ? "Switch to testnet" : "Switch to mainnet (real ZEC)",
@@ -15661,7 +15910,7 @@ var _sfc_main$10 = {
 				}, [createBaseVNode("div", { class: "card-head" }, [
 					createVNode(_sfc_main$68, { name: "bank" }),
 					createBaseVNode("h3", null, "My wallet"),
-					createVNode(_sfc_main$31, {
+					createVNode(_sfc_main$30, {
 						text: unref(st).wallet.network === "main" ? "Zcash" : "Zcash testnet",
 						cls: "badge-quiet"
 					}, null, 8, ["text"])
@@ -15684,13 +15933,13 @@ var _sfc_main$10 = {
 						createTextVNode(". Shielded: only you see this balance. It comes from your account’s secret, so your account backup brings it back.")
 					]),
 					createBaseVNode("div", { class: "inline-form" }, [
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$61, {
 							cls: "btn btn-sm",
 							label: "Copy address",
 							icon: "copy",
 							onClick: _cache[3] || (_cache[3] = ($event) => unref(copy)(unref(st).wallet.ua, "Address"))
 						}),
-						!showAddr.value ? (openBlock(), createBlock(_sfc_main$30, {
+						!showAddr.value ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 0,
 							id: "profile-add",
 							cls: "btn btn-sm",
@@ -15698,7 +15947,7 @@ var _sfc_main$10 = {
 							icon: "plus",
 							onClick: _cache[4] || (_cache[4] = ($event) => showAddr.value = true)
 						})) : createCommentVNode("", true),
-						!showSend.value ? (openBlock(), createBlock(_sfc_main$30, {
+						!showSend.value ? (openBlock(), createBlock(_sfc_main$61, {
 							key: 1,
 							id: "profile-send",
 							cls: "btn btn-sm",
@@ -15724,11 +15973,11 @@ var _sfc_main$10 = {
 							inputmode: "decimal",
 							placeholder: "0.01"
 						}, null, 512), [[vModelText, sendZec.value]]), createBaseVNode("span", { class: "affix" }, "ZEC")])]),
-						createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$30, {
+						createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$61, {
 							cls: "btn btn-primary btn-sm",
 							label: "Send",
 							onClick: _cache[8] || (_cache[8] = ($event) => sendOut())
-						}), createVNode(_sfc_main$30, {
+						}), createVNode(_sfc_main$61, {
 							cls: "btn btn-sm",
 							label: "Cancel",
 							onClick: _cache[9] || (_cache[9] = ($event) => showSend.value = false)
@@ -15748,7 +15997,7 @@ var _sfc_main$10 = {
 							label: "Scan with a Zcash wallet to send money here"
 						}, null, 8, ["text"]),
 						createBaseVNode("code", { class: "mono" }, toDisplayString(unref(st).wallet.ua), 1),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$61, {
 							cls: "btn btn-sm",
 							label: "Close",
 							onClick: _cache[10] || (_cache[10] = ($event) => showAddr.value = false)
@@ -15759,7 +16008,7 @@ var _sfc_main$10 = {
 					createBaseVNode("div", { class: "card-head" }, [
 						createVNode(_sfc_main$68, { name: "badge" }),
 						createBaseVNode("h3", null, "Deals you can prove"),
-						createVNode(_sfc_main$31, {
+						createVNode(_sfc_main$30, {
 							text: "Local proof",
 							cls: "badge-quiet"
 						})
@@ -15801,7 +16050,7 @@ var _sfc_main$10 = {
 					class: "card"
 				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$68, { name: "shield" }), createBaseVNode("h3", null, "Be an arbiter")]), createBaseVNode("div", { class: "card-body" }, [
 					createBaseVNode("p", { class: "hint" }, "Arbiters are drawn by lot, only for deals that go to a dispute. To be in the draw, the forum network must list your public keys. Send them to whoever runs the arbiter registry."),
-					createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$30, {
+					createBaseVNode("div", { class: "inline-form" }, [createVNode(_sfc_main$61, {
 						cls: "btn btn-sm",
 						label: "Copy my arbiter keys",
 						icon: "copy",
@@ -15820,7 +16069,7 @@ var _sfc_main$10 = {
 				}, [createBaseVNode("div", { class: "card-head" }, [
 					createVNode(_sfc_main$68, { name: "coin" }),
 					createBaseVNode("h3", null, "My arbiter fee and stake"),
-					createVNode(_sfc_main$31, {
+					createVNode(_sfc_main$30, {
 						id: "stake-net",
 						text: stk.value.network === "main" ? "Mainnet stake · real ZEC" : "Testnet stake",
 						cls: stk.value.network === "main" ? "badge-warn" : "badge-quiet"
@@ -15850,7 +16099,7 @@ var _sfc_main$10 = {
 						inputmode: "decimal",
 						placeholder: "fee, %",
 						"aria-label": "My fee in percent"
-					}, null, 512), [[vModelText, feePct.value]]), createVNode(_sfc_main$30, {
+					}, null, 512), [[vModelText, feePct.value]]), createVNode(_sfc_main$61, {
 						id: "stake-fee-go",
 						cls: "btn btn-sm",
 						label: stk.value.reg ? "Change my fee" : "Set my fee",
@@ -15875,7 +16124,7 @@ var _sfc_main$10 = {
 							placeholder: "lock, Zcash blocks (default 1200 ≈ 1 day)",
 							"aria-label": "Lock in Zcash blocks"
 						}, null, 512), [[vModelText, lockBlocks.value]]),
-						createVNode(_sfc_main$30, {
+						createVNode(_sfc_main$61, {
 							id: "stake-go",
 							cls: "btn btn-sm btn-primary",
 							label: "Deposit my stake",
@@ -15887,7 +16136,7 @@ var _sfc_main$10 = {
 					stk.value.can_refund ? (openBlock(), createElementBlock("div", {
 						key: 1,
 						class: "inline-form"
-					}, [createVNode(_sfc_main$30, {
+					}, [createVNode(_sfc_main$61, {
 						id: "stake-refund",
 						cls: "btn btn-sm",
 						label: "Take my stake back",
@@ -15899,7 +16148,7 @@ var _sfc_main$10 = {
 				createBaseVNode("section", {
 					id: "profile-panic",
 					class: "card danger-card"
-				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$68, { name: "warn" }), createBaseVNode("h3", null, "Erase this device")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "card-note" }, "Erases this account from this device at once: keys, wallet, chats, deals. Nothing is left to read. Other people keep their copies of your chats."), !panicAsk.value ? (openBlock(), createBlock(_sfc_main$30, {
+				}, [createBaseVNode("div", { class: "card-head" }, [createVNode(_sfc_main$68, { name: "warn" }), createBaseVNode("h3", null, "Erase this device")]), createBaseVNode("div", { class: "card-body" }, [createBaseVNode("p", { class: "card-note" }, "Erases this account from this device at once: keys, wallet, chats, deals. Nothing is left to read. Other people keep their copies of your chats."), !panicAsk.value ? (openBlock(), createBlock(_sfc_main$61, {
 					key: 0,
 					id: "panic",
 					cls: "btn btn-sm btn-danger",
@@ -15913,12 +16162,12 @@ var _sfc_main$10 = {
 				}, [
 					createBaseVNode("strong", null, "Erase everything here?"),
 					createBaseVNode("p", { class: "sub" }, "Money in your wallet is lost unless you have your account backup (seed). This can’t be undone. You confirm in the " + toDisplayString(unref(SW)) + ".", 1),
-					createBaseVNode("div", { class: "row" }, [createVNode(_sfc_main$30, {
+					createBaseVNode("div", { class: "row" }, [createVNode(_sfc_main$61, {
 						id: "panic-yes",
 						cls: "btn btn-sm btn-danger",
 						label: "Yes, erase",
 						onClick: panic
-					}), createVNode(_sfc_main$30, {
+					}), createVNode(_sfc_main$61, {
 						cls: "btn btn-sm",
 						label: "Cancel",
 						onClick: _cache[16] || (_cache[16] = ($event) => panicAsk.value = false)
@@ -15935,7 +16184,7 @@ var _sfc_main$10 = {
 					return openBlock(), createElementBlock("li", {
 						key: b.id,
 						class: "blocked-row"
-					}, [createBaseVNode("span", null, [createTextVNode(toDisplayString(unref(personName)(b.nick, b.id)) + " ", 1), createBaseVNode("span", { class: "mono hint" }, toDisplayString(unref(short)(b.id)), 1)]), createVNode(_sfc_main$30, {
+					}, [createBaseVNode("span", null, [createTextVNode(toDisplayString(unref(personName)(b.nick, b.id)) + " ", 1), createBaseVNode("span", { class: "mono hint" }, toDisplayString(unref(short)(b.id)), 1)]), createVNode(_sfc_main$61, {
 						cls: "btn btn-sm",
 						label: "Unblock",
 						onClick: ($event) => unblock(b)
@@ -16026,6 +16275,13 @@ var _sfc_main$8 = {
 	__name: "ConfirmsView",
 	setup(__props) {
 		load();
+		async function retry() {
+			if (st.syncError) {
+				refresh();
+				return;
+			}
+			await loadPending();
+		}
 		const STATE = {
 			waiting: ["badge-solid", "Waiting"],
 			done: ["badge-quiet", "Approved"],
@@ -16065,12 +16321,25 @@ var _sfc_main$8 = {
 			]), createBaseVNode("ul", {
 				id: "pending",
 				class: "pending-list"
-			}, [!unref(st).pendingLoaded ? (openBlock(), createElementBlock(Fragment, { key: 0 }, renderList(3, (i) => {
+			}, [!unref(st).pendingLoaded ? (openBlock(), createElementBlock(Fragment, { key: 0 }, [unref(st).pendingError || unref(st).syncError ? (openBlock(), createElementBlock("li", {
+				key: 0,
+				class: "pend-empty",
+				role: "alert"
+			}, [
+				createVNode(_sfc_main$68, { name: "warn" }),
+				createBaseVNode("strong", null, "Could not load approvals"),
+				createBaseVNode("span", null, toDisplayString(unref(st).pendingError || unref(st).syncError), 1),
+				createVNode(_sfc_main$61, {
+					cls: "btn btn-sm",
+					label: "Retry",
+					onClick: retry
+				})
+			])) : (openBlock(), createElementBlock(Fragment, { key: 1 }, renderList(3, (i) => {
 				return createBaseVNode("li", {
 					key: i,
 					class: "skeleton sk-card"
 				});
-			}), 64)) : !list.value.length ? (openBlock(), createElementBlock("li", {
+			}), 64))], 64)) : !list.value.length ? (openBlock(), createElementBlock("li", {
 				key: 1,
 				class: "pend-empty"
 			}, [
@@ -16087,7 +16356,7 @@ var _sfc_main$8 = {
 						class: "pend-what",
 						title: x.what
 					}, toDisplayString(unref(plainAction)(x.what)), 9, ["title"]),
-					createVNode(_sfc_main$31, {
+					createVNode(_sfc_main$30, {
 						text: badge(x)[1],
 						cls: badge(x)[0]
 					}, null, 8, ["text", "cls"]),
@@ -16221,7 +16490,8 @@ var _sfc_main$6 = {
 			mode: approveMode(),
 			open: false,
 			need: false,
-			asked: false
+			asked: false,
+			locked: false
 		});
 		let frame = null;
 		function onMsg(e) {
@@ -16233,7 +16503,30 @@ var _sfc_main$6 = {
 				if (p) frame.contentWindow.postMessage({ t: "zbond-port" }, location.origin, [p]);
 				return;
 			}
+			if (m.close) {
+				tp.open = false;
+				return;
+			}
+			if (m.height) {
+				if (frame) {
+					const h = [
+						200,
+						260,
+						320,
+						380,
+						440,
+						500,
+						560,
+						620,
+						680,
+						740
+					].find((x) => x >= m.height) || 740;
+					frame.className = "tpanel-frame fh-" + h;
+				}
+				return;
+			}
 			tp.need = !!m.need;
+			if (typeof m.locked === "boolean") tp.locked = m.locked;
 			tp.open = tp.need && (!m.setup || tp.asked);
 		}
 		watch(() => tp.open && tp.mode === "page", (v) => document.documentElement.classList.toggle("tp-open", v), { immediate: true });
@@ -16256,7 +16549,7 @@ var _sfc_main$6 = {
 			}, [createBaseVNode("header", { class: "tpanel-head" }, [
 				createVNode(_sfc_main$68, { name: "lock" }),
 				createBaseVNode("span", { class: "t" }, "Secure window"),
-				createBaseVNode("span", { class: "mute" }, toDisplayString(tp.need ? "waiting for you" : "nothing to approve"), 1),
+				createBaseVNode("span", { class: "mute" }, toDisplayString(tp.locked ? "locked" : tp.need ? "waiting for you" : "nothing to approve"), 1),
 				createBaseVNode("button", {
 					type: "button",
 					class: "tpanel-x",
@@ -16392,7 +16685,7 @@ var _sfc_main$4 = {
 						}, null, 8, ["fp"])) : createCommentVNode("", true),
 						createBaseVNode("span", { class: "mono" }, toDisplayString(peer.value.id), 1)
 					]),
-					peer.value.conflict ? (openBlock(), createBlock(_sfc_main$31, {
+					peer.value.conflict ? (openBlock(), createBlock(_sfc_main$30, {
 						key: 0,
 						text: "Nick conflict",
 						cls: "badge-alert",
@@ -16858,20 +17151,55 @@ createApp({
 						"on-deals": unref(st).paired && unref(view) === "deals",
 						"view-chat": unref(st).viewChat
 					})
-				}, [createVNode(_sfc_main$66), !unref(st).paired ? (openBlock(), createBlock(_sfc_main$61, { key: 0 })) : (openBlock(), createElementBlock("main", {
+				}, [createVNode(_sfc_main$66), !unref(st).paired ? (openBlock(), createBlock(_sfc_main$60, { key: 0 })) : (openBlock(), createElementBlock("main", {
 					key: 1,
 					id: "app",
 					class: "app"
 				}, [
 					createVNode(_sfc_main$62),
-					unref(st).withheld.length ? (openBlock(), createElementBlock("div", {
+					unref(st).syncError ? (openBlock(), createElementBlock("div", {
 						key: 0,
+						id: "sync-note",
+						class: "withheld",
+						role: "alert"
+					}, [
+						createBaseVNode("strong", null, "Your chats did not sync."),
+						createBaseVNode("span", null, toDisplayString(unref(st).syncError), 1),
+						createBaseVNode("span", null, [createVNode(_sfc_main$61, {
+							cls: "btn btn-sm btn-primary",
+							label: "Retry",
+							onClick: unref(retrySync)
+						}, null, 8, ["onClick"])])
+					])) : unref(st).syncing && (unref(st).syncSec >= 2 || !unref(st).syncDone) ? (openBlock(), createElementBlock("div", {
+						key: 1,
+						id: "sync-note",
+						class: "alert sync-note",
+						role: "status",
+						"aria-live": "polite"
+					}, [
+						createVNode(_sfc_main$68, {
+							name: "hourglass",
+							cls: "spin"
+						}),
+						createBaseVNode("span", null, [createTextVNode("Syncing your chats — the first visit can take a few minutes."), unref(st).syncSec ? (openBlock(), createElementBlock("span", {
+							key: 0,
+							class: "tnum"
+						}, toDisplayString(unref(st).syncSec) + " s", 1)) : createCommentVNode("", true)]),
+						unref(st).syncSec >= 60 ? (openBlock(), createBlock(_sfc_main$61, {
+							key: 0,
+							cls: "btn btn-sm",
+							label: "Retry",
+							onClick: unref(retrySync)
+						}, null, 8, ["onClick"])) : createCommentVNode("", true)
+					])) : createCommentVNode("", true),
+					unref(st).withheld.length ? (openBlock(), createElementBlock("div", {
+						key: 2,
 						id: "withheld",
 						class: "withheld",
 						role: "alert"
 					}, [createBaseVNode("strong", null, "The forum chain is holding back " + toDisplayString(unref(st).withheld.length === 1 ? unref(st).withheld[0].what : unref(st).withheld.length + " of your records") + ".", 1), createBaseVNode("span", null, "A validator signed that it received " + toDisplayString(unref(st).withheld.length === 1 ? "it" : "them") + " " + toDisplayString(unref(st).withheld[0].blocks_late) + " blocks ago, and " + toDisplayString(unref(st).withheld.length === 1 ? "it is" : "they are") + " still not in a block. This is censorship or a broken node; your app keeps the signed receipt as proof anyone can check" + toDisplayString(unref(st).withheld.some((w) => w.proof_posted) ? ", and has sent that proof to the chain: it puts the record in and marks the validator" : "") + ".", 1)])) : createCommentVNode("", true),
 					unref(st).repin ? (openBlock(), createElementBlock("div", {
-						key: 1,
+						key: 3,
 						id: "repin",
 						class: "withheld",
 						role: "alert"
@@ -16885,12 +17213,12 @@ createApp({
 							onClick: _cache[0] || (_cache[0] = ($event) => unref(request)("/api/forum/repin", {}))
 						}, "Switch to the new network")
 					])) : createCommentVNode("", true),
-					unref(view) === "home" ? (openBlock(), createBlock(_sfc_main$12, { key: 2 })) : createCommentVNode("", true),
-					unref(view) === "net" ? (openBlock(), createBlock(_sfc_main$33, { key: 3 })) : createCommentVNode("", true),
+					unref(view) === "home" ? (openBlock(), createBlock(_sfc_main$12, { key: 4 })) : createCommentVNode("", true),
+					unref(view) === "net" ? (openBlock(), createBlock(_sfc_main$32, { key: 5 })) : createCommentVNode("", true),
 					createVNode(_sfc_main$15, { hidden: unref(view) !== "deals" }, null, 8, ["hidden"]),
-					unref(view) === "search" ? (openBlock(), createBlock(_sfc_main$11, { key: 4 })) : createCommentVNode("", true),
-					unref(view) === "profile" ? (openBlock(), createBlock(_sfc_main$10, { key: 5 })) : createCommentVNode("", true),
-					unref(view) === "confirms" ? (openBlock(), createBlock(_sfc_main$8, { key: 6 })) : createCommentVNode("", true)
+					unref(view) === "search" ? (openBlock(), createBlock(_sfc_main$11, { key: 6 })) : createCommentVNode("", true),
+					unref(view) === "profile" ? (openBlock(), createBlock(_sfc_main$10, { key: 7 })) : createCommentVNode("", true),
+					unref(view) === "confirms" ? (openBlock(), createBlock(_sfc_main$8, { key: 8 })) : createCommentVNode("", true)
 				]))], 2),
 				unref(st).paired ? (openBlock(), createBlock(_sfc_main$7, { key: 0 })) : createCommentVNode("", true),
 				unref(false) ? (openBlock(), createBlock(_sfc_main$6, { key: 1 })) : createCommentVNode("", true),

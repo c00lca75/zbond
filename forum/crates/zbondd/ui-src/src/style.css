@@ -1420,12 +1420,16 @@ a { color: inherit; text-decoration: none; }
 .tpanel-x { background: none; border: 0; color: var(--fg-3); font-size: 16px; line-height: 1; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
 .tpanel-x:hover { color: var(--fg); background: rgba(255, 255, 255, .08); }
 .tpanel-frame { border: 0; width: 100%; height: min(600px, calc(100vh - 120px)); max-height: calc(100vh - 120px); background: #0b0b0c; display: block; }
+.tpanel-frame.fh-200 { height: 200px; } .tpanel-frame.fh-260 { height: 260px; } .tpanel-frame.fh-320 { height: 320px; }
+.tpanel-frame.fh-380 { height: 380px; } .tpanel-frame.fh-440 { height: 440px; } .tpanel-frame.fh-500 { height: 500px; }
+.tpanel-frame.fh-560 { height: 560px; } .tpanel-frame.fh-620 { height: 620px; } .tpanel-frame.fh-680 { height: 680px; }
+.tpanel-frame.fh-740 { height: 740px; }
 /* nothing to do: the dialog steps aside completely (its frame keeps running); a request or Sign in brings it back */
 .tpanel:not(.open) { display: none; }
 @media (max-width: 600px) {
   .tpanel { padding: 0; align-items: stretch; }
   .tpanel-card { width: 100%; border-radius: 0; }
-  .tpanel-frame { height: 100%; max-height: 100%; flex: 1; }
+  .tpanel-card .tpanel-frame { height: 100%; max-height: 100%; flex: 1; }
 }
 .nowrap { white-space: nowrap; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; cursor: pointer; font: inherit; }

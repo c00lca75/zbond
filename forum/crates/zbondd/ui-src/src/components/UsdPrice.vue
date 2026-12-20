@@ -5,8 +5,8 @@
      the browser never contacts a price service and nobody learns when a deal is priced. -->
 <script setup>
 import { ref, computed, watch } from 'vue';
-import { WEB, api } from '../api.js';
-import { zecForUsd, usdForZec, parseRate, ZEC_RATE_URL } from '../util.js';
+import { WEB, api, fetchRate } from '../api.js';
+import { zecForUsd, usdForZec, parseRate } from '../util.js';
 import Icon from './Icon.vue';
 
 const zecAmount = defineModel({ type: String, default: '' });
@@ -32,8 +32,7 @@ async function getRate() {
   try {
     let j = null;
     if (WEB) {
-      const r = await fetch(ZEC_RATE_URL, { signal: ac.signal, cache: 'no-store' });
-      j = r.ok ? await r.json() : null;
+      j = await fetchRate(ac.signal);
     } else {
       j = await api('GET', '/api/rate');
     }
