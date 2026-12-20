@@ -438,6 +438,7 @@ fn slow_or_dripping_node_times_out() {
     let cfg = |port| NodeCfg {
         port,
         deadline: Duration::from_millis(400),
+        prefix: "",
     };
     let silent: Reply = Arc::new(|_c: &mut TcpStream| std::thread::sleep(Duration::from_secs(3)));
     let (port, _) = fake_node(silent);

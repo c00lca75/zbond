@@ -198,3 +198,23 @@ test('after the ruling the hint never says "nothing to do"', () => {
   assert.match(r(1), /^The arbiter decided for you\./);
   assert.match(r(2), /^The arbiter decided: .*buyer’s app adds its signature\.$/);
 });
+
+import { zecForUsd, usdForZec, parseRate } from '../src/util.js';
+
+test('USD → ZEC helper: exact, rounded to a zatoshi, never floats', () => {
+  assert.equal(zecForUsd('100', '50'), '2');
+  assert.equal(zecForUsd('25', '665.68'), '0.03755558');
+  assert.equal(zecForUsd('0.10', '3'), '0.03333333');
+  assert.equal(zecForUsd(' 12.5 ', '25'), '0.5');
+  assert.equal(usdForZec('0.03755558', '665.68'), '25.00');
+  assert.equal(usdForZec('2', '50'), '100.00');
+});
+
+test('USD → ZEC helper refuses what does not parse or makes no sense', () => {
+  for (const [u, r] of [['', '50'], ['abc', '50'], ['1.234', '50'], ['-5', '50'], ['0', '50'], ['10', '0'], ['10', ''], ['1e3', '50'], ['10', '-1']]) assert.equal(zecForUsd(u, r), null, u + ' @ ' + r);
+});
+
+test('the fetched rate is checked before use', () => {
+  assert.equal(parseRate({ usd: 665.68, at: 1797735880, source: 'CoinGecko' }), '665.68');
+  for (const j of [null, {}, { error: 'no fresh ZEC rate' }, { usd: '665' }, { usd: 0 }, { usd: Infinity }, { usd: 1e9 }]) assert.equal(parseRate(j), null);
+});

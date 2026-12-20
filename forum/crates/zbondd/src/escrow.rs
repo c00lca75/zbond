@@ -583,6 +583,11 @@ fn journal_path(h: &Home) -> PathBuf {
 /// The Zcash network this zbondd runs on, set once at start (`--zcash-network`): a mainnet wallet is a file of its own,
 /// so switching the network never mixes testnet notes with real ZEC (same seed, other keys per network).
 static MAINNET: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+/// Is the escrow on the Zcash mainnet (set once at start)?
+pub fn is_mainnet() -> bool {
+    MAINNET.get() == Some(&true)
+}
+
 pub fn set_mainnet(main: bool) {
     let _ = MAINNET.set(main);
 }

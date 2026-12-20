@@ -58,6 +58,8 @@ pub mod memo;
 pub mod net;
 pub mod network;
 pub mod payout;
+#[cfg(not(target_os = "wasi"))]
+pub mod price;
 pub mod rpc;
 pub mod sealed;
 pub mod spend;

@@ -1,11 +1,28 @@
 <!-- My directory profile and the verifiable deal history built from co-signed anchors on this device. -->
 <script setup>
 import { ref, onMounted } from 'vue';
-import { api, WEB, openNetSwitch } from '../api.js';
+import { api, WEB, openNetSwitch, privacyInfo } from '../api.js';
+import { pk, load as loadPasskey, offer as offerPasskey, supported as passkeySupported } from '../passkey.js';
 import { reactive } from 'vue';
 const SW = WEB ? 'secure window' : 'ZBOND window';
 // notifications about new messages (this device only)
 const notifs = ref(false);
+const pkMsg = ref('');
+const pkBusy = ref(false);
+if (!WEB) loadPasskey();
+async function setUpPasskey() {
+  pkMsg.value = ''; pkBusy.value = true;
+  try {
+    const fp = await offerPasskey();
+    pkMsg.value = 'Check words ' + fp + '. Type  passkey yes  in the ZBOND window to use it.';
+    // the console accepts it: show it here as soon as it does (for up to 5 minutes)
+    const until = Date.now() + 300000;
+    const t = setInterval(async () => { await loadPasskey(); if (pk.registered || Date.now() > until) { clearInterval(t); if (pk.registered) pkMsg.value = ''; } }, 3000);
+  }
+  catch (e) { pkMsg.value = e.message; } finally { pkBusy.value = false; }
+}
+const priv = ref({ onTor: false, onion: null, proxied: false });
+privacyInfo().then((p) => { priv.value = { ...priv.value, ...p }; });
 async function toggleNotify() {
   notifs.value = await setNotify(!notifs.value);
   if (!notifs.value && notifySupported() && Notification.permission === 'denied') notice('Your browser blocks notifications for this site: allow them in the site settings, then try again.', true);
@@ -115,6 +132,46 @@ const others = (n) => n + ' other identit' + (n === 1 ? 'y' : 'ies');
             <div class="card-body">
               <p class="hint">Get a notification on this device when someone writes to you or sends you a deal request. It says only who wrote, not what. It works while ZBOND is open, also in a background tab; with it closed, nothing arrives (there is no push server that would learn when you get messages).</p>
               <div class="inline-form"><Btn id="profile-notify-toggle" cls="btn btn-sm" :label="notifs ? 'Turn off' : 'Turn on notifications'" icon="chat" @click="toggleNotify" /></div>
+            </div>
+          </section>
+          <section v-if="!WEB && st.wallet && st.wallet.exists" id="profile-net" class="card">
+            <div class="card-head"><Icon name="grid" /><h3>Zcash network</h3><Badge :text="st.wallet.network === 'main' ? 'Mainnet · real ZEC' : 'Testnet'" :cls="st.wallet.network === 'main' ? 'badge-warn' : 'badge-quiet'" /></div>
+            <div class="card-body">
+              <p class="hint" v-if="st.wallet.network === 'main'">You are on the Zcash mainnet: your wallet holds real ZEC. Your name and keys are the same on both networks; your testnet wallet is kept.</p>
+              <p class="hint" v-else>You are on the Zcash testnet: coins are free and worth nothing. Your name and keys are the same on both networks.</p>
+              <p class="hint">To switch, type <code>{{ st.wallet.network === 'main' ? 'net test' : 'net main real-zec' }}</code> in the ZBOND window, then start ZBOND again. The page cannot switch it for you.</p>
+            </div>
+          </section>
+          <section id="profile-privacy" class="card">
+            <div class="card-head"><Icon name="shield" /><h3>Hide your IP address</h3></div>
+            <div class="card-body">
+              <template v-if="WEB">
+                <p v-if="priv.onTor" class="hint">You opened ZBOND over Tor: this server does not see your IP address.</p>
+                <p v-else-if="priv.onion" class="hint">This server sees your IP address and when you are online (never your chats or money). To hide it, open <code>http://{{ priv.onion }}</code> in Tor Browser and sign in there with your recovery key.</p>
+                <p v-else class="hint">This server sees your IP address and when you are online (never your chats or money). To hide it, use a ZBOND site with an onion address in Tor Browser, or run your own gateway or the desktop app with Tor.</p>
+              </template>
+              <template v-else>
+                <p v-if="priv.proxied" class="hint">ZBOND reaches lightwalletd, the price service and the faucet through Tor or your proxy: they do not see your IP address.</p>
+                <p v-else class="hint">lightwalletd sees your IP address. To hide it, start ZBOND with <code>--tor</code> (Tor listening on 127.0.0.1:9050) or <code>--proxy socks5h://HOST:PORT</code>.</p>
+              </template>
+            </div>
+          </section>
+          <section v-if="!WEB" id="profile-passkey" class="card">
+            <div class="card-head"><Icon name="lock" /><h3>Passkey</h3><Badge :text="pk.registered ? 'On · ' + pk.fp : 'Off'" :cls="pk.registered ? 'badge-solid' : 'badge-quiet'" /></div>
+            <div class="card-body">
+              <p class="hint">With a passkey you approve payments and signatures here, with your fingerprint, face or PIN, after reading the same text and check words the ZBOND window shows. Typing <code>y &lt;id&gt;</code> in the ZBOND window keeps working.</p>
+              <p v-if="!pk.usable_here" class="hint">Browsers allow passkeys only on a named host: open ZBOND at <code>http://localhost:PORT</code> instead of 127.0.0.1.</p>
+              <p v-else-if="!passkeySupported()" class="hint">This browser has no passkeys.</p>
+              <div v-else-if="!pk.registered" class="inline-form"><Btn id="profile-passkey-setup" cls="btn btn-sm" :label="pkBusy ? 'Waiting for the passkey…' : 'Set up a passkey'" icon="lock" :disabled="pkBusy" @click="setUpPasskey" /></div>
+              <p v-else class="hint">To remove it, type <code>passkey off</code> in the ZBOND window.</p>
+              <p v-if="pkMsg" id="profile-passkey-msg" class="hint">{{ pkMsg }}</p>
+            </div>
+          </section>
+          <section v-if="!WEB" id="profile-recovery" class="card">
+            <div class="card-head"><Icon name="lock" /><h3>Recovery key</h3></div>
+            <div class="card-body">
+              <p class="hint">Your 64-character recovery key brings back your account and money on any device. Type <code>seed</code> in the ZBOND window to see it, and write it down. It is never shown in this page.</p>
+              <p class="hint">To restore it: <code>zbond-chat --home DIR init --seed KEY</code>, or “I have a recovery key” on the web version.</p>
             </div>
           </section>
           <section v-if="WEB" id="profile-net" class="card">

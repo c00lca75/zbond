@@ -83,6 +83,12 @@ target/release/zbondd --home ~/zbond-home --relay ~/zbond-relay --zcash-lightwal
 ```
 
 It prints a one-time link to its UI. Approvals are typed in its console (`y <id>`).
+The USD → ZEC price helper gets its rate from `zbondd` (polled every 5 minutes; `--tor` / `--proxy` apply;
+`--price-url URL` for another source such as a gateway's `/rate.json`; `--no-price-feed` to turn it off).
+In the desktop window: `seed` shows the 64-character recovery key (restore with `zbond-chat --home DIR init --seed KEY`
+or on the web), `net test` / `net main real-zec` choose the network for the next start (saved in `network.json` in the
+home; without `--zcash-lightwalletd` zbondd then uses `testnet.zec.rocks` / `zec.rocks`). `--faucet-url https://zbond.cc`
+turns on the "free test coins" button through that gateway.
 
 ## 5. Deploy a server (how zbond.cc runs)
 

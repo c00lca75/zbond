@@ -3,6 +3,7 @@
 import { ref, computed, watch, nextTick } from 'vue';
 import { WEB } from '../api.js';
 import { st, request } from '../store.js';
+import UsdPrice from '../components/UsdPrice.vue';
 import Icon from '../components/Icon.vue';
 import Alert from '../components/Alert.vue';
 
@@ -14,6 +15,7 @@ const deadline = ref('');
 const desc = ref('');
 const error = ref('');
 const next = ref(1);
+const usdBox = ref(null);
 const heading = computed(() => (next.value > 1 ? 'Propose terms · revision ' + next.value : 'Propose terms'));
 // D-100: on the mainnet the price plus the seller's guarantee stays at or below the cap (`/api/info`), so the form
 // refuses a price that can only fail at the safe's setup
@@ -58,7 +60,7 @@ async function submit() {
   }
   const ts = Math.floor(Date.UTC(+dl[1], +dl[2] - 1, +dl[3], 23, 59, 59) / 1000);
   const r = await request('/api/terms', { deal: st.current, amount: a, deadline: ts, description: desc.value });
-  if (r) { close(); amount.value = ''; desc.value = ''; }
+  if (r) { close(); amount.value = ''; desc.value = ''; if (usdBox.value) usdBox.value.clear(); }
 }
 </script>
 <template>
@@ -72,6 +74,7 @@ async function submit() {
       <div class="field">
         <label for="t-amount">Amount <span class="opt">ZEC</span></label>
         <div class="input-affix"><input id="t-amount" ref="amountIn" v-model="amount" class="num" inputmode="decimal" autocomplete="off" placeholder="0.00"><span class="affix">ZEC</span></div>
+        <UsdPrice ref="usdBox" v-model="amount" idp="t" />
         <p v-if="mainnet && capZat" id="t-cap" class="card-note">Mainnet: the price plus the seller’s guarantee stays at or below {{ capZec }} ZEC.</p>
       </div>
       <div class="field">

@@ -7,6 +7,9 @@ import { WEB, openTrusted } from '../api.js';
 const place = () => (!WEB ? 'ZBOND window' : 'secure window');
 import { plainAction } from '../util.js';
 import Icon from './Icon.vue';
+import PasskeyApprove from './PasskeyApprove.vue';
+import { load as loadPasskey } from '../passkey.js';
+if (!WEB) loadPasskey();
 
 const waiting = computed(() => st.pendings.filter((x) => x.state === 'waiting' && !st.dismissed[x.id]));
 
@@ -49,6 +52,7 @@ function hide() { st.dismissed[x.value.id] = true; }
       <template v-if="x.state === 'waiting'">
         <button v-if="WEB" type="button" class="btn btn-primary btn-sm ap-open" @click="openTrusted()">Open the secure window</button>
         <div v-else class="ap-cmd"><span>Read it in the {{ place() }}, then type</span><kbd>y {{ x.id }}</kbd><span>there, or</span><kbd>n {{ x.id }}</kbd></div>
+        <PasskeyApprove v-if="!WEB" :id="x.id" />
         <div v-if="waiting.length > 1" class="ap-more">{{ waiting.length - 1 }} more waiting — see Approvals.</div>
       </template>
       <div v-else-if="x.detail && x.state !== 'done'" class="ap-detail">{{ x.detail }}</div>

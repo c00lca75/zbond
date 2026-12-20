@@ -63,5 +63,8 @@ export function setApproveMode() {}
 export function setPanelHook() {}
 
 /** The faucet is a feature of a web gateway; the native ZBOND has none. */
-export async function faucetInfo() { return null; }
-export async function faucet() { throw new Error('no faucet here'); }
+/** Hide-your-IP card: the desktop app hides it with --tor / --proxy (`/api/info` says whether it does). */
+export async function privacyInfo() { try { const j = await api('GET', '/api/info'); return { proxied: !!j.proxied }; } catch (_) { return { proxied: false }; } }
+// test coins through the gateway zbondd was started with (`--faucet-url`), as the web version's button
+export async function faucetInfo() { try { const j = await api('GET', '/api/faucet'); return typeof j.zat === 'number' ? j.zat : null; } catch (_) { return null; } }
+export async function faucet(ua) { return api('POST', '/api/faucet', { ua }); }

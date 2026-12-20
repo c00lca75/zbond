@@ -29,6 +29,10 @@ ed25519-dalek = { version = "2", optional = true }
 # А-60.3: the drawn arbiter reconstructs seat 3 from the validators' releases (feature `zcash`).
 zbond-escrow-seal = { path = "../zbond-escrow-seal", optional = true }
 
+# Desktop passkey approvals (`passkey.rs`): ES256 verification and SHA-256; already in the tree through rustls.
+[target.'cfg(not(target_os = "wasi"))'.dependencies]
+ring = "0.17"
+
 # Web build (D-88): the node proxy goes through the browser host's HTTP import.
 [target.'cfg(target_os = "wasi")'.dependencies]
 zbond-host = { path = "../zbond-host" }

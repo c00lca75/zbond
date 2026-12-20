@@ -23,6 +23,8 @@ pub const MAX_RESPONSE: usize = 4 << 20;
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(1);
 /// Whole exchange deadline (connect, write, read); also bounds a node that drips bytes slowly.
 pub const DEADLINE: Duration = Duration::from_secs(5);
+/// The same through a local gateway that forwards to a public site, maybe over Tor.
+pub const GATEWAY_DEADLINE: Duration = Duration::from_secs(45);
 
 /// Node routes the proxy forwards, with the only query keys each accepts and which of them are required.
 pub const ROUTES: &[(&str, &[&str], &[&str])] = &[
@@ -39,6 +41,9 @@ pub const ROUTES: &[(&str, &[&str], &[&str])] = &[
 pub struct NodeCfg {
     pub port: u16,
     pub deadline: Duration,
+    /// `""` (a node on this machine) or `"/node"` (a gateway on this machine that forwards to a public site's node:
+    /// `zbond-webgate --node-upstream`, the desktop app on the forum chain of zbond.cc). Still loopback only.
+    pub prefix: &'static str,
 }
 
 impl NodeCfg {
@@ -46,6 +51,15 @@ impl NodeCfg {
         NodeCfg {
             port,
             deadline: DEADLINE,
+            prefix: "",
+        }
+    }
+    /// A local gateway's `/node` that forwards to a public site (more time: it may go through Tor).
+    pub fn via_gateway(port: u16) -> NodeCfg {
+        NodeCfg {
+            port,
+            deadline: GATEWAY_DEADLINE,
+            prefix: "/node",
         }
     }
     /// `127.0.0.1:<port>`: shown in the UI next to every page of node data. Web build: the node's base URL.
@@ -58,13 +72,24 @@ impl NodeCfg {
     }
 }
 
-/// `--node` value: only `http://127.0.0.1:PORT` or `http://localhost:PORT` (optional trailing `/`). Returns the port.
-/// No other host, scheme, path, user info or IPv6: the proxy never leaves this machine and never resolves names.
+/// `--node` value: only `http://127.0.0.1:PORT` or `http://localhost:PORT` (optional trailing `/`), or the same with the
+/// path `/node` (a local gateway's forward to a public site's node, `zbond-webgate --node-upstream`). No other host,
+/// scheme, path, user info or IPv6: the proxy never leaves this machine and never resolves names.
 pub fn parse_node_url(s: &str) -> Result<u16, String> {
-    let bad =
-        || format!("--node must be http://127.0.0.1:PORT or http://localhost:PORT, got {s:?}");
+    parse_node(s).map(|c| c.port)
+}
+
+/// [`parse_node_url`] with the kind of node: on this machine, or a local gateway's `/node`.
+pub fn parse_node(s: &str) -> Result<NodeCfg, String> {
+    let bad = || {
+        format!("--node must be http://127.0.0.1:PORT or http://127.0.0.1:PORT/node (a local zbond-webgate --node-upstream), got {s:?}")
+    };
     let rest = s.strip_prefix("http://").ok_or_else(bad)?;
     let rest = rest.strip_suffix('/').unwrap_or(rest);
+    let (rest, gateway) = match rest.strip_suffix("/node") {
+        Some(r) => (r, true),
+        None => (rest, false),
+    };
     let (host, port) = rest.split_once(':').ok_or_else(bad)?;
     if host != "127.0.0.1" && host != "localhost" {
         return Err(bad());
@@ -73,7 +98,8 @@ pub fn parse_node_url(s: &str) -> Result<u16, String> {
         return Err(bad());
     }
     match port.parse::<u16>() {
-        Ok(p) if p > 0 => Ok(p),
+        Ok(p) if p > 0 && gateway => Ok(NodeCfg::via_gateway(p)),
+        Ok(p) if p > 0 => Ok(NodeCfg::new(p)),
         _ => Err(bad()),
     }
 }
@@ -185,14 +211,15 @@ fn io_err(e: std::io::Error) -> ProxyError {
 
 /// The exact request zbondd sends: nothing from the browser request is copied into it.
 pub fn request_bytes(cfg: &NodeCfg, target: &str) -> Vec<u8> {
-    format!("GET {target} HTTP/1.1\r\nHost: {}\r\nAccept: application/json\r\nConnection: close\r\n\r\n", cfg.authority())
+    format!("GET {}{target} HTTP/1.1\r\nHost: {}\r\nAccept: application/json\r\nConnection: close\r\n\r\n", cfg.prefix, cfg.authority())
         .into_bytes()
 }
 
 /// A POST with a JSON body (internal `/submit` only).
 pub fn post_bytes(cfg: &NodeCfg, target: &str, body: &[u8]) -> Vec<u8> {
     let mut r = format!(
-        "POST {target} HTTP/1.1\r\nHost: {}\r\nAccept: application/json\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        "POST {}{target} HTTP/1.1\r\nHost: {}\r\nAccept: application/json\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        cfg.prefix,
         cfg.authority(),
         body.len()
     )
@@ -562,6 +589,20 @@ mod tests {
     fn urls() {
         assert_eq!(parse_node_url("http://127.0.0.1:7650"), Ok(7650));
         assert_eq!(parse_node_url("http://localhost:7650/"), Ok(7650));
+        assert_eq!(
+            parse_node("http://127.0.0.1:8791/node").unwrap(),
+            NodeCfg::via_gateway(8791)
+        );
+        assert_eq!(parse_node("http://127.0.0.1:7650").unwrap().prefix, "");
+        assert!(request_bytes(&NodeCfg::via_gateway(8791), "/status")
+            .starts_with(b"GET /node/status HTTP/1.1"));
+        for u in [
+            "http://127.0.0.1:8791/nodes",
+            "http://127.0.0.1:8791/node/x",
+            "http://example.org:80/node",
+        ] {
+            assert!(parse_node(u).is_err(), "{u}");
+        }
         for u in [
             "https://127.0.0.1:7650",
             "http://10.0.0.1:7650",

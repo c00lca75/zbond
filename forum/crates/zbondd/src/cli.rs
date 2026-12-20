@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use crate::node::NodeCfg;
 use crate::Daemon;
 
-pub const USAGE: &str = "zbondd [--home DIR] [--relay DIR] [--port 8787] [--node http://127.0.0.1:7650]   (listens on 127.0.0.1 only)\n     [--zcash-lightwalletd 127.0.0.1:9067 [--zcash-lightwalletd-check HOST:PORT] --zcash-network regtest]   (deal escrow; build with --features zcash)\n     [--tor | --proxy socks5h://HOST:PORT | --proxy http://HOST:PORT]   (lightwalletd through Tor or a proxy; the node and relay are local)";
+pub const USAGE: &str = "zbondd [--home DIR] [--relay DIR] [--port 8787] [--node http://127.0.0.1:7650]   (listens on 127.0.0.1 only)\n     [--zcash-lightwalletd 127.0.0.1:9067 [--zcash-lightwalletd-check HOST:PORT] --zcash-network regtest]   (deal escrow; build with --features zcash)\n     [--tor | --proxy socks5h://HOST:PORT | --proxy http://HOST:PORT]   (lightwalletd and the USD rate through Tor or a proxy; the node and relay are local)\n     [--price-url URL | --no-price-feed]   (USD rate for the price helper: CoinGecko by default, or a gateway's /rate.json)\n     [--faucet-url https://zbond.cc]   (the \"free test coins\" button through that gateway's faucet; it learns your address)";
 
 pub fn arg(a: &[String], name: &str) -> Option<String> {
     a.iter()
@@ -19,8 +19,22 @@ pub fn arg(a: &[String], name: &str) -> Option<String> {
 /// Web build: the value is the gRPC-web URL of a gateway (`https://gate.example/lwd`).
 #[cfg(feature = "zcash")]
 fn zcash(a: &[String], d: Daemon) -> Result<Daemon, String> {
-    let (Some(lwd), net) = (arg(a, "--zcash-lightwalletd"), arg(a, "--zcash-network")) else {
-        return Ok(d);
+    // desktop: without the flags, the network chosen in the console (`net …`, `network.json` in the home), as the web
+    // version keeps the network of an account between sign-ins
+    #[cfg(not(target_os = "wasi"))]
+    let saved = match arg(a, "--zcash-lightwalletd") {
+        None => saved_net(&d.home_dir()),
+        Some(_) => None,
+    };
+    #[cfg(target_os = "wasi")]
+    let saved: Option<(String, String)> = None;
+    let (lwd, net) = match (arg(a, "--zcash-lightwalletd"), saved) {
+        (Some(l), _) => (l, arg(a, "--zcash-network")),
+        (None, Some((n, l))) => {
+            eprintln!("zbondd: Zcash {n} (chosen with `net` in this window), lightwalletd {l}");
+            (l, Some(n))
+        }
+        (None, None) => return Ok(d),
     };
     // the IP is the one thing a gateway or lightwalletd operator learns: hide it behind Tor or a proxy (doc 56 §4)
     #[cfg(not(target_os = "wasi"))]
@@ -35,6 +49,24 @@ fn zcash(a: &[String], d: Daemon) -> Result<Daemon, String> {
         if let Some(p) = p {
             net::set_proxy(Some(p.map_err(|e| format!("--proxy: {e}"))?))
                 .map_err(|e| e.to_string())?;
+            crate::PROXIED.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+        // the USD rate for the price helper, through the proxy just set (`--price-url`, `--no-price-feed`)
+        if !a.iter().any(|x| x == "--no-price-feed") {
+            let url =
+                arg(a, "--price-url").unwrap_or_else(|| zbond_testnet::price::DEFAULT_URL.into());
+            let f = std::sync::Arc::new(
+                zbond_testnet::price::Feed::new(&url).map_err(|e| format!("--price-url: {e}"))?,
+            );
+            if crate::PRICE.set(std::sync::Arc::clone(&f)).is_ok() {
+                f.run("zbondd");
+            }
+        }
+        // test coins from a gateway's faucet, as the web version's button (`--faucet-url https://zbond.cc`)
+        if let Some(u) = arg(a, "--faucet-url") {
+            let u = u.trim_end_matches('/').to_string();
+            zbond_testnet::price::parse_url(&u).map_err(|e| format!("--faucet-url: {e}"))?;
+            let _ = crate::FAUCET.set(u);
         }
     }
     let net = zbond_testnet::network::ZNet::from_args(net.as_deref().unwrap_or("regtest"), None)
@@ -93,7 +125,7 @@ fn node_arg(v: &str) -> Result<NodeCfg, String> {
     }
     #[cfg(not(target_os = "wasi"))]
     {
-        crate::node::parse_node_url(v).map(NodeCfg::new)
+        crate::node::parse_node(v)
     }
 }
 
@@ -164,6 +196,10 @@ pub fn banner(d: &Daemon, home: &Path, open: &str) -> String {
     s += &format!("  escrow   {}\n", escrow_line(d));
     s += &format!("  open     {open}\n");
     s += "  commands: y <id> | n <id> | pair | help";
+    #[cfg(not(target_os = "wasi"))]
+    {
+        s += " | seed (recovery key) | net (Zcash network) | passkey";
+    }
     s
 }
 
@@ -181,9 +217,100 @@ pub fn console(d: &Daemon, line: &str) -> Option<String> {
         ),
         ["ask"] => format!("ask: {}", d.ask_mode()),
         ["ask", m @ ("all" | "money")] => d.set_ask_mode(m),
+        // desktop only (the web's trusted window passes y/n/pair/ask/help alone and has its own buttons for these)
+        #[cfg(not(target_os = "wasi"))]
+        ["passkey"] => d.passkey_console(""),
+        #[cfg(not(target_os = "wasi"))]
+        ["passkey", c @ ("yes" | "no" | "off")] => d.passkey_console(c),
+        #[cfg(not(target_os = "wasi"))]
+        ["seed"] => recovery_key(d),
+        #[cfg(not(target_os = "wasi"))]
+        ["net"] => net_status(d),
+        #[cfg(not(target_os = "wasi"))]
+        ["net", "test"] => set_net(d, "test"),
+        #[cfg(not(target_os = "wasi"))]
+        ["net", "main", "real-zec"] => set_net(d, "main"),
+        #[cfg(not(target_os = "wasi"))]
+        ["net", "main"] => "mainnet holds real ZEC: type  net main real-zec  to confirm".into(),
         [] => return None,
         _ => {
-            "commands: y <id> (approve) | n <id> (decline) | pair (new link) | ask all|money".into()
+            #[cfg(not(target_os = "wasi"))]
+            let more =
+                " | seed (recovery key) | net [test | main real-zec] | passkey [yes | no | off]";
+            #[cfg(target_os = "wasi")]
+            let more = "";
+            format!("commands: y <id> (approve) | n <id> (decline) | pair (new link) | ask all|money{more}")
         }
     })
+}
+
+/// The lightwalletd the desktop app uses for a network chosen with `net` (the flags still override it).
+#[cfg(not(target_os = "wasi"))]
+pub fn default_lwd(net: &str) -> &'static str {
+    if net == "main" {
+        "https://zec.rocks:443"
+    } else {
+        "https://testnet.zec.rocks:443"
+    }
+}
+
+/// `network.json` in the home: `{"network": "test"|"main", "lightwalletd": URL}`, written by `net`.
+#[cfg(not(target_os = "wasi"))]
+pub const NET_FILE: &str = "network.json";
+
+#[cfg(not(target_os = "wasi"))]
+fn saved_net(home: &Path) -> Option<(String, String)> {
+    let v: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(home.join(NET_FILE)).ok()?).ok()?;
+    let n = v.get("network")?.as_str()?;
+    if !matches!(n, "test" | "main") {
+        return None;
+    }
+    let l = v
+        .get("lightwalletd")
+        .and_then(|l| l.as_str())
+        .unwrap_or_else(|| default_lwd(n));
+    Some((n.to_string(), l.to_string()))
+}
+
+#[cfg(not(target_os = "wasi"))]
+fn net_status(d: &Daemon) -> String {
+    let now = if crate::escrow_mainnet() {
+        "MAINNET (real ZEC)"
+    } else {
+        "testnet or regtest"
+    };
+    match saved_net(&d.home_dir()) {
+        Some((n, l)) => format!("network now: {now}; chosen for the next start: {n} ({l}). Change: net test | net main real-zec"),
+        None => format!("network now: {now} (from the command line). Change: net test | net main real-zec"),
+    }
+}
+
+/// `net test` / `net main real-zec`: the desktop version of the web's network switch. Same keys and name; each network
+/// keeps its own wallet file in the home. It takes effect at the next start, as the web version signs in again.
+#[cfg(not(target_os = "wasi"))]
+fn set_net(d: &Daemon, net: &str) -> String {
+    let v = serde_json::json!({ "network": net, "lightwalletd": default_lwd(net) });
+    match std::fs::write(d.home_dir().join(NET_FILE), v.to_string()) {
+        Ok(()) => format!(
+            "Zcash network set to {}. Stop ZBOND (Ctrl-C) and start it again without --zcash-network / --zcash-lightwalletd; it then uses {}.",
+            if net == "main" { "MAINNET (real ZEC)" } else { "testnet" },
+            default_lwd(net)
+        ),
+        Err(e) => format!("could not save the network: {e}"),
+    }
+}
+
+/// `seed`: the 64-character recovery key, as the web version's "Show my recovery key". Only in this window: the page
+/// cannot run console commands. Restore on any device: `zbond-chat --home DIR init --seed KEY`, or "I have a recovery
+/// key" on the web.
+#[cfg(not(target_os = "wasi"))]
+fn recovery_key(d: &Daemon) -> String {
+    match std::fs::read_to_string(d.home_dir().join("seed")) {
+        Ok(k) if crate::HEX64_RE(k.trim()) => format!(
+            "RECOVERY KEY (anyone with it controls your account and money; write it down, never paste it into a page):\n  {}\nRestore: zbond-chat --home DIR init --seed <key>, or \"I have a recovery key\" on the web",
+            k.trim()
+        ),
+        _ => "no recovery key in this home".into(),
+    }
 }

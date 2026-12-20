@@ -10,13 +10,15 @@ pub mod forum_chain;
 pub mod http;
 mod names;
 pub mod node;
+#[cfg(not(target_os = "wasi"))]
+pub mod passkey;
 mod views;
 
 use views::{pct_decode, typed_notes, utc_date};
 
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -24,6 +26,108 @@ use http::{Request, Response};
 use serde_json::{json, Value};
 use subtle::ConstantTimeEq;
 use zbond_chat::{hex32, AnchorPolicy, Home, R};
+
+/// The desktop app's USD rate feed (`/api/rate`, the USD → ZEC price helper): polled on a fixed timer, never on a
+/// person's action, through `--tor` / `--proxy` when set (`zbond_testnet::price`). The web engine has none: its page
+/// asks the gateway's own `/rate.json`.
+#[cfg(all(feature = "zcash", not(target_os = "wasi")))]
+pub static PRICE: std::sync::OnceLock<std::sync::Arc<zbond_testnet::price::Feed>> =
+    std::sync::OnceLock::new();
+
+/// Passkey set-up offers and approval challenges of the desktop app (one process, one account).
+#[cfg(not(target_os = "wasi"))]
+#[derive(Default)]
+struct PasskeyState {
+    offer: Option<passkey::Offer>,
+    challenges: Vec<passkey::Challenge>,
+}
+#[cfg(not(target_os = "wasi"))]
+static PASSKEY: Mutex<PasskeyState> = Mutex::new(PasskeyState {
+    offer: None,
+    challenges: Vec::new(),
+});
+
+/// Desktop: lightwalletd, the rate feed and the faucet go through `--tor` / `--proxy` (shown in the profile).
+pub static PROXIED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The desktop app's faucet gateway (`--faucet-url`): the "free test coins" button of the web version, through it.
+#[cfg(all(feature = "zcash", not(target_os = "wasi")))]
+pub static FAUCET: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+#[allow(non_snake_case)]
+pub fn HEX64_RE(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit())
+}
+
+/// Is this zbondd on the Zcash mainnet (`--zcash-network main` or `net main real-zec`)?
+pub fn escrow_mainnet() -> bool {
+    #[cfg(feature = "zcash")]
+    {
+        escrow::is_mainnet()
+    }
+    #[cfg(not(feature = "zcash"))]
+    {
+        false
+    }
+}
+
+/// `GET /api/faucet`: how many test zatoshi the faucet gateway gives (its `/gate.json`), or an error.
+fn faucet_info() -> R<Value> {
+    #[cfg(all(feature = "zcash", not(target_os = "wasi")))]
+    if let Some(base) = FAUCET.get() {
+        let (st, b) = zbond_testnet::price::request(&format!("{base}/gate.json"), "GET", None)?;
+        let zat = serde_json::from_slice::<Value>(&b)
+            .ok()
+            .and_then(|v| v.get("faucet_zat").and_then(Value::as_u64));
+        return match (st, zat) {
+            (200, Some(z)) => Ok(json!({ "zat": z })),
+            _ => Err("that gateway has no faucet".into()),
+        };
+    }
+    Err("no faucet: start ZBOND with --faucet-url https://zbond.cc".into())
+}
+
+/// `POST /api/faucet {"ua"}`: asks the faucet gateway for test coins to this address (it learns the address).
+#[allow(unused_variables)]
+fn faucet_pay(body: &Value) -> R<Value> {
+    #[cfg(all(feature = "zcash", not(target_os = "wasi")))]
+    if let Some(base) = FAUCET.get() {
+        if escrow_mainnet() {
+            return Err("no test coins on the mainnet".into());
+        }
+        let ua = body.get("ua").and_then(Value::as_str).unwrap_or("");
+        if !(10..=1000).contains(&ua.len()) || !ua.bytes().all(|c| c.is_ascii_alphanumeric()) {
+            return Err("not a Zcash address".into());
+        }
+        let req = json!({ "ua": ua }).to_string();
+        let (st, b) =
+            zbond_testnet::price::request(&format!("{base}/faucet"), "POST", Some(req.as_bytes()))?;
+        if st == 200 {
+            return Ok(serde_json::from_slice::<Value>(&b)
+                .map(node::reveal)
+                .unwrap_or(json!({ "ok": true })));
+        }
+        let t: String = String::from_utf8_lossy(&b)
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(200)
+            .collect();
+        return Err(if t.is_empty() {
+            format!("faucet: HTTP {st}")
+        } else {
+            safe_text(&t).0
+        });
+    }
+    Err("no faucet: start ZBOND with --faucet-url https://zbond.cc".into())
+}
+
+fn rate_view() -> R<Value> {
+    #[cfg(all(feature = "zcash", not(target_os = "wasi")))]
+    if let Some(f) = PRICE.get() {
+        return f.view();
+    }
+    Err("no price feed in this ZBOND; type the rate yourself".into())
+}
 
 // ------------------------------------------------------------------------------------------- UI bundle (§4)
 
@@ -44,6 +148,12 @@ pub const UI_FILES: &[(&str, &str, &[u8])] = &[
         "/style.css",
         "text/css; charset=utf-8",
         include_bytes!("../ui/style.css"),
+    ),
+    // the same mark as the web version (a copy of web/pages/logo-mark.png)
+    (
+        "/logo-mark.png",
+        "image/png",
+        include_bytes!("../ui/logo-mark.png"),
     ),
 ];
 pub const UI_LOCK: &str = include_str!("../ui/ui.lock");
@@ -420,6 +530,148 @@ impl Daemon {
     }
 
     /// §2 p. 3: Origin / Sec-Fetch-Site / method / content type for `/api/*`.
+    /// `/api/passkey…`: set up (offered here, accepted in the console) and approvals signed with the passkey.
+    #[cfg(not(target_os = "wasi"))]
+    fn passkey_route(&self, req: &Request, body: &Value) -> R<Value> {
+        let home = self.home_dir();
+        let host = req
+            .header("host")
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+            .to_string();
+        let mut st = PASSKEY.lock().unwrap_or_else(|e| e.into_inner());
+        match (req.method.as_str(), req.path.as_str()) {
+            ("GET", "/api/passkey") => {
+                let k = passkey::load(&home);
+                Ok(
+                    json!({ "registered": k.is_some(), "fp": k.as_ref().map(passkey::fingerprint),
+                           "offered": st.offer.as_ref().map(|o| passkey::fingerprint(&o.key)),
+                           "usable_here": host.split(':').next() == Some("localhost") }),
+                )
+            }
+            ("POST", "/api/passkey/offer") => {
+                let k = passkey::parse_offer(body, &host)?;
+                let fp = passkey::fingerprint(&k);
+                st.offer = Some(passkey::Offer {
+                    key: k,
+                    at: Instant::now(),
+                });
+                eprintln!("\nThe ZBOND page offers a passkey for approvals, check words {fp}.\n  Type  passkey yes  here to use it (passkey no to refuse). Without it nothing changes.");
+                Ok(json!({ "fp": fp }))
+            }
+            ("GET", "/api/passkey/challenge") => {
+                let key = passkey::load(&home).ok_or("no passkey: set one up in Profile")?;
+                let id: u64 = req
+                    .query_param("id")
+                    .and_then(|i| i.parse().ok())
+                    .ok_or("id?")?;
+                let (display, fp) = {
+                    let s = self.sec.lock().unwrap();
+                    let p = s
+                        .pending
+                        .get(&id)
+                        .ok_or_else(|| format!("#{id}: no such request"))?;
+                    if p.state != PendingState::Waiting || p.created.elapsed() > PENDING_TTL {
+                        return Err(format!("#{id}: not waiting"));
+                    }
+                    (p.display.clone(), p.fp.clone())
+                };
+                let ch = passkey::new_challenge(id, &display);
+                let c = passkey::b64u(&ch.c);
+                st.challenges.retain(|x| x.id != id);
+                if st.challenges.len() >= 32 {
+                    st.challenges.remove(0);
+                }
+                st.challenges.push(ch);
+                Ok(
+                    json!({ "challenge": c, "credId": key.id, "rpId": key.rp_id, "display": display, "fp": fp }),
+                )
+            }
+            ("POST", "/api/passkey/approve") => {
+                let mut key = passkey::load(&home).ok_or("no passkey: set one up in Profile")?;
+                let id = body.get("id").and_then(Value::as_u64).ok_or("id?")?;
+                let approve = body
+                    .get("approve")
+                    .and_then(Value::as_bool)
+                    .ok_or("approve?")?;
+                let i = st
+                    .challenges
+                    .iter()
+                    .position(|x| x.id == id)
+                    .ok_or("passkey: no fresh challenge for this action")?;
+                let ch = st.challenges.remove(i); // one use, whatever the outcome
+                let same_text = {
+                    let s = self.sec.lock().unwrap();
+                    s.pending.get(&id).is_some_and(|p| {
+                        passkey::new_challenge(id, &p.display).text_hash == ch.text_hash
+                    })
+                };
+                if !same_text {
+                    return Err("passkey: the confirmation changed after the challenge".into());
+                }
+                let origin = req
+                    .header("origin")
+                    .ok()
+                    .flatten()
+                    .unwrap_or_default()
+                    .to_string();
+                let cnt = passkey::verify(
+                    &key,
+                    &ch,
+                    &origin,
+                    body.get("assertion").unwrap_or(&Value::Null),
+                )?;
+                if cnt != key.counter {
+                    key.counter = cnt;
+                    passkey::save(&home, &key)?;
+                }
+                drop(st);
+                let out = self.confirm(id, approve);
+                eprintln!("{out}  (passkey)");
+                Ok(json!({ "result": out }))
+            }
+            _ => Err("no such API".into()),
+        }
+    }
+
+    /// Console `passkey yes|no|off`.
+    #[cfg(not(target_os = "wasi"))]
+    pub fn passkey_console(&self, cmd: &str) -> String {
+        let home = self.home_dir();
+        let mut st = PASSKEY.lock().unwrap_or_else(|e| e.into_inner());
+        match cmd {
+            "yes" => match st.offer.take() {
+                Some(o) if o.at.elapsed() < Duration::from_secs(300) => match passkey::save(&home, &o.key) {
+                    Ok(()) => format!("passkey {} set up: the page can now approve with it (fingerprint / face / PIN every time); y <id> here still works", passkey::fingerprint(&o.key)),
+                    Err(e) => e,
+                },
+                _ => "no passkey offered in the last 5 minutes: press \"Set up a passkey\" in Profile first".into(),
+            },
+            "no" => {
+                st.offer = None;
+                "passkey offer refused".into()
+            }
+            "off" => match std::fs::remove_file(home.join(passkey::FILE)) {
+                Ok(()) => "passkey removed: approvals only here again".into(),
+                Err(_) => "no passkey set up".into(),
+            },
+            _ => match passkey::load(&home) {
+                Some(k) => format!("passkey {} is set up. passkey off removes it", passkey::fingerprint(&k)),
+                None => "no passkey. Set one up in the page (Profile, open it at http://localhost:PORT), then type passkey yes here".into(),
+            },
+        }
+    }
+
+    /// The account's home directory (`--home`).
+    pub fn home_dir(&self) -> PathBuf {
+        self.home
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .dir
+            .clone()
+    }
+
     fn api_guard(&self, req: &Request) -> Result<(), Response> {
         let host = req
             .header("host")
@@ -513,6 +765,13 @@ impl Daemon {
         } else {
             Value::Null
         };
+        #[cfg(not(target_os = "wasi"))]
+        if req.path.starts_with("/api/passkey") {
+            return match self.passkey_route(req, &body) {
+                Ok(v) => Response::json(200, &v),
+                Err(e) => Response::error(409, &e),
+            };
+        }
         if req.path.starts_with("/api/escrow") || req.path.starts_with("/api/wallet") {
             return match self.escrow_route(&req.method, &req.path, &body, &req.query) {
                 Ok(v) => Response::json(200, &v),
@@ -555,6 +814,9 @@ impl Daemon {
             ("POST", "/api/send") => self.send(&body),
             ("POST", "/api/sync") => self.sync(),
             ("GET", "/api/elect") => self.elect_status(),
+            ("GET", "/api/rate") => rate_view(),
+            ("GET", "/api/faucet") => faucet_info(),
+            ("POST", "/api/faucet") => faucet_pay(&body),
             ("POST", "/api/elect/bind") => {
                 self.enqueue(Action::Elect(elect::ElectAction::Bind { seen: vec![] }))
             }
@@ -603,7 +865,8 @@ impl Daemon {
         let node = self.node.map(|n| n.authority());
         Ok(
             json!({ "id": self.my_id(), "release": self.release, "chain_id": hex::encode(zbond_chat::chain_id()),
-                   "node": node, "node_url": node.as_ref().map(|a| format!("http://{a}")), "escrow": self.escrow_info() }),
+                   "node": node, "node_url": node.as_ref().map(|a| format!("http://{a}")), "escrow": self.escrow_info(),
+                   "proxied": PROXIED.load(std::sync::atomic::Ordering::Relaxed) }),
         )
     }
 

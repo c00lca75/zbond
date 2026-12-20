@@ -10,6 +10,8 @@
 //! - `/node/<route>?…` — GET: the read routes zbondd's node proxy forwards (`zbondd::node::ROUTES`) and the routes zbondd's own
 //!   chain replay reads (`/genesis`, `/blocks`, `/msg`); POST only `/node/submit` (a signed envelope; the node checks it).
 //! - `/lwd/cash.z.wallet.sdk.rpc.CompactTxStreamer/<Method>` — gRPC-web → gRPC, the six methods zbondd uses.
+//! - `/rate.json` — the USD price of 1 ZEC from this gateway's own cache ([`price`]); the browser never asks a price
+//!   service itself.
 //! - anything else: the static release directory (`--static DIR`, e.g. `web/dist`), GET only.
 
 use std::io::{Read, Write};
@@ -19,6 +21,7 @@ use std::time::Duration;
 pub mod grpcweb;
 pub mod mirror;
 pub mod pack;
+pub mod price;
 
 pub const MAX_HEAD: usize = 16 * 1024;
 /// Largest relay file (a FROST transcript or a sealed bundle is far smaller).
@@ -619,6 +622,41 @@ pub fn node(port: u16, r: &Req) -> Resp {
     match node_call(port, "GET", &target, &[]) {
         Ok((st, body)) => Resp::new(st, "application/json", body),
         Err(e) => node_down(&e),
+    }
+}
+
+/// `--node-upstream URL`: the same node routes, forwarded to a public site's gateway (`URL/node/<route>`) instead of a
+/// node on this machine. A desktop zbondd on the forum chain of that site uses `--node http://127.0.0.1:PORT/node`.
+/// The checks are the node's own (the request is the same allowlisted route and bounded body); zbondd replays and
+/// verifies every block itself, so the upstream is as untrusted as a local node.
+pub fn node_upstream(base: &str, r: &Req) -> Resp {
+    let route = r.path.trim_start_matches("/node");
+    let (method, body) = if r.method == "POST" && route == "/submit" {
+        if r.body.len() > MAX_SUBMIT || !r.query.is_empty() {
+            return Resp::text(413, "submit too large");
+        }
+        ("POST", Some(&r.body[..]))
+    } else if r.method != "GET" {
+        return Resp::text(405, "GET only (POST: /node/submit)");
+    } else if !NODE_ROUTES.contains(&route)
+        || r.query.len() > 512
+        || !r.query.bytes().all(|c| c.is_ascii_graphic())
+    {
+        return Resp::text(404, "not a node read route");
+    } else {
+        ("GET", None)
+    };
+    let url = if r.query.is_empty() {
+        format!("{base}/node{route}")
+    } else {
+        format!("{base}/node{route}?{}", r.query)
+    };
+    match zbond_testnet::price::request_capped(&url, method, body, (MAX_BODY + (64 << 10)) as u64) {
+        Ok((st, b)) => Resp::new(st, "application/json", b),
+        Err(e) => {
+            eprintln!("zbond-webgate: node upstream: {e}");
+            node_error(503, "the upstream forum node is not reachable")
+        }
     }
 }
 

@@ -56,6 +56,13 @@ struct Gate {
     used: AtomicU64,
     write_lock: Mutex<()>,
     faucet: Option<Faucet>,
+    /// `--onion ADDR.onion`: this site's onion address, published in `/gate.json` so the page can offer it (the web
+    /// version's counterpart of the desktop app's `--tor`).
+    onion: Option<String>,
+    /// `--node-upstream URL`: `/node/*` goes to that site's gateway (a home gateway next to a desktop zbondd).
+    node_upstream: Option<String>,
+    /// `/rate.json`: the cached ZEC rate (`--no-price-feed`: none).
+    price: Option<Arc<zbond_testnet::price::Feed>>,
     rate: Rate,
     /// А-73.8: what reaches the node or Zcash (`/node/submit`, `SendTransaction`) has its own bucket per address, so
     /// a flood costs the node and lightwalletd no more than this, and relay writes never starve a payment.
@@ -203,9 +210,19 @@ impl Gate {
         }
         if r.path == "/gate.json" {
             return Resp::json(&serde_json::json!({
-                "network": self.network, "lightwalletd": self.lwd.is_some(), "node": self.node_port.is_some(),
-                "faucet_zat": self.faucet.as_ref().map(|f| f.zat),
+                "network": self.network, "lightwalletd": self.lwd.is_some(), "node": self.node_port.is_some() || self.node_upstream.is_some(),
+                "faucet_zat": self.faucet.as_ref().map(|f| f.zat), "onion": self.onion,
             }));
+        }
+        if r.path == "/rate.json" {
+            return match (&self.price, r.method.as_str()) {
+                (Some(p), "GET") => zbond_webgate::price::answer(p),
+                (Some(_), _) => Resp::text(405, "GET only"),
+                (None, _) => zbond_webgate::node_error(
+                    404,
+                    "no price feed on this server; type the rate yourself",
+                ),
+            };
         }
         if r.path == "/faucet" {
             return match (&self.faucet, r.method.as_str()) {
@@ -292,9 +309,10 @@ impl Gate {
                     "too many submits from this address, try again in a minute",
                 );
             }
-            return match self.node_port {
-                Some(p) => node(p, r),
-                None => zbond_webgate::node_error(404, "no node configured"),
+            return match (self.node_port, &self.node_upstream) {
+                (Some(p), _) => node(p, r),
+                (None, Some(u)) => zbond_webgate::node_upstream(u, r),
+                (None, None) => zbond_webgate::node_error(404, "no node configured"),
             };
         }
         if let Some(m) = r
@@ -403,6 +421,33 @@ fn main() {
             }),
             paid: Mutex::new(Default::default()),
         }),
+        node_upstream: arg(&a, "--node-upstream").map(|u| {
+            let u = u.trim_end_matches('/').to_string();
+            zbond_testnet::price::parse_url(&u)
+                .unwrap_or_else(|e| die(format!("--node-upstream: {e}")));
+            u
+        }),
+        onion: arg(&a, "--onion").map(|o| {
+            let o = o
+                .trim_start_matches("http://")
+                .trim_end_matches('/')
+                .to_string();
+            let ok = o.strip_suffix(".onion").is_some_and(|h| {
+                h.len() == 56 && h.bytes().all(|c| matches!(c, b'a'..=b'z' | b'2'..=b'7'))
+            });
+            if !ok {
+                die("--onion: a v3 onion name (56 letters a-z, 2-7, then .onion)".into());
+            }
+            o
+        }),
+        price: (!a.iter().any(|x| x == "--no-price-feed")).then(|| {
+            let url =
+                arg(&a, "--price-url").unwrap_or_else(|| zbond_testnet::price::DEFAULT_URL.into());
+            Arc::new(
+                zbond_testnet::price::Feed::new(&url)
+                    .unwrap_or_else(|e| die(format!("--price-url: {e}"))),
+            )
+        }),
         rate: Rate {
             per_min: arg(&a, "--write-per-min").map_or(120.0, |m| {
                 m.parse().unwrap_or_else(|_| die("--write-per-min".into()))
@@ -428,6 +473,9 @@ fn main() {
     });
     if g.faucet.is_some() && !matches!(g.network.as_str(), "test" | "regtest") {
         die("--faucet-cmd only with --network test or regtest".into());
+    }
+    if let Some(p) = &g.price {
+        Arc::clone(p).run("zbond-webgate");
     }
     // doc 56 §3б: the journal
     if let Some(dir) = arg(&a, "--pack") {

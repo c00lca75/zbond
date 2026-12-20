@@ -320,3 +320,41 @@ export function knownNicks(deals, cur, mine) {
   }
   return out.slice(0, 6);
 }
+
+// USD → ZEC price helper of the terms dialog. Only a typing aid: the signed terms hold the ZEC amount, never USD.
+// Integer arithmetic (micro-dollars, zatoshi) so the result is exactly what the amount field then shows.
+// The rate comes from the gateway that served this page (zbond-webgate `/rate.json`, its own cache): the browser
+// never talks to a price service, and the request is the same for everyone and carries no deal data.
+export const ZEC_RATE_URL = './rate.json';
+const USD_RE = /^(\d{1,9})(?:\.(\d{1,2}))?$/;
+const RATE_RE = /^(\d{1,7})(?:\.(\d{1,6}))?$/;
+function micro(m, digits) { return BigInt(m[1]) * 1000000n + BigInt((m[2] || '').padEnd(digits, '0').slice(0, digits).padEnd(6, '0')); }
+// rate: USD per 1 ZEC, a string the person typed or the fetched one; returns the ZEC string or null
+export function zecForUsd(usdTxt, rateTxt) {
+  const u = USD_RE.exec(String(usdTxt).trim());
+  const r = RATE_RE.exec(String(rateTxt).trim());
+  if (!u || !r) return null;
+  const usd = micro(u, 2);
+  const rate = micro(r, 6);
+  if (usd === 0n || rate === 0n) return null;
+  const zat = (usd * 100000000n + rate / 2n) / rate;            // rounded to the nearest zatoshi
+  if (zat === 0n || zat > 2100000000000000n) return null;          // below 1 zatoshi, or above the 21 M ZEC supply
+  const whole = zat / 100000000n;
+  const frac = (zat % 100000000n).toString().padStart(8, '0').replace(/0+$/, '');
+  return whole.toString() + (frac ? '.' + frac : '');
+}
+// USD value of a ZEC string at a rate, for the "≈ $…" line; null when either does not parse
+export function usdForZec(zecTxt, rateTxt) {
+  const z = /^(\d{1,8})(?:\.(\d{1,8}))?$/.exec(String(zecTxt).trim());
+  const r = RATE_RE.exec(String(rateTxt).trim());
+  if (!z || !r) return null;
+  const zat = BigInt(z[1]) * 100000000n + BigInt((z[2] || '').padEnd(8, '0'));
+  const cents = (zat * micro(r, 6) / 10000n + 50000000n) / 100000000n;
+  return (cents / 100n).toString() + '.' + (cents % 100n).toString().padStart(2, '0');
+}
+// the rate out of the gateway's `/rate.json` answer, as a string for the rate field; null for anything else
+export function parseRate(j) {
+  const v = j && j.usd;
+  if (typeof v !== 'number' || !Number.isFinite(v) || v < 0.01 || v > 9999999) return null;
+  return String(Math.round(v * 1e6) / 1e6);
+}

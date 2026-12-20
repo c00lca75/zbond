@@ -14,6 +14,7 @@ import Icon from '../components/Icon.vue';
 import Avatar from '../components/Avatar.vue';
 import Btn from '../components/Btn.vue';
 import QrCode from '../components/QrCode.vue';
+import UsdPrice from '../components/UsdPrice.vue';
 
 const name = ref('');
 const me = computed(() => (st.prof && st.prof.profile ? st.prof.profile.nick : null));
@@ -48,12 +49,14 @@ const buying = ref(false);
 const w = computed(() => st.wallet);
 
 const f = ref({ seller: '', what: '', price: '', days: 30 });
+const usdBox = ref(null);
 async function startDeal() {
   const seller = f.value.seller.trim().replace(/^@/, '');
   if (!seller) { notice('Who are you buying from? Type their name.', true); return; }
   const body = /^[0-9a-f]{64}$/.test(seller) ? { peer: seller } : { nick: seller };
   if (await request('/api/start', { ...body, title: f.value.what, amount: f.value.price.trim().replace(',', '.'), days: Math.min(365, Math.max(1, Math.round(Number(f.value.days) || 30))) })) {
     f.value = { seller: '', what: '', price: '', days: 30 };
+    if (usdBox.value) usdBox.value.clear();
     buying.value = false;
   }
 }
@@ -171,6 +174,7 @@ function open(d) { select(d.deal); go('deals'); }
             <p v-if="w.error" class="hint">Balance not available right now.</p>
             <p v-if="w.network === 'main'" id="home-mainnet" class="hint">Real ZEC on the Zcash mainnet. This is early software without an outside audit: a deal holds at most 0.1 ZEC, and keep only small amounts here.</p>
             <Btn v-if="faucetZat && w.network !== 'main' && !faucetDone" id="home-faucet" cls="btn btn-primary" :label="faucetBusy ? 'Sending…' : 'Get free test coins'" icon="coin" :disabled="faucetBusy" title="This test version gives you free test ZEC to try a deal. The gateway learns your wallet address." @click="getCoins" />
+            <p v-if="!faucetZat && w.network !== 'main'" id="home-faucet-public" class="hint">Free test coins: open faucet.testnet.valargroup.dev or fauzec.com in your browser and paste your address from “Add money”.</p>
             <p v-if="faucetDone && !(st.deals || []).length" class="hint">{{ (w.balance_zat || 0) > faucetFrom ? 'Test coins arrived. You can start a deal.' : 'Free test coins are on the way. They show up here in a few minutes.' }}</p>
             <Btn v-if="!showAddr" id="home-add" :cls="faucetZat && w.network !== 'main' ? 'btn' : 'btn btn-primary'" label="Add money" icon="plus" @click="showAddr = true" />
             <div v-if="showAddr" id="home-addr" class="home-addr">
@@ -200,6 +204,7 @@ function open(d) { select(d.deal); go('deals'); }
             <label>Seller’s name<div class="input-affix pre"><span class="affix">@</span><input id="start-seller" v-model="f.seller" placeholder="their name" autocomplete="off" spellcheck="false"></div></label>
             <label>What are you buying?<input id="start-what" v-model="f.what" placeholder="e.g. a used laptop" maxlength="200"></label>
             <label>Price<div class="input-affix"><input id="start-price" v-model="f.price" inputmode="decimal" placeholder="1.5"><span class="affix">ZEC</span></div></label>
+            <UsdPrice ref="usdBox" v-model="f.price" idp="start" />
             <label>Delivered within<div class="input-affix"><input id="start-days" v-model="f.days" type="number" min="1" max="365" inputmode="numeric"><span class="affix">days</span></div></label>
           </div>
           <p class="hint">{{ st.info && st.info.node ? 'Next the seller accepts your price in a private chat. No arbiter is needed: if you two disagree, the forum network draws one by lot.' : 'Next the seller accepts your price in a private chat, and you pick an arbiter you both trust (they only step in if you disagree).' }}</p>

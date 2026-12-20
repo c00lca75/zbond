@@ -3585,6 +3585,229 @@ dependencies = [
 ]
 
 [[package]]
+name = "zbond-chat"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "getrandom 0.2.17",
+ "hex",
+ "serde",
+ "serde_json",
+ "windows-sys 0.61.2",
+ "zbond-deal-chat",
+]
+
+[[package]]
+name = "zbond-deal-chat"
+version = "0.1.0"
+dependencies = [
+ "blake2b_simd",
+ "blake3",
+ "chacha20poly1305 0.10.1",
+ "ed25519-dalek",
+ "ml-dsa",
+ "ml-kem",
+ "subtle",
+ "x25519-dalek",
+ "zeroize",
+]
+
+[[package]]
+name = "zbond-devnet"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "getrandom 0.2.17",
+ "hex",
+ "ml-dsa",
+ "rand_core 0.6.4",
+ "serde_json",
+ "zbond-deal-chat",
+ "zbond-escrow-seal",
+ "zbond-gov-core",
+ "zbond-gov-zcash",
+ "zbond-zkrep",
+]
+
+[[package]]
+name = "zbond-escrow-grid"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "zbond-escrow-seal"
+version = "0.1.0"
+dependencies = [
+ "blake2b_simd",
+ "ff 0.13.1",
+ "group 0.13.0",
+ "pasta_curves 0.5.2",
+ "rand_core 0.6.4",
+ "zbond-deal-chat",
+ "zbond-gov-core",
+ "zeroize",
+]
+
+[[package]]
+name = "zbond-gov-core"
+version = "0.1.0"
+dependencies = [
+ "blake2b_simd",
+ "ed25519-dalek",
+ "ff 0.13.1",
+ "group 0.13.0",
+ "ml-dsa",
+ "pasta_curves 0.5.2",
+ "rand_core 0.6.4",
+ "zbond-zkrep",
+]
+
+[[package]]
+name = "zbond-gov-zcash"
+version = "0.1.0"
+dependencies = [
+ "orchard",
+ "pczt",
+ "rand_chacha 0.10.0",
+ "rand_core 0.10.1",
+ "zbond-gov-core",
+ "zbond-zcash-tx",
+ "zcash_note_encryption",
+ "zcash_protocol",
+]
+
+[[package]]
+name = "zbond-host"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "zbond-testnet"
+version = "0.1.0"
+dependencies = [
+ "blake2b_simd",
+ "blake3",
+ "bs58",
+ "ed25519-dalek",
+ "ff 0.14.0",
+ "hex",
+ "http",
+ "hyper-util",
+ "incrementalmerkletree",
+ "ml-dsa",
+ "orchard",
+ "pczt",
+ "prost",
+ "rand 0.8.8",
+ "rand_chacha 0.10.0",
+ "reddsa 0.5.2",
+ "ripemd 0.1.3",
+ "rustls",
+ "secp256k1",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "tonic",
+ "tower-service",
+ "webpki-roots",
+ "zbond-deal-chat",
+ "zbond-escrow-seal",
+ "zbond-gov-core",
+ "zbond-gov-zcash",
+ "zbond-host",
+ "zbond-zcash-tx",
+ "zcash_address",
+ "zcash_client_backend",
+ "zcash_keys",
+ "zcash_note_encryption",
+ "zcash_primitives",
+ "zcash_protocol",
+ "zcash_script",
+ "zcash_transparent",
+]
+
+[[package]]
+name = "zbond-zcash-tx"
+version = "0.1.0"
+dependencies = [
+ "orchard",
+ "pczt",
+ "rand 0.8.8",
+ "rand_chacha 0.10.0",
+ "rand_core 0.10.1",
+ "reddsa 0.5.2",
+ "thiserror",
+ "zbond-escrow-grid",
+ "zcash_note_encryption",
+ "zcash_primitives",
+ "zcash_protocol",
+]
+
+[[package]]
+name = "zbond-zkrep"
+version = "0.1.0"
+dependencies = [
+ "blake2b_simd",
+ "p3-air",
+ "p3-baby-bear",
+ "p3-challenger",
+ "p3-commit",
+ "p3-dft",
+ "p3-field",
+ "p3-fri",
+ "p3-keccak",
+ "p3-matrix",
+ "p3-merkle-tree",
+ "p3-poseidon2",
+ "p3-poseidon2-air",
+ "p3-symmetric",
+ "p3-uni-stark",
+ "postcard",
+ "rand 0.10.5",
+]
+
+[[package]]
+name = "zbondd"
+version = "0.1.0"
+dependencies = [
+ "blake2b_simd",
+ "blake3",
+ "ed25519-dalek",
+ "getrandom 0.2.17",
+ "hex",
+ "orchard",
+ "pczt",
+ "ring",
+ "serde",
+ "serde_json",
+ "subtle",
+ "zbond-chat",
+ "zbond-deal-chat",
+ "zbond-devnet",
+ "zbond-escrow-seal",
+ "zbond-gov-core",
+ "zbond-host",
+ "zbond-testnet",
+ "zbond-zkrep",
+ "zeroize",
+]
+
+[[package]]
+name = "zbondd-web"
+version = "0.1.0"
+dependencies = [
+ "argon2",
+ "hex",
+ "serde_json",
+ "zbond-chat",
+ "zbondd",
+]
+
+[[package]]
 name = "zcash_address"
 version = "0.15.0-pre.1"
 source = "git+https://github.com/zcash/librustzcash?rev=d1bad4e93e4862fc8459d5cb775c0849e5deb975#d1bad4e93e4862fc8459d5cb775c0849e5deb975"
@@ -3843,226 +4066,6 @@ dependencies = [
  "percent-encoding",
  "zcash_address",
  "zcash_protocol",
-]
-
-[[package]]
-name = "zbond-chat"
-version = "0.1.0"
-dependencies = [
- "blake3",
- "getrandom 0.2.17",
- "hex",
- "serde",
- "serde_json",
- "windows-sys 0.61.2",
- "zbond-deal-chat",
-]
-
-[[package]]
-name = "zbond-deal-chat"
-version = "0.1.0"
-dependencies = [
- "blake2b_simd",
- "blake3",
- "chacha20poly1305 0.10.1",
- "ed25519-dalek",
- "ml-dsa",
- "ml-kem",
- "subtle",
- "x25519-dalek",
- "zeroize",
-]
-
-[[package]]
-name = "zbond-devnet"
-version = "0.1.0"
-dependencies = [
- "ed25519-dalek",
- "getrandom 0.2.17",
- "hex",
- "ml-dsa",
- "rand_core 0.6.4",
- "serde_json",
- "zbond-deal-chat",
- "zbond-escrow-seal",
- "zbond-gov-core",
- "zbond-gov-zcash",
- "zbond-zkrep",
-]
-
-[[package]]
-name = "zbond-escrow-grid"
-version = "0.1.0"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
-name = "zbond-escrow-seal"
-version = "0.1.0"
-dependencies = [
- "blake2b_simd",
- "ff 0.13.1",
- "group 0.13.0",
- "pasta_curves 0.5.2",
- "rand_core 0.6.4",
- "zeroize",
- "zbond-deal-chat",
- "zbond-gov-core",
-]
-
-[[package]]
-name = "zbond-gov-core"
-version = "0.1.0"
-dependencies = [
- "blake2b_simd",
- "ed25519-dalek",
- "ff 0.13.1",
- "group 0.13.0",
- "ml-dsa",
- "pasta_curves 0.5.2",
- "rand_core 0.6.4",
- "zbond-zkrep",
-]
-
-[[package]]
-name = "zbond-gov-zcash"
-version = "0.1.0"
-dependencies = [
- "orchard",
- "pczt",
- "rand_chacha 0.10.0",
- "rand_core 0.10.1",
- "zcash_note_encryption",
- "zcash_protocol",
- "zbond-gov-core",
- "zbond-zcash-tx",
-]
-
-[[package]]
-name = "zbond-host"
-version = "0.1.0"
-dependencies = [
- "serde_json",
-]
-
-[[package]]
-name = "zbond-testnet"
-version = "0.1.0"
-dependencies = [
- "blake2b_simd",
- "blake3",
- "bs58",
- "ed25519-dalek",
- "ff 0.14.0",
- "hex",
- "http",
- "hyper-util",
- "incrementalmerkletree",
- "ml-dsa",
- "orchard",
- "pczt",
- "prost",
- "rand 0.8.8",
- "rand_chacha 0.10.0",
- "reddsa 0.5.2",
- "ripemd 0.1.3",
- "secp256k1",
- "serde_json",
- "sha2 0.10.9",
- "tokio",
- "tonic",
- "tower-service",
- "zcash_address",
- "zcash_client_backend",
- "zcash_keys",
- "zcash_note_encryption",
- "zcash_primitives",
- "zcash_protocol",
- "zcash_script",
- "zcash_transparent",
- "zbond-deal-chat",
- "zbond-escrow-seal",
- "zbond-gov-core",
- "zbond-gov-zcash",
- "zbond-host",
- "zbond-zcash-tx",
-]
-
-[[package]]
-name = "zbond-zcash-tx"
-version = "0.1.0"
-dependencies = [
- "orchard",
- "pczt",
- "rand 0.8.8",
- "rand_chacha 0.10.0",
- "rand_core 0.10.1",
- "reddsa 0.5.2",
- "thiserror",
- "zcash_note_encryption",
- "zcash_primitives",
- "zcash_protocol",
- "zbond-escrow-grid",
-]
-
-[[package]]
-name = "zbond-zkrep"
-version = "0.1.0"
-dependencies = [
- "blake2b_simd",
- "p3-air",
- "p3-baby-bear",
- "p3-challenger",
- "p3-commit",
- "p3-dft",
- "p3-field",
- "p3-fri",
- "p3-keccak",
- "p3-matrix",
- "p3-merkle-tree",
- "p3-poseidon2",
- "p3-poseidon2-air",
- "p3-symmetric",
- "p3-uni-stark",
- "postcard",
- "rand 0.10.5",
-]
-
-[[package]]
-name = "zbondd"
-version = "0.1.0"
-dependencies = [
- "blake2b_simd",
- "blake3",
- "ed25519-dalek",
- "getrandom 0.2.17",
- "hex",
- "orchard",
- "pczt",
- "serde",
- "serde_json",
- "subtle",
- "zeroize",
- "zbond-chat",
- "zbond-deal-chat",
- "zbond-devnet",
- "zbond-escrow-seal",
- "zbond-gov-core",
- "zbond-host",
- "zbond-testnet",
- "zbond-zkrep",
-]
-
-[[package]]
-name = "zbondd-web"
-version = "0.1.0"
-dependencies = [
- "argon2",
- "hex",
- "serde_json",
- "zbond-chat",
- "zbondd",
 ]
 
 [[package]]

@@ -1,4 +1,4 @@
-# Where ZBOND runs: three choices
+# Where ZBOND runs: four choices
 
 Your keys stay with you in every choice below. What changes is who runs the parts around them.
 
@@ -76,5 +76,29 @@ From a phone, use an SSH app that forwards ports the same way.
 The desktop app talks only to a forum chain node on the same machine (`--node http://127.0.0.1:PORT`; it refuses
 any other address). So it uses the forum chain of a site that runs on the same server (choice 2 there gives one, the node
 on port 7691): add `--node http://127.0.0.1:7691`. Without `--node` it works without a forum chain: chats, deals and
-the safe with an arbiter you both name, no lottery and no elections. Joining the forum chain of zbond.cc from the desktop
-app is not supported yet.
+the safe with an arbiter you both name, no lottery and no elections. To join the forum chain of zbond.cc
+(or any public ZBOND site) instead, see "Mixed" below.
+
+## Mixed: the desktop app on the network of zbond.cc
+
+Desktop users and web users of zbond.cc deal with each other: same names, same chats, same forum chain (arbiters drawn
+by lot, elections, appeals). A small gateway on your machine connects the desktop app to the site:
+
+```bash
+zbond-webgate --listen 127.0.0.1:8791 --relay ~/zbond-relay --upstream https://zbond.cc --node-upstream https://zbond.cc --tor
+zbondd --home ~/zbond-home --relay ~/zbond-relay --node http://127.0.0.1:8791/node \
+  --zcash-lightwalletd https://testnet.zec.rocks:443 --zcash-network test --tor
+```
+
+`--upstream` keeps your relay folder in step with the site's (both ways, only blobs that verify); `--node-upstream`
+forwards the forum chain's read routes and `/submit` to the site. zbondd still talks only to `127.0.0.1` and replays
+and checks every block itself, so the site is as untrusted as a local node. `--tor` (Tor on 127.0.0.1:9050) hides your
+IP from the site and from lightwalletd.
+
+## Passkey in the desktop app
+
+Open the desktop app at `http://localhost:8787` (browsers refuse passkeys on `127.0.0.1`), go to Profile → Passkey →
+**Set up a passkey**, and type `passkey yes` in the ZBOND window when it shows the same check words. From then on each
+waiting approval has **Review and approve with passkey**: the page shows the full text and check words, and your
+fingerprint, face or PIN signs exactly that confirmation. zbondd checks the signature itself (`zbondd/src/passkey.rs`).
+`y <id>` in the ZBOND window keeps working; `passkey off` removes the passkey.

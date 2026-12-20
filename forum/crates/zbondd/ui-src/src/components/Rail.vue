@@ -6,8 +6,7 @@ import { M, S, net, nodeAddr } from '../net/store.js';
 import { short } from '../util.js';
 import Icon from './Icon.vue';
 import Avatar from './Avatar.vue';
-import { WEB } from '../api.js';
-const LOGO = 'logo-mark.png';   // web build only (the native UI serves three files)
+const LOGO = 'logo-mark.png';   // served by both: web/pages/ and zbondd's UI_FILES
 
 const openN = computed(() => (S.value && !net.err && M.value.openProps.length ? String(M.value.openProps.length) : ''));
 const membersN = computed(() => (S.value && !net.err ? String(M.value.people.length) : ''));
@@ -27,8 +26,7 @@ function pick(v) { sheet.value = false; go(v); }
 <template>
   <nav class="rail" aria-label="Main">
     <div class="brand">
-      <span v-if="WEB" class="brand-mark logo"><img :src="LOGO" alt="" width="30" height="30"></span>
-      <span v-else class="brand-mark"><Icon name="shield" /></span>
+      <span class="brand-mark logo"><img :src="LOGO" alt="" width="30" height="30"></span>
       <span class="brand-text"><span class="brand-name">ZBOND</span><span class="brand-sub">Safe private deals</span></span>
     </div>
     <ul class="nav" role="list">

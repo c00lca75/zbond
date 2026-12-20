@@ -46,6 +46,24 @@
 }
 .case-msgs[data-v-90793092] { margin: 6px 0 0; padding-left: 18px; max-height: 260px; overflow: auto;
 }
+
+.usd-price[data-v-c1543c73] { display: grid; gap: var(--s1);
+}
+.usd-row[data-v-c1543c73] { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: flex-end;
+}
+.usd-row > label[data-v-c1543c73] { flex: 1 1 120px; display: grid; gap: var(--s1); color: var(--fg-2); font-size: 13px;
+}
+.usd-row > .btn[data-v-c1543c73] { flex: 0 0 auto;
+}
+
+.pk-approve[data-v-d54bb13e] { display: grid; gap: var(--s2); margin-top: var(--s2);
+}
+.pk-row[data-v-d54bb13e] { display: flex; gap: var(--s2); flex-wrap: wrap;
+}
+.pk-text[data-v-d54bb13e] { white-space: pre-wrap; font-size: 13px; margin: 0; padding: var(--s2); background: var(--bg-2); border-radius: var(--r3); max-height: 40vh; overflow: auto;
+}
+.bad[data-v-d54bb13e] { color: var(--alert, inherit);
+}
 /* ZBOND — FE-1 UI v0.2 + §8b (Network pages + deals). Monochrome, self-contained: system fonts only, no external resources.
    Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 / 48 px. States differ by fill, ring, dash and weight — never by hue. */
 :root {

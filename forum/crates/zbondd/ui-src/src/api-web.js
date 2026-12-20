@@ -167,6 +167,16 @@ export async function faucetInfo() {
     return g && typeof g.faucet_zat === 'number' ? g.faucet_zat : null;
   } catch (_) { return null; }
 }
+/** Hide-your-IP card: is this page open over Tor, and does its gateway publish an onion address (`--onion`)? */
+export async function privacyInfo() {
+  const onTor = /\.onion$/.test(location.hostname);
+  try {
+    const r = await fetch('./gate.json', { cache: 'no-store' });
+    const g = r.ok ? await r.json() : null;
+    const onion = g && typeof g.onion === 'string' && /^[a-z2-7]{56}\.onion$/.test(g.onion) ? g.onion : null;
+    return { onTor, onion };
+  } catch (_) { return { onTor, onion: null }; }
+}
 export async function faucet(ua) {
   const r = await fetch('./faucet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ua }) });
   const t = await r.text();
